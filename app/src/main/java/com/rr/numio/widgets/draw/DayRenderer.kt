@@ -57,7 +57,7 @@ object DayRenderer {
 
         // As many columns as keep the flowers evenly spaced in this widget's shape
         val pad = 40f
-        val bottom = if (small) 118f else 82f
+        val bottom = if (small) 142f else 106f
         val w = board.w - pad * 2; val h = board.h - pad - bottom
         val columns = sqrt(52 * w / h).roundToInt().coerceIn(4, 26)
         val rows = ceil(52f / columns).toInt()

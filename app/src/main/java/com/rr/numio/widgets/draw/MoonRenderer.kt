@@ -42,14 +42,15 @@ object MoonRenderer {
         val ink = if (look.card) inkOn(look.back) else Look.CREAM
         val phase = Moon.phase(now)
         val named = !small
+        val tall = board.h > 380f
 
         c.save()
         when {
             board.wide -> c.translate(148f, 150f)
-            named -> c.translate(board.w / 2f, board.h / 2f - 24f)
+            named -> c.translate(board.w / 2f, board.h / 2f - if (tall) 36f else 24f)
             else -> c.translate(board.w / 2f, board.h / 2f)
         }
-        if (!named || board.wide) c.scale(1.28f, 1.28f)
+        if (!named || board.wide) c.scale(1.28f, 1.28f) else if (tall) c.scale(1.2f, 1.2f)
         c.save()
         if (look.south) c.rotate(180f)
         when (look.style) {
@@ -58,7 +59,7 @@ object MoonRenderer {
             else -> photo(context, c, phase)
         }
         c.restore()
-        if (look.style == "drawn") sparkles(c, ink)
+        if (look.style == "drawn") sparkles(c, ink, right = !board.wide)
         c.restore()
 
         if (named) names(context, board, phase, ink, look.needsShadow)
@@ -70,7 +71,7 @@ object MoonRenderer {
         if (!board.wide) {
             val p = text(context, NAME_FONT, 31f, ink, Paint.Align.CENTER, shadow)
             fitWidth(p, name, board.w - 50f)
-            board.canvas.drawText(name, board.w / 2f, board.h / 2f + 112f, p)
+            board.canvas.drawText(name, board.w / 2f, board.h / 2f + if (board.h > 380f) 128f else 112f, p)
             return
         }
         val x = 288f
@@ -169,19 +170,21 @@ object MoonRenderer {
         c.drawPath(disc, pen(5f))
     }
 
-    private fun sparkles(c: Canvas, ink: Int) {
+    private fun sparkles(c: Canvas, ink: Int, right: Boolean) {
         val p = fill(ink).apply { style = Paint.Style.STROKE; strokeWidth = 3f; strokeCap = Paint.Cap.ROUND }
         for ((x, y) in listOf(-104f to -76f, 106f to -60f, 98f to 78f, -100f to 74f)) {
+            if (x > 0 && !right) continue      // the name is written there
             c.drawLine(x - 6f, y, x + 6f, y, p); c.drawLine(x, y - 8f, x, y + 8f, p)
         }
     }
 
     // ── Dots ────────────────────────────────────────────────────────────────
     private fun dots(c: Canvas, phase: Double, color: Int, ink: Int) {
+        val isNew = Moon.name(phase) == "New moon"
         val on = fill(color); val off = fill(faint(ink, 42))
         for (i in -6..6) for (j in -6..6) {
             val x = i / 6.4f; val y = j / 6.4f
-            if (x * x + y * y <= 1.02f) c.drawCircle(i * 14.6f, j * 14.6f, 5.9f, if (isLit(x, y, phase)) on else off)
+            if (x * x + y * y <= 1.02f) c.drawCircle(i * 14.6f, j * 14.6f, 5.9f, if (!isNew && isLit(x, y, phase)) on else off)
         }
     }
 }
