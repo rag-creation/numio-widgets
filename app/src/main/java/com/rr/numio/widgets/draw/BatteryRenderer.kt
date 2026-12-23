@@ -28,16 +28,16 @@ object BatteryRenderer {
         val c = board.canvas
 
         val color = if (battery.low) LOW else look.first
-        val card = look.card || !look.canHideCard
-        if (card) c.drawRoundRect(board.card, Board.CORNER, Board.CORNER, fill(look.back))
+        val card = look.card
+        if (card) c.drawRoundRect(board.card, Board.CORNER, Board.CORNER, fill(look.backPaint))
         // On the wallpaper: light ink with a soft shadow, so it reads anywhere
         val ink = if (card) inkOn(look.back) else Look.CREAM
         when (look.style) {
-            "dots" -> dots(context, board, battery, color, ink, shadow = !card, small)
-            "petals" -> petals(context, board, battery, color, ink, shadow = !card, small)
-            "ring" -> ring(context, board, battery, color, ink, shadow = !card, small)
-            "words" -> words(context, board, battery, color, ink, shadow = !card, small)
-            else -> tank(context, board, battery, color, ink, small)
+            "dots" -> dots(context, board, battery, color, ink, shadow = look.needsShadow, small)
+            "petals" -> petals(context, board, battery, color, ink, shadow = look.needsShadow, small)
+            "ring" -> ring(context, board, battery, color, ink, shadow = look.needsShadow, small)
+            "words" -> words(context, board, battery, color, ink, shadow = look.needsShadow, small)
+            else -> tank(context, board, battery, color, ink, shadow = look.needsShadow, small, card)
         }
         return board.bitmap
     }
@@ -46,7 +46,7 @@ object BatteryRenderer {
     private fun number(b: Battery) = b.percent?.toString() ?: "--"
 
     // ── Tank ────────────────────────────────────────────────────────────────
-    private fun tank(context: Context, board: Board, b: Battery, color: Int, ink: Int, small: Boolean) {
+    private fun tank(context: Context, board: Board, b: Battery, color: Int, ink: Int, shadow: Boolean, small: Boolean, card: Boolean) {
         val c = board.canvas; val w = board.w; val h = board.h
         val percent = b.percent ?: 0
         val y = h - 2f - (h - 4f) * percent / 100f
@@ -65,31 +65,38 @@ object BatteryRenderer {
         val tile = Path().apply { addRoundRect(board.card, Board.CORNER, Board.CORNER, Path.Direction.CW) }
 
         // Text is drawn twice: once for the empty part, once (in a readable ink) inside the liquid
-        fun label(textColor: Int) {
+        fun label(textColor: Int, shadow: Boolean) {
             if (small) {
                 // One cell: just the number, as big as it fits
-                val big = text(context, R.font.anton, 190f, textColor, Paint.Align.CENTER)
+                val big = text(context, R.font.anton, 190f, textColor, Paint.Align.CENTER, shadow)
                 while (big.measureText(number(b)) > 232f) big.textSize *= 0.95f
                 val r = android.graphics.Rect().also { big.getTextBounds("88", 0, 2, it) }
                 c.drawText(number(b), w / 2f, h / 2f - r.exactCenterY(), big)
-                if (b.charging) bolt(c, w / 2f, h - 42f, 46f, fill(textColor))
+                if (b.charging) bolt(c, w / 2f, h - 42f, 46f, fill(textColor, shadow))
                 return
             }
-            val num = text(context, R.font.anton, 128f, textColor, Paint.Align.LEFT)
+            val num = text(context, R.font.anton, 128f, textColor, Paint.Align.LEFT, shadow)
             c.drawText(number(b), 30f, 164f, num)
             if (b.percent != null) {
                 val x = 30f + num.measureText(number(b)) + 8f
-                c.drawText("%", x, 164f, text(context, R.font.anton, 52f, textColor, Paint.Align.LEFT))
+                c.drawText("%", x, 164f, text(context, R.font.anton, 52f, textColor, Paint.Align.LEFT, shadow))
             }
-            if (b.charging) bolt(c, w - 50f, h - 52f, 44f, fill(textColor))
+            if (b.charging) bolt(c, w - 50f, h - 52f, 44f, fill(textColor, shadow))
         }
-        label(ink)
+        if (!card) {
+            // No background: a thin outline still shows how much is missing
+            val rim = RectF(board.card).apply { inset(3f, 3f) }
+            c.drawRoundRect(rim, Board.CORNER - 3f, Board.CORNER - 3f, fill(ink, true).apply {
+                style = Paint.Style.STROKE; strokeWidth = 5f
+            })
+        }
+        label(ink, shadow)
         if (percent > 0) {
             val level = Path(liquid).apply { op(tile, Path.Op.INTERSECT) }
             c.drawPath(level, fill(color))
             c.save()
             c.clipPath(level)
-            label(inkOn(color))
+            label(inkOn(color), shadow = false)
             c.restore()
         }
     }

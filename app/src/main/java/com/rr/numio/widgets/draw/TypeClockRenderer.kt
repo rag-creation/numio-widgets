@@ -50,9 +50,9 @@ object TypeClockRenderer {
         val board = Board(width, height, look.square)
         val canvas = board.canvas
 
-        shadow = !look.card
-        if (!shadow) {
-            canvas.drawRoundRect(board.card, Board.CORNER, Board.CORNER, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.back })
+        shadow = look.needsShadow
+        if (look.card) {
+            canvas.drawRoundRect(board.card, Board.CORNER, Board.CORNER, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.backPaint })
         }
 
         val sideways = board.wide && look.layout != "badge"

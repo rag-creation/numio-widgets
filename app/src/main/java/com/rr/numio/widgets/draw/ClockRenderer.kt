@@ -31,10 +31,11 @@ object ClockRenderer {
         now: Calendar = Calendar.getInstance()
     ): Bitmap {
         val board = Board(width, height, look.square)
-        val card = look.card || !look.canHideCard
-        if (card) board.canvas.drawRoundRect(board.card, Board.CORNER, Board.CORNER, fill(look.back))
+        val card = look.card
+        if (card) board.canvas.drawRoundRect(board.card, Board.CORNER, Board.CORNER, fill(look.backPaint))
         val face = Face(context, board, now, look.is24(context), look.first,
-            back = look.back, ink = if (card) inkOn(look.back) else Look.CREAM, shadow = !card, small = small)
+            back = look.back, ink = if (card) inkOn(look.back) else Look.CREAM, shadow = look.needsShadow,
+            card = card, small = small)
         when (look.style) {
             "split" -> split(face)
             "giant" -> giant(face)
@@ -48,7 +49,7 @@ object ClockRenderer {
 
     private class Face(
         val context: Context, val board: Board, val now: Calendar, val h24: Boolean, val color: Int,
-        val back: Int, val ink: Int, val shadow: Boolean, val small: Boolean
+        val back: Int, val ink: Int, val shadow: Boolean, val card: Boolean, val small: Boolean
     ) {
         val c get() = board.canvas
         val w get() = board.w
@@ -88,7 +89,7 @@ object ClockRenderer {
         hand((hour % 12) * 30f + minute * 0.5f, 56f, 22f, ink)
         hand(minute * 6f, 92f, 14f, color)
         c.drawCircle(0f, 0f, 15f, fill(color))
-        c.drawCircle(0f, 0f, 5.5f, fill(if (shadow) INK else back))
+        c.drawCircle(0f, 0f, 5.5f, fill(if (card) back else INK))
     }
 
     // ── Split ───────────────────────────────────────────────────────────────
@@ -97,11 +98,13 @@ object ClockRenderer {
         val b = if (board.wide) RectF(w / 2f, 0f, w, h) else RectF(0f, h / 2f, w, h)
         val half = Path().apply { addRect(a, Path.Direction.CW); op(tile(board), Path.Op.INTERSECT) }
         c.drawPath(half, fill(color))
-        val p = type(R.font.anton, 200f, inkOn(color))
+        // The hours sit on their own colour, so only the minutes need a shadow
+        val p = text(context, R.font.anton, 200f, inkOn(color), Paint.Align.CENTER)
         fitWidth(p, "88", a.width() - 60f)
         while (digitHeight(p) > a.height() - 44f) p.textSize *= 0.96f
         c.drawText(hh, a.centerX(), middle(p, a.centerY() + if (board.wide) 0f else 4f), p)
         p.color = ink
+        if (shadow) p.setShadowLayer(4f, 1f, 2f, SHADOW)
         c.drawText(mm, b.centerX(), middle(p, b.centerY() - if (board.wide) 0f else 4f), p)
     }
 
@@ -119,8 +122,9 @@ object ClockRenderer {
         val p = type(R.font.anton, 460f, color, Paint.Align.LEFT)
         fitWidth(p, text, if (board.wide) w * 0.62f else w - 26f)
         val tallest = if (above) badge.top - 44f else h * 1.05f
-        while (digitHeight(p) > tallest) p.textSize *= 0.97f
-        val top = if (above) 28f else maxOf(26f, h - digitHeight(p) * 0.94f)
+        // Without a card there is no edge to run off, so the whole digit is shown
+        while (digitHeight(p) > if (card) tallest else minOf(tallest, h - 48f)) p.textSize *= 0.97f
+        val top = if (above) 28f else if (!card) (h - digitHeight(p)) / 2f else maxOf(26f, h - digitHeight(p) * 0.94f)
         c.drawText(text, 20f, top + digitHeight(p), p)
         c.restore()
         // Minutes in a badge on top, always readable

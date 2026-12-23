@@ -25,6 +25,8 @@ data class Look(
     val back: Int = DARK,
     /** false = no background, straight on the wallpaper */
     val card: Boolean = true,
+    /** The background colour lets the wallpaper show through */
+    val seeThrough: Boolean = false,
     /** Type clock only */
     val layout: String = "stacked",
     val outline: Boolean = false,
@@ -43,18 +45,23 @@ data class Look(
     val usesSecond get() = kind == Kind.TYPE
     val canHideCard get() = when (kind) {
         Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
-        Kind.TYPE -> true
-        Kind.CLOCK -> style != "split" && style != "giant"
-        Kind.BATTERY -> style != "tank"
+        else -> true
     }
-    val usesBack get() = kind != Kind.POSTER && (card || !canHideCard)
-    val usesShape get() = kind != Kind.POSTER && (card || !canHideCard || style in listOf("dots", "words", "quiet"))
+    val canSeeThrough get() = kind != Kind.POSTER
+    val usesBack get() = kind != Kind.POSTER && card
+
+    /** The background as it is painted. [back] itself stays solid, for choosing readable text. */
+    val backPaint get() = if (seeThrough) (back and 0xFFFFFF) or (0x80 shl 24) else back
+
+    /** Light shadows help when the wallpaper is visible behind the text. */
+    val needsShadow get() = !card || seeThrough
+    val usesShape get() = kind != Kind.POSTER && (card || style in listOf("dots", "words", "quiet", "tank", "split", "giant"))
     val usesHours get() = kind != Kind.BATTERY
 
     fun toJson(): String = JSONObject()
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
-        .put("card", card).put("layout", layout).put("outline", outline).put("square", square).put("hours", hours)
+        .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("square", square).put("hours", hours)
         .toString()
 
     companion object {
@@ -96,6 +103,7 @@ data class Look(
                 second = o.optInt("second", d.second),
                 back = o.optInt("back", d.back),
                 card = o.optBoolean("card", d.card),
+                seeThrough = o.optBoolean("see", d.seeThrough),
                 layout = o.optString("layout", d.layout),
                 outline = o.optBoolean("outline", d.outline),
                 square = o.optBoolean("square", d.square),

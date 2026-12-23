@@ -136,7 +136,12 @@ private fun Editor(start: Look, shape: Shape, onBack: () -> Unit, onSave: (Look)
             }
             if (look.usesFirst) Colours(if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
             if (look.usesSecond) Colours("Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
-            if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
+            if (look.canSeeThrough) {
+                Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),
+                    if (!look.card) "none" else if (look.seeThrough) "see" else "solid") {
+                    set(look.copy(card = it != "none", seeThrough = it == "see"))
+                }
+            } else if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
             if (look.usesBack) Colours("Background colour", BACKS, look.back) { set(look.copy(back = it)) }
             if (look.usesShape) {
                 Choice("Shape", listOf("fill" to "Fill the space", "square" to "Square"), if (look.square) "square" else "fill") {

@@ -30,7 +30,7 @@ class WidgetsTest {
     private val context get() = RuntimeEnvironment.getApplication()
 
     @Test fun looksSurviveSaving() {
-        val look = Look(Kind.TYPE, "tall", first = 0xFF123456.toInt(), second = -1, back = 5, card = false,
+        val look = Look(Kind.TYPE, "tall", first = 0xFF123456.toInt(), second = -1, back = 5, card = false, seeThrough = true,
             layout = "badge", outline = true, square = true, hours = Look.HOURS_24)
         assertEquals(look, Look.fromJson(look.toJson()))
         assertNull(Look.fromJson("rubbish"))
@@ -129,6 +129,9 @@ class WidgetsTest {
         // The tall and wide shapes launchers really give
         for (kind in listOf(Kind.TYPE, Kind.CLOCK, Kind.BATTERY)) for ((style, _) in Look.styles(kind)) {
             save("tall_${kind}_$style", Look(kind, style), Battery(33, true), 400, 595)
+            save("none_${kind}_$style", Look(kind, style, card = false), Battery(33, false), 350, 521)
+            save("see_${kind}_$style", Look(kind, style, seeThrough = true), Battery(33, false), 350, 521)
+            save("wide_none_${kind}_$style", Look(kind, style, card = false), Battery(33, true), 350, 236)
             save("wide_${kind}_$style", Look(kind, style), Battery(33, true), 800, 250)
             // 2×1 and 1×1, at their real size on a phone
             save("half_${kind}_$style", Look(kind, style), Battery(33, false), 350, 236)
