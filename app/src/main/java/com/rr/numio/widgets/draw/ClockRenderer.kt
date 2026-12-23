@@ -30,9 +30,12 @@ object ClockRenderer {
         context: Context, width: Int, height: Int, look: Look, small: Boolean = false,
         now: Calendar = Calendar.getInstance()
     ): Bitmap {
-        val board = Board(width, height, look.square)
+        val board = Board(width, height, look.drawnShape)
         val card = look.card
-        if (card) board.canvas.drawRoundRect(board.card, Board.CORNER, Board.CORNER, fill(look.backPaint))
+        if (card) {
+            board.drawCard(fill(look.backPaint))
+            board.fitInside(round = look.style == "dial" || look.style == "orbit")
+        }
         val face = Face(context, board, now, look.is24(context), look.first,
             back = look.back, ink = if (card) inkOn(look.back) else Look.CREAM, shadow = look.needsShadow,
             card = card, small = small)
@@ -62,8 +65,6 @@ object ClockRenderer {
         fun type(font: Int, size: Float, color: Int, align: Paint.Align = Paint.Align.CENTER) =
             text(context, font, size, color, align, shadow)
     }
-
-    private fun tile(b: Board) = Path().apply { addRoundRect(b.card, Board.CORNER, Board.CORNER, Path.Direction.CW) }
 
     // ── Dial ────────────────────────────────────────────────────────────────
     private fun dial(f: Face) = with(f) {
@@ -96,7 +97,7 @@ object ClockRenderer {
     private fun split(f: Face) = with(f) {
         val a = if (board.wide) RectF(0f, 0f, w / 2f, h) else RectF(0f, 0f, w, h / 2f)
         val b = if (board.wide) RectF(w / 2f, 0f, w, h) else RectF(0f, h / 2f, w, h)
-        val half = Path().apply { addRect(a, Path.Direction.CW); op(tile(board), Path.Op.INTERSECT) }
+        val half = Path().apply { addRect(a, Path.Direction.CW); op(board.cardPath(), Path.Op.INTERSECT) }
         c.drawPath(half, fill(color))
         // The hours sit on their own colour, so only the minutes need a shadow
         val p = text(context, R.font.anton, 200f, inkOn(color), Paint.Align.CENTER)
@@ -112,7 +113,7 @@ object ClockRenderer {
     private fun giant(f: Face) = with(f) {
         val text = hour.toString()
         c.save()
-        c.clipPath(tile(board))
+        c.clipPath(board.cardPath())
         val m = text(context, R.font.anton, if (small) 104f else 72f, back, Paint.Align.CENTER)
         val bw = m.measureText("88") + 40f; val bh = digitHeight(m) + 36f
         val badge = RectF(w - bw - 18f, h - bh - 18f, w - 18f, h - 18f)

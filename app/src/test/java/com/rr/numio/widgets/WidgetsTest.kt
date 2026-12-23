@@ -7,6 +7,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.BatteryManager
 import com.rr.numio.widgets.draw.ClockRenderer
+import com.rr.numio.widgets.draw.DayRenderer
+import com.rr.numio.widgets.draw.MoonRenderer
 import com.rr.numio.widgets.draw.Words
 import com.rr.numio.widgets.ui.parseHex
 import org.junit.Assert.assertEquals
@@ -31,7 +33,7 @@ class WidgetsTest {
 
     @Test fun looksSurviveSaving() {
         val look = Look(Kind.TYPE, "tall", first = 0xFF123456.toInt(), second = -1, back = 5, card = false, seeThrough = true,
-            layout = "badge", outline = true, square = true, hours = Look.HOURS_24)
+            layout = "badge", outline = true, shape = Look.SHAPE_LEAF, south = true, hours = Look.HOURS_24)
         assertEquals(look, Look.fromJson(look.toJson()))
         assertNull(Look.fromJson("rubbish"))
         assertNull(Look.fromJson(null))
@@ -94,6 +96,44 @@ class WidgetsTest {
         }
     }
 
+    @Test fun moonMatchesKnownDates() {
+        fun at(y: Int, mo: Int, d: Int, h: Int, mi: Int) = java.time.LocalDateTime.of(y, mo, d, h, mi)
+            .toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+        // New moons at solar eclipses, full moons at lunar eclipses, times in UTC
+        for (t in listOf(at(2024, 4, 8, 18, 21), at(2026, 8, 12, 17, 37), at(2017, 8, 21, 18, 30))) {
+            val p = Moon.phase(t)
+            assertTrue("new moon, was $p", minOf(p, 1 - p) < 0.003)
+            assertEquals("New moon", Moon.name(p))
+        }
+        for (t in listOf(at(2023, 10, 28, 20, 24), at(2025, 3, 14, 6, 55), at(2025, 9, 7, 18, 9))) {
+            val p = Moon.phase(t)
+            assertTrue("full moon, was $p", kotlin.math.abs(p - 0.5) < 0.003)
+            assertEquals(100, Moon.percentLit(p))
+        }
+        assertEquals("Waxing crescent", Moon.name(Moon.phase(at(2024, 4, 12, 18, 0))))
+    }
+
+    @Test fun oldSquareSettingStillWorks() {
+        assertEquals(Look.SHAPE_SQUARE, Look.fromJson("""{"kind":"TYPE","style":"tall","square":true}""")?.shape)
+        // A flower can't hold the tank, so it is drawn as a normal card
+        assertEquals(Look.SHAPE_FILL, Look(Kind.BATTERY, "tank", shape = Look.SHAPE_FLOWER).drawnShape)
+    }
+
+    /** Every phase, and the garden through a leap year, must draw. */
+    @Test fun drawMoonAndGardenThroughTime() {
+        val out = File("build/previews").apply { mkdirs() }
+        for ((style, _) in Look.styles(Kind.MOON)) for (d in 0 until 30 step 3) {
+            val pic = MoonRenderer.render(context, 200, 200, Look.default(Kind.MOON, style), false, 1723053600000L + d * 86_400_000L)
+            File(out, "phase_${style}_${10 + d}.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val day = Calendar.getInstance()
+        for (n in listOf(1, 8, 180, 365, 366)) {
+            day.set(2028, 0, 1, 12, 0); day.set(Calendar.DAY_OF_YEAR, n)
+            val pic = DayRenderer.render(context, 200, 200, Look.default(Kind.YEAR), false, day)
+            File(out, "phase_year_${1000 + n}.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
     @Test fun colourCodes() {
         assertEquals(0xFFFFC21A.toInt(), parseHex("#ffc21a"))
         assertNull(parseHex("FFC21"))
@@ -121,24 +161,27 @@ class WidgetsTest {
             File(out, "$name.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         for (kind in Kind.entries) for ((style, _) in Look.styles(kind)) {
-            val look = Look(kind, style)
+            val look = Look.default(kind, style)
+            val pick = WidgetUpdater.render(context, look, 300, 300, battery = Battery(73, false))
+            File(out, "pick_${kind}_$style.png").outputStream().use { pick.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            if (look.canSeeThrough) for ((shape, _) in look.shapes.drop(2)) save("shape_${shape}_${kind}_$style", look.copy(shape = shape))
             save("${kind}_$style", look)
             if (look.canHideCard) save("${kind}_${style}_clear", look.copy(card = false), Battery(47, true))
         }
         for (layout in listOf("side", "badge")) save("TYPE_layout_$layout", Look(Kind.TYPE, "joti", layout = layout))
         // The tall and wide shapes launchers really give
-        for (kind in listOf(Kind.TYPE, Kind.CLOCK, Kind.BATTERY)) for ((style, _) in Look.styles(kind)) {
-            save("tall_${kind}_$style", Look(kind, style), Battery(33, true), 400, 595)
-            save("none_${kind}_$style", Look(kind, style, card = false), Battery(33, false), 350, 521)
-            save("see_${kind}_$style", Look(kind, style, seeThrough = true), Battery(33, false), 350, 521)
-            save("wide_none_${kind}_$style", Look(kind, style, card = false), Battery(33, true), 350, 236)
-            save("wide_${kind}_$style", Look(kind, style), Battery(33, true), 800, 250)
+        for (kind in Kind.entries - Kind.POSTER) for ((style, _) in Look.styles(kind)) {
+            save("tall_${kind}_$style", Look.default(kind, style), Battery(33, true), 400, 595)
+            save("none_${kind}_$style", Look.default(kind, style).copy(card = false), Battery(33, false), 350, 521)
+            save("see_${kind}_$style", Look.default(kind, style).copy(seeThrough = true), Battery(33, false), 350, 521)
+            save("wide_none_${kind}_$style", Look.default(kind, style).copy(card = false), Battery(33, true), 350, 236)
+            save("wide_${kind}_$style", Look.default(kind, style), Battery(33, true), 800, 250)
             // 2×1 and 1×1, at their real size on a phone
-            save("half_${kind}_$style", Look(kind, style), Battery(33, false), 350, 236)
-            save("one_${kind}_$style", Look(kind, style), Battery(33, false), 150, 236, small = true)
-            save("one_full_${kind}_$style", Look(kind, style, card = false), Battery(100, true), 150, 236, small = true)
+            save("half_${kind}_$style", Look.default(kind, style), Battery(33, false), 350, 236)
+            save("one_${kind}_$style", Look.default(kind, style), Battery(33, false), 150, 236, small = true)
+            save("one_full_${kind}_$style", Look.default(kind, style).copy(card = false), Battery(100, true), 150, 236, small = true)
         }
-        save("tall_square", Look(Kind.BATTERY, "tank", square = true), Battery(33, false), 400, 595)
+        save("tall_square", Look(Kind.BATTERY, "tank", shape = Look.SHAPE_SQUARE), Battery(33, false), 400, 595)
         save("BATTERY_tank_low", Look(Kind.BATTERY, "tank"), Battery(12, false))
         save("BATTERY_tank_full", Look(Kind.BATTERY, "tank", back = Look.CREAM), Battery(100, true))
         save("BATTERY_petals_full", Look(Kind.BATTERY, "petals", back = Look.CREAM), Battery(100, true))

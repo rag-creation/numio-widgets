@@ -130,7 +130,7 @@ private fun Editor(start: Look, shape: Shape, onBack: () -> Unit, onSave: (Look)
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)
         ) {
-            Choice(if (look.kind == Kind.TYPE) "Font" else "Design", Look.styles(look.kind), look.style) { set(look.copy(style = it)) }
+            if (Look.styles(look.kind).size > 1) Choice(if (look.kind == Kind.TYPE) "Font" else "Design", Look.styles(look.kind), look.style) { set(look.copy(style = it)) }
             if (look.kind == Kind.TYPE) {
                 Choice("Layout", TypeFonts.layouts, look.layout) { set(look.copy(layout = it)) }
             }
@@ -144,11 +144,14 @@ private fun Editor(start: Look, shape: Shape, onBack: () -> Unit, onSave: (Look)
             } else if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
             if (look.usesBack) Colours("Background colour", BACKS, look.back) { set(look.copy(back = it)) }
             if (look.usesShape) {
-                Choice("Shape", listOf("fill" to "Fill the space", "square" to "Square"), if (look.square) "square" else "fill") {
-                    set(look.copy(square = it == "square"))
-                }
+                Choice("Shape", look.shapes, look.drawnShape) { set(look.copy(shape = it)) }
             }
             if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }
+            if (look.usesHemisphere) {
+                Choice("Seen from", listOf("north" to "Northern half", "south" to "Southern half"), if (look.south) "south" else "north") {
+                    set(look.copy(south = it == "south"))
+                }
+            }
             if (look.usesHours) {
                 Choice("Time", listOf(Look.HOURS_PHONE to "Same as phone", Look.HOURS_12 to "12-hour", Look.HOURS_24 to "24-hour"),
                     look.hours) { set(look.copy(hours = it)) }

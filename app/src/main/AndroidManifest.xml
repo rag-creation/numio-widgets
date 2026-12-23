@@ -61,6 +61,27 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_battery" />
         </receiver>
 
+        <receiver android:name=".MoonWidget" android:exported="false" android:label="@string/widget_moon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_moon" />
+        </receiver>
+
+        <receiver android:name=".YearWidget" android:exported="false" android:label="@string/widget_year">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_year" />
+        </receiver>
+
+        <receiver android:name=".DateWidget" android:exported="false" android:label="@string/widget_date">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_date" />
+        </receiver>
+
         <receiver android:name=".TickReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIME_SET" />

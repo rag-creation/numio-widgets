@@ -83,7 +83,9 @@ internal fun wordLines(
     context: Context, board: Board, lines: List<Pair<String, Int>>, note: String?, ink: Int, shadow: Boolean
 ) {
     val pad = 34f
-    val noteRoom = if (note != null) 44f else 0f
+    // Wide widgets are low, so everything is scaled down more: start the note bigger
+    val noteSize = if (board.wide) 37f else 27f
+    val noteRoom = if (note != null) noteSize + 17f else 0f
     val p = text(context, R.font.dmserif_display, 120f, ink, Paint.Align.LEFT, shadow)
     lines.forEach { fitWidth(p, it.first, board.w - pad * 2) }
     val room = board.h - pad * 2 - noteRoom
@@ -96,7 +98,7 @@ internal fun wordLines(
         y += step
     }
     if (note != null) {
-        val n = text(context, R.font.dmserif_display, 27f, ink, Paint.Align.LEFT, shadow)
+        val n = text(context, R.font.dmserif_display, noteSize, ink, Paint.Align.LEFT, shadow)
         fitWidth(n, note, board.w - pad * 2)
         board.canvas.drawText(note, pad + 2f, board.h - pad, n)
     }

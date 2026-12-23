@@ -8,4 +8,10 @@
     <string name="widget_clock_about">A dial, giant numbers, words and other clocks made of simple shapes</string>
     <string name="widget_battery">Battery</string>
     <string name="widget_battery_about">Your battery level as a tank, dots, petals, a ring or words</string>
+    <string name="widget_moon">Moon</string>
+    <string name="widget_moon_about">Tonight\'s moon, as a photo, a drawing or dots</string>
+    <string name="widget_year">Year garden</string>
+    <string name="widget_year_about">One more flower opens every week of the year</string>
+    <string name="widget_date">Date</string>
+    <string name="widget_date_about">Today\'s date on a calendar page or a pill</string>
 </resources>

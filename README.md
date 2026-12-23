@@ -15,6 +15,9 @@
 - **Type clock** (2×2): 7 fonts, 3 layouts, two colours
 - **Shape clock** (2×2): Dial, Split, Giant, Words, Orbit and Quiet
 - **Battery** (2×2): Tank, Hundred dots, Petals, Ring and Words
+- **Moon** (2×2): Photo, Drawn and Dots
+- **Year garden** (2×2): one more flower opens every week
+- **Date** (2×2): Tear-off and Pill
 
 All but the Poster clock can shrink to 1×1.
 
@@ -50,6 +53,8 @@ Bundled in the app. Their licences are in the [licenses](licenses/) folder:
 
 The Poster and Type clocks come from [Clock by Numio](https://github.com/rag-creation/numio-clock).
 The Sketch digits and letters are hand-drawn by RR.
+The moon photo was filmed by RR. The moon's phase is worked out on the phone, with formulas from
+Jean Meeus, *Astronomical Algorithms*.
 The back arrow is based on [Feather](https://github.com/feathericons/feather) by Cole Bemis, MIT licence
 ([licenses/MIT-Feather.txt](licenses/MIT-Feather.txt)).
 

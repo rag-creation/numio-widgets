@@ -24,12 +24,15 @@ object BatteryRenderer {
     private const val LOW = 0xFFFF6B57.toInt()
 
     fun render(context: Context, width: Int, height: Int, look: Look, battery: Battery, small: Boolean = false): Bitmap {
-        val board = Board(width, height, look.square)
+        val board = Board(width, height, look.drawnShape)
         val c = board.canvas
 
         val color = if (battery.low) LOW else look.first
         val card = look.card
-        if (card) c.drawRoundRect(board.card, Board.CORNER, Board.CORNER, fill(look.backPaint))
+        if (card) {
+            board.drawCard(fill(look.backPaint))
+            board.fitInside(round = look.style == "petals" || look.style == "ring")
+        }
         // On the wallpaper: light ink with a soft shadow, so it reads anywhere
         val ink = if (card) inkOn(look.back) else Look.CREAM
         when (look.style) {

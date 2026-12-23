@@ -127,7 +127,7 @@ private fun Home(resumes: Int) {
 
 private fun name(look: Look) = Look.styles(look.kind).first { it.first == look.style }.second
 
-private fun gallery(kind: Kind): List<Look> = Look.styles(kind).map { Look.default(kind).copy(style = it.first) }
+private fun gallery(kind: Kind): List<Look> = Look.styles(kind).map { Look.default(kind, it.first) }
 
 private fun androidx.compose.foundation.lazy.grid.LazyGridScope.full(content: @Composable () -> Unit) =
     item(span = { GridItemSpan(maxLineSpan) }) { content() }
@@ -148,7 +148,7 @@ private fun About() {
             painterResource(if (isSystemInDarkTheme()) R.drawable.numio_wordmark_on_dark else R.drawable.numio_wordmark_on_light),
             contentDescription = "Numio", modifier = Modifier.height(28.dp)
         )
-        Text("Widgets by Numio ${BuildConfig.VERSION_NAME}. No internet, no ads, no tracking.\nFree and open source, GPL-3.0.",
+        Text("Widgets by Numio ${BuildConfig.VERSION_NAME}. No internet, no ads, no tracking.\nFree and open source, GPL-3.0. Moon photo by RR.",
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -47,13 +47,15 @@ object TypeClockRenderer {
     @Synchronized
     fun render(
         context: Context, width: Int, height: Int, look: Look, small: Boolean = false): Bitmap {
-        val board = Board(width, height, look.square)
+        val board = Board(width, height, look.drawnShape)
         val canvas = board.canvas
 
         shadow = look.needsShadow
         if (look.card) {
-            canvas.drawRoundRect(board.card, Board.CORNER, Board.CORNER, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.backPaint })
+            board.drawCard(Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.backPaint })
         }
+
+        if (look.card) board.fitInside(round = false)
 
         val sideways = board.wide && look.layout != "badge"
         // The clock itself keeps its shape, in the middle of the card

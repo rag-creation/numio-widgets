@@ -9,7 +9,10 @@ enum class Kind(val label: String, val size: String) {
     POSTER("Poster clock", "4×2"),
     TYPE("Type clock", "2×2"),
     CLOCK("Shape clock", "2×2"),
-    BATTERY("Battery", "2×2")
+    BATTERY("Battery", "2×2"),
+    MOON("Moon", "2×2"),
+    YEAR("Year garden", "2×2"),
+    DATE("Date", "2×2")
 }
 
 /**
@@ -30,8 +33,10 @@ data class Look(
     /** Type clock only */
     val layout: String = "stacked",
     val outline: Boolean = false,
-    /** All but Poster: true = always square, false = fill the space the launcher gives */
-    val square: Boolean = false,
+    /** All but Poster and Date: one of the SHAPE_ values */
+    val shape: String = SHAPE_FILL,
+    /** Moon only: how it looks from the southern half of the world */
+    val south: Boolean = false,
     val hours: String = HOURS_PHONE
 ) {
     fun is24(context: Context): Boolean = when (hours) {
@@ -41,33 +46,59 @@ data class Look(
     }
 
     // Which options make sense for this design (the editor hides the rest)
-    val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya")
+    val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo")
     val usesSecond get() = kind == Kind.TYPE
     val canHideCard get() = when (kind) {
         Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
+        Kind.DATE -> false
         else -> true
     }
-    val canSeeThrough get() = kind != Kind.POSTER
-    val usesBack get() = kind != Kind.POSTER && card
+    val canSeeThrough get() = kind != Kind.POSTER && kind != Kind.DATE
+    val usesBack get() = canSeeThrough && card
 
     /** The background as it is painted. [back] itself stays solid, for choosing readable text. */
     val backPaint get() = if (seeThrough) (back and 0xFFFFFF) or (0x80 shl 24) else back
 
     /** Light shadows help when the wallpaper is visible behind the text. */
     val needsShadow get() = !card || seeThrough
-    val usesShape get() = kind != Kind.POSTER && (card || style in listOf("dots", "words", "quiet", "tank", "split", "giant"))
-    val usesHours get() = kind != Kind.BATTERY
+    val usesShape get() = canSeeThrough && (card || fillsBoard || style in listOf("words", "quiet"))
+    val usesHemisphere get() = kind == Kind.MOON
+
+    /** Drawn right up to the edges, so a flower or circle would cut it off. */
+    private val fillsBoard get() = kind == Kind.YEAR ||
+        (kind == Kind.BATTERY && style in listOf("tank", "dots")) ||
+        (kind == Kind.CLOCK && style in listOf("split", "giant"))
+
+    /** The card shapes this design can have. */
+    val shapes get() = if (card && !fillsBoard) SHAPES else SHAPES.take(2)
+
+    /** The shape to draw: one that doesn't suit this design becomes "fill". */
+    val drawnShape get() = if (shapes.any { it.first == shape }) shape else SHAPE_FILL
+    val usesHours get() = kind in listOf(Kind.POSTER, Kind.TYPE, Kind.CLOCK)
 
     fun toJson(): String = JSONObject()
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
-        .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("square", square).put("hours", hours)
+        .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("hours", hours)
         .toString()
 
     companion object {
         const val AMBER = 0xFFFFC21A.toInt()
         const val CREAM = 0xFFF1EEE6.toInt()
         const val DARK = 0xFF1D1D25.toInt()
+
+        const val PAPER = 0xFFFBF3E2.toInt()
+        const val FOREST = 0xFF24452F.toInt()
+
+        const val SHAPE_FILL = "fill"
+        const val SHAPE_SQUARE = "square"
+        const val SHAPE_CIRCLE = "circle"
+        const val SHAPE_FLOWER = "flower"
+        const val SHAPE_LEAF = "leaf"
+        val SHAPES = listOf(
+            SHAPE_FILL to "Fill the space", SHAPE_SQUARE to "Square",
+            SHAPE_CIRCLE to "Circle", SHAPE_FLOWER to "Flower", SHAPE_LEAF to "Leaf"
+        )
 
         const val HOURS_PHONE = "phone"
         const val HOURS_12 = "12"
@@ -87,9 +118,15 @@ data class Look(
             Kind.BATTERY -> listOf(
                 "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words"
             )
+            Kind.MOON -> listOf("photo" to "Photo", "drawn" to "Drawn", "dots" to "Dots")
+            Kind.YEAR -> listOf("garden" to "Garden")
+            Kind.DATE -> listOf("tearoff" to "Tear-off", "pill" to "Pill")
         }
 
-        fun default(kind: Kind) = Look(kind, styles(kind).first().first)
+        fun default(kind: Kind, style: String = styles(kind).first().first) = Look(
+            kind, style,
+            back = if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
+        )
 
         /** Reads a saved look. Anything missing or unknown falls back to the default. */
         fun fromJson(text: String?): Look? = runCatching {
@@ -106,7 +143,8 @@ data class Look(
                 seeThrough = o.optBoolean("see", d.seeThrough),
                 layout = o.optString("layout", d.layout),
                 outline = o.optBoolean("outline", d.outline),
-                square = o.optBoolean("square", d.square),
+                shape = o.optString("shape", if (o.optBoolean("square")) SHAPE_SQUARE else d.shape),
+                south = o.optBoolean("south", d.south),
                 hours = o.optString("hours", d.hours)
             )
         }.getOrNull()

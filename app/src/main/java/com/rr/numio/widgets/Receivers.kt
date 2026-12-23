@@ -32,12 +32,15 @@ class PosterWidget : NumioWidget()
 class TypeWidget : NumioWidget()
 class ClockWidget : NumioWidget()
 class BatteryWidget : NumioWidget()
+class MoonWidget : NumioWidget()
+class YearWidget : NumioWidget()
+class DateWidget : NumioWidget()
 
 /** Every minute, and when the clock or time zone changes. */
 class TickReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, intent: Intent) {
         val pending = goAsync()
-        WidgetUpdater.updateAllAsync(c) { pending?.finish() }
+        WidgetUpdater.updateAllAsync(c, tick = intent.action == TICK) { pending?.finish() }
     }
 
     companion object {

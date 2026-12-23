@@ -12,6 +12,8 @@ import android.util.Log
 import android.widget.RemoteViews
 import com.rr.numio.widgets.draw.BatteryRenderer
 import com.rr.numio.widgets.draw.ClockRenderer
+import com.rr.numio.widgets.draw.DayRenderer
+import com.rr.numio.widgets.draw.MoonRenderer
 import com.rr.numio.widgets.draw.PosterRenderer
 import com.rr.numio.widgets.draw.TypeClockRenderer
 import com.rr.numio.widgets.ui.EditActivity
@@ -30,6 +32,9 @@ object WidgetUpdater {
         Kind.TYPE -> TypeWidget::class.java
         Kind.CLOCK -> ClockWidget::class.java
         Kind.BATTERY -> BatteryWidget::class.java
+        Kind.MOON -> MoonWidget::class.java
+        Kind.YEAR -> YearWidget::class.java
+        Kind.DATE -> DateWidget::class.java
     }
 
     fun ids(c: Context, kind: Kind): IntArray =
@@ -42,14 +47,27 @@ object WidgetUpdater {
         return Kind.entries.firstOrNull { provider(it).name == p.className }
     }
 
-    /** Redraw everything on a background thread; [done] is always called. */
-    fun updateAllAsync(c: Context, done: () -> Unit = {}) {
+    /** What each slow widget (moon, year, date) showed last, so the minute tick can leave it alone. */
+    private val drawnFor = HashMap<Int, String>()
+
+    /**
+     * Redraw everything on a background thread; [done] is always called.
+     * With [tick], widgets that change once a day are redrawn only when the hour has changed.
+     */
+    fun updateAllAsync(c: Context, tick: Boolean = false, done: () -> Unit = {}) {
         val app = c.applicationContext
         worker.execute {
             try {
                 // First, so the next minute still comes even if a drawing fails
                 scheduleTick(app)
-                Kind.entries.forEach { kind -> ids(app, kind).forEach { update(app, it, kind) } }
+                Kind.entries.forEach { kind -> ids(app, kind).forEach { id ->
+                    val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE
+                    val hour = if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Date()) else ""
+                    if (!(tick && slow && drawnFor[id] == hour)) {
+                        update(app, id, kind)
+                        if (slow) drawnFor[id] = hour
+                    }
+                } }
             } finally {
                 done()
             }
@@ -81,13 +99,23 @@ object WidgetUpdater {
             Kind.TYPE -> TypeClockRenderer.render(c, w, h, look, small)
             Kind.CLOCK -> ClockRenderer.render(c, w, h, look, small)
             Kind.BATTERY -> BatteryRenderer.render(c, w, h, look, battery, small)
+            Kind.MOON -> MoonRenderer.render(c, w, h, look, small)
+            Kind.YEAR, Kind.DATE -> DayRenderer.render(c, w, h, look, small)
         }
 
     /** For TalkBack. */
     private fun describe(c: Context, look: Look): String =
-        if (look.kind == Kind.BATTERY) Battery.read(c).describe()
-        else SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault())
-            .format(Date())
+        when (look.kind) {
+            Kind.BATTERY -> Battery.read(c).describe()
+            Kind.MOON -> Moon.phase(System.currentTimeMillis()).let { "${Moon.name(it)}, ${Moon.percentLit(it)} percent lit" }
+            Kind.YEAR -> java.util.Calendar.getInstance().let {
+                val day = it.get(java.util.Calendar.DAY_OF_YEAR)
+                "Day $day of ${it.getActualMaximum(java.util.Calendar.DAY_OF_YEAR)}"
+            }
+            Kind.DATE -> SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date())
+            else -> SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault())
+                .format(Date())
+        }
 
     /** Widget size in dp (portrait: MIN_WIDTH × MAX_HEIGHT). */
     private fun dp(c: Context, id: Int, kind: Kind): Pair<Int, Int> {
