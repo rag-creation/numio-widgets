@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_poster">Poster clock</string>
+    <string name="widget_poster_about">Hand-drawn clocks with the day and date</string>
+    <string name="widget_type">Type clock</string>
+    <string name="widget_type_about">Big two-colour digits with the date</string>
+    <string name="widget_battery">Battery</string>
+    <string name="widget_battery_about">Your battery level as a tank, dots or petals</string>
+</resources>

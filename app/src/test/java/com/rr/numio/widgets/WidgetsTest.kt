@@ -1,0 +1,98 @@
+package com.rr.numio.widgets
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.BatteryManager
+import com.rr.numio.widgets.ui.parseHex
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35])
+class WidgetsTest {
+
+    private val context get() = RuntimeEnvironment.getApplication()
+
+    @Test fun looksSurviveSaving() {
+        val look = Look(Kind.TYPE, "tall", first = 0xFF123456.toInt(), second = -1, back = 5, card = false,
+            layout = "badge", outline = true, hours = Look.HOURS_24)
+        assertEquals(look, Look.fromJson(look.toJson()))
+        assertNull(Look.fromJson("rubbish"))
+        assertNull(Look.fromJson(null))
+        // A design that no longer exists falls back instead of crashing
+        assertEquals("sketch", Look.fromJson("""{"kind":"POSTER","style":"gone"}""")?.style)
+    }
+
+    @Test fun eachWidgetKeepsItsOwnLook() {
+        val a = Look(Kind.POSTER, "bloom"); val b = Look(Kind.POSTER, "sadhya")
+        LookStore.save(context, 1, a); LookStore.save(context, 2, b)
+        LookStore.save(context, 1, a.copy(first = 7))
+        assertEquals(b, LookStore.get(context, 2))
+        // New ids that overlap the old ones must not mix the looks up
+        LookStore.move(context, intArrayOf(1, 2), intArrayOf(2, 3))
+        assertNull(LookStore.get(context, 1))
+        assertEquals("bloom", LookStore.get(context, 2)?.style)
+        assertEquals("sadhya", LookStore.get(context, 3)?.style)
+        LookStore.remove(context, intArrayOf(2))
+        assertNull(LookStore.get(context, 2))
+    }
+
+    @Test fun batteryLevel() {
+        fun i(level: Int, scale: Int, status: Int) = Intent().putExtra(BatteryManager.EXTRA_LEVEL, level)
+            .putExtra(BatteryManager.EXTRA_SCALE, scale).putExtra(BatteryManager.EXTRA_STATUS, status)
+        assertEquals(Battery(50, true), Battery.from(i(100, 200, BatteryManager.BATTERY_STATUS_CHARGING)))
+        assertTrue(Battery.from(i(15, 100, BatteryManager.BATTERY_STATUS_DISCHARGING)).low)
+        assertEquals(Battery(null, false), Battery.from(null))
+    }
+
+    @Test fun colourCodes() {
+        assertEquals(0xFFFFC21A.toInt(), parseHex("#ffc21a"))
+        assertNull(parseHex("FFC21"))
+        assertNull(parseHex("-12345"))
+    }
+
+    @Test fun neverAsksForInternet() {
+        val asked = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+            .requestedPermissions.orEmpty().toList()
+        assertFalse(asked.contains(Manifest.permission.INTERNET))
+        assertFalse(asked.contains(Manifest.permission.ACCESS_NETWORK_STATE))
+    }
+
+    /** Draws every design into app/build/previews, to look at after a build. */
+    @Test fun drawEveryDesign() {
+        val out = File("build/previews").apply { mkdirs() }
+        fun save(name: String, look: Look, b: Battery = Battery(73, false), w: Int = if (look.kind == Kind.POSTER) 800 else 400) {
+            val picture = WidgetUpdater.render(context, look, w, 400, b)
+            val page = Bitmap.createBitmap(w, 400, Bitmap.Config.ARGB_8888)
+            Canvas(page).apply { drawColor(0xFF4A5A5E.toInt()); drawBitmap(picture, 0f, 0f, null) }
+            // Something was really drawn, not only the empty page
+            val seen = HashSet<Int>()
+            for (x in 0 until w step 7) for (y in 0 until 400 step 7) seen += page.getPixel(x, y)
+            assertTrue("$name looks empty", seen.size > 2)
+            File(out, "$name.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        for (kind in Kind.entries) for ((style, _) in Look.styles(kind)) {
+            val look = Look(kind, style)
+            save("${kind}_$style", look)
+            if (look.canHideCard) save("${kind}_${style}_clear", look.copy(card = false), Battery(47, true))
+        }
+        for (layout in listOf("side", "badge")) save("TYPE_layout_$layout", Look(Kind.TYPE, "joti", layout = layout))
+        save("BATTERY_tank_low", Look(Kind.BATTERY, "tank"), Battery(12, false))
+        save("BATTERY_tank_full", Look(Kind.BATTERY, "tank", back = Look.CREAM), Battery(100, true))
+        save("BATTERY_petals_full", Look(Kind.BATTERY, "petals", back = Look.CREAM), Battery(100, true))
+        save("BATTERY_dots_unknown", Look(Kind.BATTERY, "dots"), Battery(null, false))
+    }
+}

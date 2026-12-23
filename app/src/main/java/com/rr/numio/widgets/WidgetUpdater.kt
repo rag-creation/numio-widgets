@@ -1,0 +1,133 @@
+package com.rr.numio.widgets
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import android.util.Log
+import android.widget.RemoteViews
+import com.rr.numio.widgets.draw.BatteryRenderer
+import com.rr.numio.widgets.draw.PosterRenderer
+import com.rr.numio.widgets.draw.TypeClockRenderer
+import com.rr.numio.widgets.ui.EditActivity
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.Executors
+
+/** Draws widgets and keeps them fresh. */
+object WidgetUpdater {
+
+    private val worker = Executors.newSingleThreadExecutor()
+
+    fun provider(kind: Kind): Class<*> = when (kind) {
+        Kind.POSTER -> PosterWidget::class.java
+        Kind.TYPE -> TypeWidget::class.java
+        Kind.BATTERY -> BatteryWidget::class.java
+    }
+
+    fun ids(c: Context, kind: Kind): IntArray =
+        AppWidgetManager.getInstance(c).getAppWidgetIds(ComponentName(c, provider(kind)))
+
+    /** The kind of a widget id, or null if it isn't one of ours. */
+    fun kindOf(c: Context, id: Int): Kind? {
+        val p = AppWidgetManager.getInstance(c).getAppWidgetInfo(id)?.provider ?: return null
+        if (p.packageName != c.packageName) return null
+        return Kind.entries.firstOrNull { provider(it).name == p.className }
+    }
+
+    /** Redraw everything on a background thread; [done] is always called. */
+    fun updateAllAsync(c: Context, done: () -> Unit = {}) {
+        val app = c.applicationContext
+        worker.execute {
+            try {
+                // First, so the next minute still comes even if a drawing fails
+                scheduleTick(app)
+                Kind.entries.forEach { kind -> ids(app, kind).forEach { update(app, it, kind) } }
+            } finally {
+                done()
+            }
+        }
+    }
+
+    private fun update(c: Context, id: Int, kind: Kind) {
+        try {
+            val manager = AppWidgetManager.getInstance(c)
+            val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
+            val (w, h) = pixels(c, manager, id, kind)
+            manager.updateAppWidget(id, views(c, look, w, h).apply {
+                setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
+            })
+        } catch (e: Exception) {
+            Log.w("NumioWidgets", "Could not draw widget $id", e)   // keep the others going
+        }
+    }
+
+    fun views(c: Context, look: Look, w: Int, h: Int) =
+        RemoteViews(c.packageName, R.layout.widget_picture).apply {
+            setImageViewBitmap(R.id.widget_image, render(c, look, w, h))
+            setContentDescription(R.id.widget_image, describe(c, look))
+        }
+
+    fun render(c: Context, look: Look, w: Int, h: Int, battery: Battery = Battery.read(c)): Bitmap =
+        when (look.kind) {
+            Kind.POSTER -> PosterRenderer.render(c, w, h, look)
+            Kind.TYPE -> TypeClockRenderer.render(c, w, h, look)
+            Kind.BATTERY -> BatteryRenderer.render(c, w, h, look, battery)
+        }
+
+    /** For TalkBack. */
+    private fun describe(c: Context, look: Look): String =
+        if (look.kind == Kind.BATTERY) Battery.read(c).describe()
+        else SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault())
+            .format(Date())
+
+    /** Widget size in pixels (portrait: MIN_WIDTH × MAX_HEIGHT), capped so the picture stays small in memory. */
+    private fun pixels(c: Context, m: AppWidgetManager, id: Int, kind: Kind): Pair<Int, Int> {
+        val o = m.getAppWidgetOptions(id)
+        val wide = kind == Kind.POSTER
+        val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: if (wide) 260 else 140
+        val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: 140
+        val d = c.resources.displayMetrics.density
+        if (!wide) {
+            val side = (minOf(wDp, hDp) * d).coerceIn(60f, 700f).toInt()
+            return side to side
+        }
+        val down = minOf(1f, 1100f / (wDp * d), 700f / (hDp * d))
+        return (wDp * d * down).toInt() to (hDp * d * down).toInt()
+    }
+
+    // The widgets are pictures, so they need a redraw every minute.
+    // RTC (not RTC_WAKEUP) never wakes the phone: with the screen off, Android waits
+    // and delivers it when the phone next wakes.
+    private fun scheduleTick(c: Context) {
+        val alarms = c.getSystemService(AlarmManager::class.java)
+        val tick = PendingIntent.getBroadcast(
+            c, 1, Intent(c, TickReceiver::class.java).setAction(TickReceiver.TICK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (Kind.entries.none { ids(c, it).isNotEmpty() }) {
+            alarms.cancel(tick)
+            return
+        }
+        val nextMinute = (System.currentTimeMillis() / 60_000 + 1) * 60_000
+        try {
+            alarms.setExact(AlarmManager.RTC, nextMinute, tick)
+        } catch (e: SecurityException) {
+            alarms.set(AlarmManager.RTC, nextMinute, tick)
+        }
+    }
+
+    private fun editIntent(c: Context, id: Int): PendingIntent = PendingIntent.getActivity(
+        c, id,
+        Intent(c, EditActivity::class.java)
+            .setData(Uri.parse("numio-widget:$id"))
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+}
