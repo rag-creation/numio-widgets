@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/icon.png" width="128" alt="Widgets by Numio icon" />
+</p>
+
 <h1 align="center">Widgets by Numio</h1>
 
 <p align="center">
