@@ -70,7 +70,7 @@ internal object Words {
     }
 
     fun minutes(m: Int): List<String> = when (m) {
-        0 -> listOf("o’clock")
+        0 -> listOf("o'clock")
         in 1..9 -> listOf("oh " + small[m])
         else -> number(m)
     }

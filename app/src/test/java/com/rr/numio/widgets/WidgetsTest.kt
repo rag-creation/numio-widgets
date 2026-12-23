@@ -63,7 +63,7 @@ class WidgetsTest {
 
     @Test fun timeInWords() {
         assertEquals(listOf("forty", "seven"), Words.number(47))
-        assertEquals(listOf("o’clock"), Words.minutes(0))
+        assertEquals(listOf("o'clock"), Words.minutes(0))
         assertEquals(listOf("oh five"), Words.minutes(5))
         for (n in 0..99) assertTrue(Words.number(n).all { it.isNotBlank() })
     }
@@ -88,6 +88,8 @@ class WidgetsTest {
             val hours = if (h == 22) Look.HOURS_24 else Look.HOURS_12
             val back = if (h == 7) Look.CREAM else Look.DARK
             val pic = ClockRenderer.render(context, 350, 521, Look(Kind.CLOCK, style, first = if (h == 7) 0xFF4C7DFF.toInt() else Look.AMBER, back = back, hours = hours), false, at)
+            val square = ClockRenderer.render(context, 300, 300, Look(Kind.CLOCK, style, hours = hours), false, at)
+            File(out, "tricky_${style}_${h}_square.png").outputStream().use { square.compress(Bitmap.CompressFormat.PNG, 100, it) }
             File(out, "tricky_${style}_$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }

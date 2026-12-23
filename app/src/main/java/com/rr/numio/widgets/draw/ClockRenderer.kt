@@ -110,17 +110,20 @@ object ClockRenderer {
         val text = hour.toString()
         c.save()
         c.clipPath(tile(board))
-        // The hour is taller than the card, so its foot runs off the bottom edge
-        val p = type(R.font.anton, 460f, color, Paint.Align.LEFT)
-        fitWidth(p, text, if (board.wide) w * 0.62f else w - 26f)
-        while (digitHeight(p) > h * 1.05f) p.textSize *= 0.97f
-        val top = maxOf(26f, h - digitHeight(p) * 0.94f)
-        c.drawText(text, 20f, top + digitHeight(p), p)
-        c.restore()
-        // Minutes in a badge on top, always readable
         val m = text(context, R.font.anton, if (small) 104f else 72f, back, Paint.Align.CENTER)
         val bw = m.measureText("88") + 40f; val bh = digitHeight(m) + 36f
         val badge = RectF(w - bw - 18f, h - bh - 18f, w - 18f, h - 18f)
+        // One digit is taller than the card, so its foot runs off the bottom edge.
+        // Two digits stay clear of the minutes, or 20, 22 and 23 would look the same.
+        val above = text.length == 2 && !board.wide
+        val p = type(R.font.anton, 460f, color, Paint.Align.LEFT)
+        fitWidth(p, text, if (board.wide) w * 0.62f else w - 26f)
+        val tallest = if (above) badge.top - 44f else h * 1.05f
+        while (digitHeight(p) > tallest) p.textSize *= 0.97f
+        val top = if (above) 28f else maxOf(26f, h - digitHeight(p) * 0.94f)
+        c.drawText(text, 20f, top + digitHeight(p), p)
+        c.restore()
+        // Minutes in a badge on top, always readable
         c.drawRoundRect(badge, 30f, 30f, fill(ink))
         m.color = inkOn(ink)
         c.drawText(mm, badge.centerX(), middle(m, badge.centerY()), m)
@@ -128,8 +131,7 @@ object ClockRenderer {
 
     // ── Words ───────────────────────────────────────────────────────────────
     private fun words(f: Face) = with(f) {
-        val hours = Words.number(hour).joinToString("-")
-        val lines = listOf(Words.capital(hours) to ink) + Words.minutes(minute).map { it to color }
+        val lines = Words.number(hour).mapIndexed { i, s -> (if (i == 0) Words.capital(s) else s) to ink } + Words.minutes(minute).map { it to color }
         wordLines(context, board, lines, if (small) null else date("EEEE, d MMMM"), ink, shadow)
     }
 
