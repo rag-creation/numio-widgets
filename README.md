@@ -13,7 +13,10 @@
 
 - **Poster clock** (4×2): Sketch, Bubble, Bloom, Sadhya, Marker and Bold
 - **Type clock** (2×2): 7 fonts, 3 layouts, two colours
-- **Battery** (2×2): Tank, Hundred dots and Petals
+- **Shape clock** (2×2): Dial, Split, Giant, Words, Orbit and Quiet
+- **Battery** (2×2): Tank, Hundred dots, Petals, Ring and Words
+
+All but the Poster clock can shrink to 1×1.
 
 Every widget on your home screen has its own design, colours and background.
 Tap a widget to change it.

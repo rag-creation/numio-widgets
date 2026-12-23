@@ -11,6 +11,7 @@ import android.net.Uri
 import android.util.Log
 import android.widget.RemoteViews
 import com.rr.numio.widgets.draw.BatteryRenderer
+import com.rr.numio.widgets.draw.ClockRenderer
 import com.rr.numio.widgets.draw.PosterRenderer
 import com.rr.numio.widgets.draw.TypeClockRenderer
 import com.rr.numio.widgets.ui.EditActivity
@@ -27,6 +28,7 @@ object WidgetUpdater {
     fun provider(kind: Kind): Class<*> = when (kind) {
         Kind.POSTER -> PosterWidget::class.java
         Kind.TYPE -> TypeWidget::class.java
+        Kind.CLOCK -> ClockWidget::class.java
         Kind.BATTERY -> BatteryWidget::class.java
     }
 
@@ -77,6 +79,7 @@ object WidgetUpdater {
         when (look.kind) {
             Kind.POSTER -> PosterRenderer.render(c, w, h, look)
             Kind.TYPE -> TypeClockRenderer.render(c, w, h, look, small)
+            Kind.CLOCK -> ClockRenderer.render(c, w, h, look, small)
             Kind.BATTERY -> BatteryRenderer.render(c, w, h, look, battery, small)
         }
 

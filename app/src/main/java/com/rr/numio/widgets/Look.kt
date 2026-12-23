@@ -4,10 +4,11 @@ import android.content.Context
 import android.text.format.DateFormat
 import org.json.JSONObject
 
-/** The three widgets the launcher knows about. */
+/** The widgets the launcher knows about. */
 enum class Kind(val label: String, val size: String) {
     POSTER("Poster clock", "4×2"),
     TYPE("Type clock", "2×2"),
+    CLOCK("Shape clock", "2×2"),
     BATTERY("Battery", "2×2")
 }
 
@@ -17,7 +18,7 @@ enum class Kind(val label: String, val size: String) {
  */
 data class Look(
     val kind: Kind,
-    /** Poster: the design. Type: the font. Battery: the design. */
+    /** Type: the font. The others: the design. */
     val style: String,
     val first: Int = AMBER,
     val second: Int = CREAM,
@@ -27,7 +28,7 @@ data class Look(
     /** Type clock only */
     val layout: String = "stacked",
     val outline: Boolean = false,
-    /** Type and Battery: true = always square, false = fill the space the launcher gives */
+    /** All but Poster: true = always square, false = fill the space the launcher gives */
     val square: Boolean = false,
     val hours: String = HOURS_PHONE
 ) {
@@ -43,10 +44,11 @@ data class Look(
     val canHideCard get() = when (kind) {
         Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
         Kind.TYPE -> true
+        Kind.CLOCK -> style != "split" && style != "giant"
         Kind.BATTERY -> style != "tank"
     }
     val usesBack get() = kind != Kind.POSTER && (card || !canHideCard)
-    val usesShape get() = kind != Kind.POSTER && (card || !canHideCard || style == "dots")
+    val usesShape get() = kind != Kind.POSTER && (card || !canHideCard || style in listOf("dots", "words", "quiet"))
     val usesHours get() = kind != Kind.BATTERY
 
     fun toJson(): String = JSONObject()
@@ -71,7 +73,13 @@ data class Look(
                 "sadhya" to "Sadhya", "marker" to "Marker", "bold" to "Bold"
             )
             Kind.TYPE -> com.rr.numio.widgets.draw.TypeFonts.fonts.map { it.first to it.second }
-            Kind.BATTERY -> listOf("tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals")
+            Kind.CLOCK -> listOf(
+                "dial" to "Dial", "split" to "Split", "giant" to "Giant",
+                "words" to "Words", "orbit" to "Orbit", "quiet" to "Quiet"
+            )
+            Kind.BATTERY -> listOf(
+                "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words"
+            )
         }
 
         fun default(kind: Kind) = Look(kind, styles(kind).first().first)

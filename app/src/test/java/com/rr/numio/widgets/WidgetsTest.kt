@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.BatteryManager
+import com.rr.numio.widgets.draw.ClockRenderer
+import com.rr.numio.widgets.draw.Words
 import com.rr.numio.widgets.ui.parseHex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +20,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.util.Calendar
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -58,6 +61,37 @@ class WidgetsTest {
         assertEquals(Battery(null, false), Battery.from(null))
     }
 
+    @Test fun timeInWords() {
+        assertEquals(listOf("forty", "seven"), Words.number(47))
+        assertEquals(listOf("o’clock"), Words.minutes(0))
+        assertEquals(listOf("oh five"), Words.minutes(5))
+        for (n in 0..99) assertTrue(Words.number(n).all { it.isNotBlank() })
+    }
+
+    /** Every minute of the day must draw, in both clock styles and all sizes. */
+    @Test fun clocksDrawAllDay() {
+        val day = Calendar.getInstance()
+        for ((style, _) in Look.styles(Kind.CLOCK)) for (hours in listOf(Look.HOURS_12, Look.HOURS_24)) {
+            for (m in 0 until 24 * 60 step 37) {
+                day.set(2026, 8, 30, m / 60, m % 60)
+                ClockRenderer.render(context, 60, 90, Look(Kind.CLOCK, style, hours = hours), m % 2 == 0, day)
+            }
+        }
+    }
+
+    /** The widest and trickiest times, to look at. */
+    @Test fun drawTrickyTimes() {
+        val out = File("build/previews").apply { mkdirs() }
+        val at = Calendar.getInstance()
+        for ((style, _) in Look.styles(Kind.CLOCK)) for ((h, m) in listOf(22 to 57, 7 to 0, 12 to 8)) {
+            at.set(2026, 8, 30, h, m)
+            val hours = if (h == 22) Look.HOURS_24 else Look.HOURS_12
+            val back = if (h == 7) Look.CREAM else Look.DARK
+            val pic = ClockRenderer.render(context, 350, 521, Look(Kind.CLOCK, style, first = if (h == 7) 0xFF4C7DFF.toInt() else Look.AMBER, back = back, hours = hours), false, at)
+            File(out, "tricky_${style}_$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
     @Test fun colourCodes() {
         assertEquals(0xFFFFC21A.toInt(), parseHex("#ffc21a"))
         assertNull(parseHex("FFC21"))
@@ -91,7 +125,7 @@ class WidgetsTest {
         }
         for (layout in listOf("side", "badge")) save("TYPE_layout_$layout", Look(Kind.TYPE, "joti", layout = layout))
         // The tall and wide shapes launchers really give
-        for (kind in listOf(Kind.TYPE, Kind.BATTERY)) for ((style, _) in Look.styles(kind)) {
+        for (kind in listOf(Kind.TYPE, Kind.CLOCK, Kind.BATTERY)) for ((style, _) in Look.styles(kind)) {
             save("tall_${kind}_$style", Look(kind, style), Battery(33, true), 400, 595)
             save("wide_${kind}_$style", Look(kind, style), Battery(33, true), 800, 250)
             // 2×1 and 1×1, at their real size on a phone

@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 
-/** Shared behaviour of the three widgets. The launcher needs one class per widget. */
+/** Shared behaviour of the widgets. The launcher needs one class per widget. */
 abstract class NumioWidget : AppWidgetProvider() {
 
     private fun refresh(c: Context) {
@@ -30,6 +30,7 @@ abstract class NumioWidget : AppWidgetProvider() {
 
 class PosterWidget : NumioWidget()
 class TypeWidget : NumioWidget()
+class ClockWidget : NumioWidget()
 class BatteryWidget : NumioWidget()
 
 /** Every minute, and when the clock or time zone changes. */

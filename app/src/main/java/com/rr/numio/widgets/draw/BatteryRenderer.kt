@@ -2,12 +2,9 @@ package com.rr.numio.widgets.draw
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Typeface
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.ColorUtils
+import android.graphics.RectF
 import com.rr.numio.widgets.Battery
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.R
@@ -19,12 +16,12 @@ import kotlin.math.roundToInt
  *  - Tank: the whole tile fills up like a tank
  *  - Hundred dots: one dot for each percent
  *  - Petals: a flower with ten petals, one for each 10%
+ *  - Ring: a thick ring around the number
+ *  - Words: the level written out
  */
 object BatteryRenderer {
 
-    private const val INK = 0xFF191815.toInt()
     private const val LOW = 0xFFFF6B57.toInt()
-    private const val SHADOW = 0x99000000.toInt()
 
     fun render(context: Context, width: Int, height: Int, look: Look, battery: Battery, small: Boolean = false): Bitmap {
         val board = Board(width, height, look.square)
@@ -38,41 +35,14 @@ object BatteryRenderer {
         when (look.style) {
             "dots" -> dots(context, board, battery, color, ink, shadow = !card, small)
             "petals" -> petals(context, board, battery, color, ink, shadow = !card, small)
+            "ring" -> ring(context, board, battery, color, ink, shadow = !card, small)
+            "words" -> words(context, board, battery, color, ink, shadow = !card, small)
             else -> tank(context, board, battery, color, ink, small)
         }
         return board.bitmap
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────
-    private fun fill(color: Int, shadow: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = color
-        if (shadow) setShadowLayer(4f, 1f, 2f, SHADOW)
-    }
-
-    private fun faint(color: Int, alpha: Int) = ColorUtils.setAlphaComponent(color, alpha)
-
-    /** Dark or cream, whichever reads better on [color]. */
-    private fun inkOn(color: Int): Int {
-        val solid = ColorUtils.setAlphaComponent(color, 255)
-        return if (ColorUtils.calculateContrast(INK, solid) >= ColorUtils.calculateContrast(Look.CREAM, solid)) INK else Look.CREAM
-    }
-
-    private fun text(context: Context, font: Int, size: Float, color: Int, align: Paint.Align, shadow: Boolean = false) =
-        fill(color, shadow).apply {
-            typeface = ResourcesCompat.getFont(context, font) ?: Typeface.DEFAULT_BOLD
-            textSize = size; textAlign = align
-        }
-
-    /** A small charging bolt centred on (x, y), [h] tall. */
-    private fun bolt(c: Canvas, x: Float, y: Float, h: Float, paint: Paint) {
-        val u = h / 20f
-        c.drawPath(Path().apply {
-            moveTo(x + 2f * u, y - 10f * u); lineTo(x - 6f * u, y + 2f * u); lineTo(x - 0.5f * u, y + 2f * u)
-            lineTo(x - 2f * u, y + 10f * u); lineTo(x + 6f * u, y - 2.5f * u); lineTo(x + 0.5f * u, y - 2.5f * u)
-            close()
-        }, paint)
-    }
-
     private fun number(b: Battery) = b.percent?.toString() ?: "--"
 
     // ── Tank ────────────────────────────────────────────────────────────────
@@ -209,5 +179,41 @@ object BatteryRenderer {
         val cy = if (b.charging) (if (small) 138f else 142f) else 150f
         c.drawText(number(b), 150f, cy - r.exactCenterY(), p)
         if (b.charging) bolt(c, 150f, if (small) 191f else 181f, if (small) 30f else 22f, fill(on))
+    }
+
+    // ── Ring ────────────────────────────────────────────────────────────────
+    private fun ring(context: Context, board: Board, b: Battery, color: Int, ink: Int, shadow: Boolean, small: Boolean) {
+        val c = board.canvas
+        c.translate((board.w - 300f) / 2f, (board.h - 300f) / 2f)
+        val width = if (small) 34f else 28f
+        val box = RectF(46f, 46f, 254f, 254f)
+        val line = fill(faint(ink, 40)).apply { style = Paint.Style.STROKE; strokeWidth = width; strokeCap = Paint.Cap.ROUND }
+        c.drawArc(box, 0f, 360f, false, line)
+        val percent = b.percent ?: 0
+        if (percent > 0) c.drawArc(box, -90f, 3.6f * percent, false, Paint(line).apply {
+            this.color = color
+            if (shadow) setShadowLayer(4f, 1f, 2f, SHADOW)
+        })
+        val p = text(context, R.font.anton, if (small) 108f else 88f, ink, Paint.Align.CENTER, shadow)
+        fitWidth(p, number(b), 144f)
+        val cy = if (b.charging) 136f else 150f
+        c.drawText(number(b), 150f, middle(p, cy), p)
+        if (b.charging) bolt(c, 150f, 206f, 32f, fill(color, shadow))
+    }
+
+    // ── Words ───────────────────────────────────────────────────────────────
+    private fun words(context: Context, board: Board, b: Battery, color: Int, ink: Int, shadow: Boolean, small: Boolean) {
+        val spoken = when (b.percent) {
+            null -> listOf("Not", "known")
+            100 -> listOf("One", "hundred")
+            else -> Words.number(b.percent)
+        }
+        val lines = spoken.mapIndexed { i, w -> (if (i == 0) Words.capital(w) else w) to (if (i == 0) color else ink) }
+        val note = when {
+            small || b.percent == null -> null
+            b.charging -> "percent, charging"
+            else -> "percent"
+        }
+        wordLines(context, board, lines, note, ink, shadow)
     }
 }
