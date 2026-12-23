@@ -26,7 +26,8 @@ object TypeFonts {
         Triple("tall", "Tall", R.font.anton),
         Triple("mono", "Mono", R.font.rubik_mono_one),
         Triple("block", "Block", R.font.bungee),
-        Triple("choko", "Choko", R.font.chokokutai)
+        Triple("choko", "Choko", R.font.chokokutai),
+        Triple("pixel", "Pixel", R.font.press_start)
     )
 
     fun res(key: String) = fonts.firstOrNull { it.first == key }?.third ?: R.font.joti_one
