@@ -16,7 +16,7 @@
 ## ✨ Widgets
 
 - **Poster clock** (4×2): Sketch, Bubble, Bloom, Sadhya, Marker and Bold
-- **Type clock** (2×2): 7 fonts, 3 layouts, two colours
+- **Type clock** (2×2): 8 fonts, 3 layouts, two colours
 - **Shape clock** (2×2): Dial, Split, Giant, Words, Orbit and Quiet
 - **Battery** (2×2): Tank, Hundred dots, Petals, Ring and Words
 - **Moon** (2×2): Photo, Drawn and Dots
@@ -52,6 +52,7 @@ Bundled in the app. Their licences are in the [licenses](licenses/) folder:
 - [Pirata One](https://fonts.google.com/specimen/Pirata+One) by Rodrigo Fuenzalida and Nicolas Massi (SIL OFL 1.1)
 - [Joti One](https://fonts.google.com/specimen/Joti+One) by Eduardo Tunni (SIL OFL 1.1)
 - [Moirai One](https://fonts.google.com/specimen/Moirai+One) by Jiyeon Park (SIL OFL 1.1), Latin subset
+- [Chokokutai](https://fonts.google.com/specimen/Chokokutai) by Font Zone 108 (SIL OFL 1.1), Latin subset
 
 ## 🎨 Drawings
 
