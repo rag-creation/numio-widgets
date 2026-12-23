@@ -50,6 +50,11 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Tests only: Google's mirror of Maven Central, which refuses GitHub's build machines less often
+        unitTests.all {
+            it.systemProperty("robolectric.dependency.repo.id", "google-mirror")
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+        }
     }
     // Required for F-Droid: don't embed Google-signed dependency metadata
     dependenciesInfo {
