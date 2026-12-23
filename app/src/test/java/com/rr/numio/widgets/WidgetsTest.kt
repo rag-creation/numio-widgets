@@ -182,6 +182,12 @@ class WidgetsTest {
             save("one_full_${kind}_$style", Look.default(kind, style).copy(card = false), Battery(100, true), 150, 236, small = true)
         }
         save("tall_square", Look(Kind.BATTERY, "tank", shape = Look.SHAPE_SQUARE), Battery(33, false), 400, 595)
+        // The clock and its reflection, to lay over a wallpaper
+        for (font in listOf("pixel", "choko", "tall", "serif")) for (layout in listOf("stacked", "water")) {
+            val pic = WidgetUpdater.render(context, Look(Kind.TYPE, font, first = 0xFFC0392B.toInt(), second = -1, card = false, layout = layout), 540, 520)
+            File(out, "water_${font}_$layout.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        save("water_wide", Look(Kind.TYPE, "pixel", layout = "water"), w = 700, h = 300)
         save("BATTERY_tank_low", Look(Kind.BATTERY, "tank"), Battery(12, false))
         save("BATTERY_tank_full", Look(Kind.BATTERY, "tank", back = Look.CREAM), Battery(100, true))
         save("BATTERY_petals_full", Look(Kind.BATTERY, "petals", back = Look.CREAM), Battery(100, true))

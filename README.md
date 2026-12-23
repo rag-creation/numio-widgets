@@ -16,7 +16,7 @@
 ## ✨ Widgets
 
 - **Poster clock** (4×2): Sketch, Bubble, Bloom, Sadhya, Marker and Bold
-- **Type clock** (2×2): 9 fonts, 3 layouts, two colours
+- **Type clock** (2×2): 9 fonts, 4 layouts (one is a water reflection), two colours
 - **Shape clock** (2×2): Dial, Split, Giant, Words, Orbit and Quiet
 - **Battery** (2×2): Tank, Hundred dots, Petals, Ring and Words
 - **Moon** (2×2): Photo, Drawn and Dots

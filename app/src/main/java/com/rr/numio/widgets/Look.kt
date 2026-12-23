@@ -48,12 +48,16 @@ data class Look(
     // Which options make sense for this design (the editor hides the rest)
     val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo")
     val usesSecond get() = kind == Kind.TYPE
+    /** A Type clock mirrored in water. It is always straight on the wallpaper, so it has no card. */
+    val isReflection get() = kind == Kind.TYPE && layout == "water"
+
     val canHideCard get() = when (kind) {
         Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
         Kind.DATE -> false
+        Kind.TYPE -> !isReflection
         else -> true
     }
-    val canSeeThrough get() = kind != Kind.POSTER && kind != Kind.DATE
+    val canSeeThrough get() = kind != Kind.POSTER && kind != Kind.DATE && !isReflection
     val usesBack get() = canSeeThrough && card
 
     /** The background as it is painted. [back] itself stays solid, for choosing readable text. */
@@ -70,7 +74,7 @@ data class Look(
         (kind == Kind.CLOCK && style in listOf("split", "giant"))
 
     /** The card shapes this design can have. */
-    val shapes get() = if (card && !fillsBoard) SHAPES else SHAPES.take(2)
+    val shapes get() = if (isReflection) SHAPES.take(1) else if (card && !fillsBoard) SHAPES else SHAPES.take(2)
 
     /** The shape to draw: one that doesn't suit this design becomes "fill". */
     val drawnShape get() = if (shapes.any { it.first == shape }) shape else SHAPE_FILL
