@@ -74,13 +74,13 @@ class WidgetsTest {
     /** Draws every design into app/build/previews, to look at after a build. */
     @Test fun drawEveryDesign() {
         val out = File("build/previews").apply { mkdirs() }
-        fun save(name: String, look: Look, b: Battery = Battery(73, false), w: Int = if (look.kind == Kind.POSTER) 800 else 400, h: Int = 400) {
-            val picture = WidgetUpdater.render(context, look, w, h, b)
+        fun save(name: String, look: Look, b: Battery = Battery(73, false), w: Int = if (look.kind == Kind.POSTER) 800 else 400, h: Int = 400, small: Boolean = false) {
+            val picture = WidgetUpdater.render(context, look, w, h, small, b)
             val page = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             Canvas(page).apply { drawColor(0xFF4A5A5E.toInt()); drawBitmap(picture, 0f, 0f, null) }
             // Something was really drawn, not only the empty page
             val seen = HashSet<Int>()
-            for (x in 0 until w step 7) for (y in 0 until h step 7) seen += page.getPixel(x, y)
+            for (x in 0 until w step 3) for (y in 0 until h step 3) seen += page.getPixel(x, y)
             assertTrue("$name looks empty", seen.size > 2)
             File(out, "$name.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
@@ -93,7 +93,11 @@ class WidgetsTest {
         // The tall and wide shapes launchers really give
         for (kind in listOf(Kind.TYPE, Kind.BATTERY)) for ((style, _) in Look.styles(kind)) {
             save("tall_${kind}_$style", Look(kind, style), Battery(33, true), 400, 595)
-            save("wide_${kind}_$style", Look(kind, style), Battery(33, true), 800, 330)
+            save("wide_${kind}_$style", Look(kind, style), Battery(33, true), 800, 250)
+            // 2×1 and 1×1, at their real size on a phone
+            save("half_${kind}_$style", Look(kind, style), Battery(33, false), 350, 236)
+            save("one_${kind}_$style", Look(kind, style), Battery(33, false), 150, 236, small = true)
+            save("one_full_${kind}_$style", Look(kind, style, card = false), Battery(100, true), 150, 236, small = true)
         }
         save("tall_square", Look(Kind.BATTERY, "tank", square = true), Battery(33, false), 400, 595)
         save("BATTERY_tank_low", Look(Kind.BATTERY, "tank"), Battery(12, false))

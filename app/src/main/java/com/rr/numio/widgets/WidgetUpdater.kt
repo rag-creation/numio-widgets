@@ -59,7 +59,7 @@ object WidgetUpdater {
             val manager = AppWidgetManager.getInstance(c)
             val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
             val (w, h) = pixels(c, id, kind)
-            manager.updateAppWidget(id, views(c, look, w, h).apply {
+            manager.updateAppWidget(id, views(c, look, w, h, isSmall(c, id, kind)).apply {
                 setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
             })
         } catch (e: Exception) {
@@ -67,17 +67,17 @@ object WidgetUpdater {
         }
     }
 
-    fun views(c: Context, look: Look, w: Int, h: Int) =
+    fun views(c: Context, look: Look, w: Int, h: Int, small: Boolean = false) =
         RemoteViews(c.packageName, R.layout.widget_picture).apply {
-            setImageViewBitmap(R.id.widget_image, render(c, look, w, h))
+            setImageViewBitmap(R.id.widget_image, render(c, look, w, h, small))
             setContentDescription(R.id.widget_image, describe(c, look))
         }
 
-    fun render(c: Context, look: Look, w: Int, h: Int, battery: Battery = Battery.read(c)): Bitmap =
+    fun render(c: Context, look: Look, w: Int, h: Int, small: Boolean = false, battery: Battery = Battery.read(c)): Bitmap =
         when (look.kind) {
             Kind.POSTER -> PosterRenderer.render(c, w, h, look)
-            Kind.TYPE -> TypeClockRenderer.render(c, w, h, look)
-            Kind.BATTERY -> BatteryRenderer.render(c, w, h, look, battery)
+            Kind.TYPE -> TypeClockRenderer.render(c, w, h, look, small)
+            Kind.BATTERY -> BatteryRenderer.render(c, w, h, look, battery, small)
         }
 
     /** For TalkBack. */
@@ -86,12 +86,21 @@ object WidgetUpdater {
         else SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault())
             .format(Date())
 
-    /** Widget size in pixels (portrait: MIN_WIDTH × MAX_HEIGHT), capped so the picture stays small in memory. */
-    fun pixels(c: Context, id: Int, kind: Kind): Pair<Int, Int> {
+    /** Widget size in dp (portrait: MIN_WIDTH × MAX_HEIGHT). */
+    private fun dp(c: Context, id: Int, kind: Kind): Pair<Int, Int> {
         val o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id)
+        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: if (kind == Kind.POSTER) 260 else 140
+        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: 140
+        return w to h
+    }
+
+    /** About one cell wide: only the big number fits, so small text is left out. */
+    fun isSmall(c: Context, id: Int, kind: Kind): Boolean = dp(c, id, kind).let { (w, h) -> minOf(w, h) < 80 }
+
+    /** Widget size in pixels, capped so the picture stays small in memory. */
+    fun pixels(c: Context, id: Int, kind: Kind): Pair<Int, Int> {
         val wide = kind == Kind.POSTER
-        val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: if (wide) 260 else 140
-        val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: 140
+        val (wDp, hDp) = dp(c, id, kind)
         val d = c.resources.displayMetrics.density
         val down = minOf(1f, 1100f / (wDp * d), (if (wide) 700f else 1100f) / (hDp * d))
         return (wDp * d * down).toInt() to (hDp * d * down).toInt()

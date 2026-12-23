@@ -46,7 +46,7 @@ object TypeClockRenderer {
 
     @Synchronized
     fun render(
-        context: Context, width: Int, height: Int, look: Look): Bitmap {
+        context: Context, width: Int, height: Int, look: Look, small: Boolean = false): Bitmap {
         val board = Board(width, height, look.square)
         val canvas = board.canvas
 
@@ -55,22 +55,25 @@ object TypeClockRenderer {
             canvas.drawRoundRect(board.card, Board.CORNER, Board.CORNER, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.back })
         }
 
+        val sideways = board.wide && look.layout != "badge"
         // The clock itself keeps its shape, in the middle of the card
-        canvas.translate((board.w - 300f) / 2f, (board.h - 300f) / 2f)
+        if (!sideways) canvas.translate((board.w - 300f) / 2f, (board.h - 300f) / 2f)
 
         val a = look.first
         val b = look.second
         val outline = look.outline
         val font = font(context, TypeFonts.res(look.style))
         // Moirai is a hairline font: small text uses Joti so it stays readable
-        val small = if (look.style == "moirai") font(context, R.font.joti_one) else font
+        val label = if (look.style == "moirai") font(context, R.font.joti_one) else font
 
         val hh = fmt(if (look.is24(context)) "HH" else "hh")
         val mm = fmt("mm")
-        when (look.layout) {
-            "side" -> drawSide(canvas, font, small, hh, mm, a, b, outline)
-            "badge" -> drawBadge(canvas, font, small, hh, mm, a, b, outline)
-            else -> drawStacked(canvas, font, small, hh, mm, a, b, outline)
+        when {
+            sideways -> drawSideways(canvas, board, font, label, hh, mm, a, b, outline, date = !small)
+            small -> drawSmall(canvas, font, hh, mm, a, b, outline)
+            look.layout == "side" -> drawSide(canvas, font, label, hh, mm, a, b, outline)
+            look.layout == "badge" -> drawBadge(canvas, font, label, hh, mm, a, b, outline)
+            else -> drawStacked(canvas, font, label, hh, mm, a, b, outline)
         }
         return board.bitmap
     }
@@ -108,6 +111,34 @@ object TypeClockRenderer {
         val r = android.graphics.Rect()
         p.getTextBounds(text, 0, text.length, r)
         return centreY - r.exactCenterY()
+    }
+
+    // ── one cell: only the digits, as big as they fit ──────────────────────
+    private fun drawSmall(c: Canvas, f: Typeface, hh: String, mm: String, a: Int, b: Int, outline: Boolean) {
+        val top = digits(f, a, 190f, outline); fit(top, "88", 236f, 118f)
+        val bottom = digits(f, b, top.textSize, outline)
+        c.drawText(hh, 150f, baseline(top, hh, 82f), top)
+        c.drawText(mm, 150f, baseline(bottom, mm, 218f), bottom)
+    }
+
+    // ── wide and low: the time on one line, the date under it ──────────────
+    private fun drawSideways(
+        c: Canvas, board: Board, f: Typeface, small: Typeface, hh: String, mm: String,
+        a: Int, b: Int, outline: Boolean, date: Boolean
+    ) {
+        val room = board.w - 70f
+        val first = digits(f, a, 200f, outline); fit(first, "88:88", room, if (date) 140f else 190f)
+        first.textAlign = Paint.Align.LEFT
+        val second = digits(f, b, first.textSize, outline).apply { textAlign = Paint.Align.LEFT }
+        val x = (board.w - first.measureText(hh) - second.measureText(":$mm")) / 2f
+        val y = if (date) 122f else 150f
+        c.drawText(hh, x, baseline(first, hh, y), first)
+        c.drawText(":$mm", x + first.measureText(hh), baseline(second, mm, y), second)
+        if (date) {
+            val text = fmt("EEE").uppercase(Locale.ENGLISH) + " · " + fmt("d MMM").uppercase(Locale.ENGLISH)
+            val d = label(small, b, 38f, .1f); fit(d, text, room)
+            c.drawText(text, board.w / 2f, 254f, d)
+        }
     }
 
     // ── A · stacked, date underneath ────────────────────────────────────────

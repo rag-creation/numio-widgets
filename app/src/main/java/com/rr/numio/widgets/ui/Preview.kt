@@ -46,22 +46,26 @@ fun rememberMinute(): Long {
     return minute
 }
 
-private fun usualRatio(kind: Kind) = if (kind == Kind.POSTER) 2f else 1f
+/** Width ÷ height, and whether it is about one cell small. */
+data class Shape(val ratio: Float, val small: Boolean = false)
 
-/** Width ÷ height of a placed widget, so its preview has the shape it has on the home screen. */
-fun placedRatio(context: Context, id: Int, kind: Kind): Float {
+private fun usualShape(kind: Kind) = Shape(if (kind == Kind.POSTER) 2f else 1f)
+
+/** The shape of a placed widget, so its preview has the shape it has on the home screen. */
+fun placedShape(context: Context, id: Int, kind: Kind): Shape {
     val (w, h) = WidgetUpdater.pixels(context, id, kind)
-    return (w.toFloat() / h).coerceIn(0.5f, 4f)
+    return Shape((w.toFloat() / h).coerceIn(0.5f, 4f), WidgetUpdater.isSmall(context, id, kind))
 }
 
 /** The same drawing code as the real widget, so the preview can't differ from it. */
 @Composable
-fun WidgetPreview(look: Look, minute: Long, description: String, modifier: Modifier = Modifier, ratio: Float = usualRatio(look.kind)) {
+fun WidgetPreview(look: Look, minute: Long, description: String, modifier: Modifier = Modifier, shape: Shape = usualShape(look.kind)) {
+    val ratio = shape.ratio
     val context = LocalContext.current
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(look, minute, ratio) {
+    LaunchedEffect(look, minute, shape) {
         picture = withContext(Dispatchers.Default) {
-            WidgetUpdater.render(context, look, if (ratio > 1f) 800 else 420, if (ratio > 1f) (800 / ratio).toInt() else (420 / ratio).toInt()).asImageBitmap()
+            WidgetUpdater.render(context, look, if (ratio > 1f) 800 else 420, if (ratio > 1f) (800 / ratio).toInt() else (420 / ratio).toInt(), shape.small).asImageBitmap()
         }
     }
     Box(

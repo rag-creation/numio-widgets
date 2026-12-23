@@ -16,6 +16,8 @@ internal class Board(width: Int, height: Int, square: Boolean) {
 
     val w = if (square) 300f else pw / scale
     val h = if (square) 300f else ph / scale
+    /** Clearly wider than tall, like 2×1 or 4×1 */
+    val wide = w > 1.3f * h
     val card = RectF(2f, 2f, w - 2f, h - 2f)
 
     val bitmap: Bitmap = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888)

@@ -80,7 +80,7 @@ class EditActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             WidgetsTheme {
-                Editor(start, placedRatio(this, id, kind), onBack = { finish() }, onSave = { look ->
+                Editor(start, placedShape(this, id, kind), onBack = { finish() }, onSave = { look ->
                     LookStore.save(this, id, look)
                     WidgetUpdater.updateAllAsync(this)
                     setResult(RESULT_OK, result)
@@ -103,7 +103,7 @@ private val BACKS = listOf(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Editor(start: Look, ratio: Float, onBack: () -> Unit, onSave: (Look) -> Unit) {
+private fun Editor(start: Look, shape: Shape, onBack: () -> Unit, onSave: (Look) -> Unit) {
     // Kept as text so it survives turning the phone
     var json by rememberSaveable { mutableStateOf(start.toJson()) }
     val look = Look.fromJson(json) ?: start
@@ -123,7 +123,7 @@ private fun Editor(start: Look, ratio: Float, onBack: () -> Unit, onSave: (Look)
         // The preview stays in view while the options scroll
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
             WidgetPreview(look, rememberMinute(), "Preview",
-                if (ratio > 1.3f) Modifier.fillMaxWidth() else Modifier.width(if (ratio < 0.85f) 170.dp else 210.dp), ratio)
+                if (shape.ratio > 1.3f) Modifier.fillMaxWidth() else Modifier.width(if (shape.ratio < 0.85f) 170.dp else 210.dp), shape)
         }
 
         Column(

@@ -67,10 +67,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class Placed(val id: Int, val look: Look, val ratio: Float)
+private data class Placed(val id: Int, val look: Look, val shape: Shape)
 
 private fun placed(c: Context): List<Placed> = Kind.entries.flatMap { kind ->
-    WidgetUpdater.ids(c, kind).map { Placed(it, LookStore.get(c, it) ?: Look.default(kind), placedRatio(c, it, kind)) }
+    WidgetUpdater.ids(c, kind).map { Placed(it, LookStore.get(c, it) ?: Look.default(kind), placedShape(c, it, kind)) }
 }
 
 @Composable
@@ -106,7 +106,7 @@ private fun Home(resumes: Int) {
                     context.startActivity(
                         Intent(context, EditActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, p.id)
                     )
-                }, p.ratio)
+                }, p.shape)
             }
         }
 
