@@ -20,11 +20,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # The drawing tests need a large Android file; keep it between builds
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+
       # The release build is compiled too (unsigned), so shrinking problems show up early
       - name: Test and build
         run: |
-          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee build.log
-          exit ${PIPESTATUS[0]}
+          build() { ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee build.log; return ${PIPESTATUS[0]}; }
+          # Try once more only if a download failed
+          build || { grep -qE "MavenArtifactFetcher|Could not (GET|download|resolve)" build.log && sleep 20 && build; }
 
       - name: Report errors
         if: failure()
