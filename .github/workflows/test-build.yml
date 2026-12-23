@@ -26,12 +26,19 @@ jobs:
           path: ~/.m2/repository
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
 
+      # Maven Central sometimes refuses GitHub's machines, so look in Google's mirror of it first.
+      # Only changed here on the build machine, never in the project itself.
+      - name: Use the Maven Central mirror
+        run: |
+          sed -i 's|^\( *\)mavenCentral()|\1maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }\n\1mavenCentral()|' settings.gradle.kts
+          cat settings.gradle.kts
+
       # The release build is compiled too (unsigned), so shrinking problems show up early
       - name: Test and build
         run: |
           build() { ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee build.log; return ${PIPESTATUS[0]}; }
           # Try once more only if a download failed
-          build || { grep -qE "MavenArtifactFetcher|Could not (GET|download|resolve)" build.log && sleep 20 && build; }
+          build || { grep -qE "MavenArtifactFetcher|Could not (GET|download|resolve)|was not found in any" build.log && sleep 20 && build; }
 
       - name: Report errors
         if: failure()
