@@ -58,7 +58,7 @@ object WidgetUpdater {
         try {
             val manager = AppWidgetManager.getInstance(c)
             val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
-            val (w, h) = pixels(c, manager, id, kind)
+            val (w, h) = pixels(c, id, kind)
             manager.updateAppWidget(id, views(c, look, w, h).apply {
                 setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
             })
@@ -87,17 +87,13 @@ object WidgetUpdater {
             .format(Date())
 
     /** Widget size in pixels (portrait: MIN_WIDTH × MAX_HEIGHT), capped so the picture stays small in memory. */
-    private fun pixels(c: Context, m: AppWidgetManager, id: Int, kind: Kind): Pair<Int, Int> {
-        val o = m.getAppWidgetOptions(id)
+    fun pixels(c: Context, id: Int, kind: Kind): Pair<Int, Int> {
+        val o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id)
         val wide = kind == Kind.POSTER
         val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: if (wide) 260 else 140
         val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: 140
         val d = c.resources.displayMetrics.density
-        if (!wide) {
-            val side = (minOf(wDp, hDp) * d).coerceIn(60f, 700f).toInt()
-            return side to side
-        }
-        val down = minOf(1f, 1100f / (wDp * d), 700f / (hDp * d))
+        val down = minOf(1f, 1100f / (wDp * d), (if (wide) 700f else 1100f) / (hDp * d))
         return (wDp * d * down).toInt() to (hDp * d * down).toInt()
     }
 

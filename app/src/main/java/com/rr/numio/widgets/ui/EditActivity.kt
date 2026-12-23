@@ -80,7 +80,7 @@ class EditActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             WidgetsTheme {
-                Editor(start, onBack = { finish() }, onSave = { look ->
+                Editor(start, placedRatio(this, id, kind), onBack = { finish() }, onSave = { look ->
                     LookStore.save(this, id, look)
                     WidgetUpdater.updateAllAsync(this)
                     setResult(RESULT_OK, result)
@@ -103,7 +103,7 @@ private val BACKS = listOf(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Editor(start: Look, onBack: () -> Unit, onSave: (Look) -> Unit) {
+private fun Editor(start: Look, ratio: Float, onBack: () -> Unit, onSave: (Look) -> Unit) {
     // Kept as text so it survives turning the phone
     var json by rememberSaveable { mutableStateOf(start.toJson()) }
     val look = Look.fromJson(json) ?: start
@@ -123,7 +123,7 @@ private fun Editor(start: Look, onBack: () -> Unit, onSave: (Look) -> Unit) {
         // The preview stays in view while the options scroll
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
             WidgetPreview(look, rememberMinute(), "Preview",
-                if (look.kind == Kind.POSTER) Modifier.fillMaxWidth() else Modifier.width(210.dp))
+                if (ratio > 1.3f) Modifier.fillMaxWidth() else Modifier.width(if (ratio < 0.85f) 170.dp else 210.dp), ratio)
         }
 
         Column(
@@ -138,6 +138,11 @@ private fun Editor(start: Look, onBack: () -> Unit, onSave: (Look) -> Unit) {
             if (look.usesSecond) Colours("Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
             if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
             if (look.usesBack) Colours("Background colour", BACKS, look.back) { set(look.copy(back = it)) }
+            if (look.usesShape) {
+                Choice("Shape", listOf("fill" to "Fill the space", "square" to "Square"), if (look.square) "square" else "fill") {
+                    set(look.copy(square = it == "square"))
+                }
+            }
             if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }
             if (look.usesHours) {
                 Choice("Time", listOf(Look.HOURS_PHONE to "Same as phone", Look.HOURS_12 to "12-hour", Look.HOURS_24 to "24-hour"),

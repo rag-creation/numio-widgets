@@ -28,7 +28,7 @@ class WidgetsTest {
 
     @Test fun looksSurviveSaving() {
         val look = Look(Kind.TYPE, "tall", first = 0xFF123456.toInt(), second = -1, back = 5, card = false,
-            layout = "badge", outline = true, hours = Look.HOURS_24)
+            layout = "badge", outline = true, square = true, hours = Look.HOURS_24)
         assertEquals(look, Look.fromJson(look.toJson()))
         assertNull(Look.fromJson("rubbish"))
         assertNull(Look.fromJson(null))
@@ -74,13 +74,13 @@ class WidgetsTest {
     /** Draws every design into app/build/previews, to look at after a build. */
     @Test fun drawEveryDesign() {
         val out = File("build/previews").apply { mkdirs() }
-        fun save(name: String, look: Look, b: Battery = Battery(73, false), w: Int = if (look.kind == Kind.POSTER) 800 else 400) {
-            val picture = WidgetUpdater.render(context, look, w, 400, b)
-            val page = Bitmap.createBitmap(w, 400, Bitmap.Config.ARGB_8888)
+        fun save(name: String, look: Look, b: Battery = Battery(73, false), w: Int = if (look.kind == Kind.POSTER) 800 else 400, h: Int = 400) {
+            val picture = WidgetUpdater.render(context, look, w, h, b)
+            val page = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             Canvas(page).apply { drawColor(0xFF4A5A5E.toInt()); drawBitmap(picture, 0f, 0f, null) }
             // Something was really drawn, not only the empty page
             val seen = HashSet<Int>()
-            for (x in 0 until w step 7) for (y in 0 until 400 step 7) seen += page.getPixel(x, y)
+            for (x in 0 until w step 7) for (y in 0 until h step 7) seen += page.getPixel(x, y)
             assertTrue("$name looks empty", seen.size > 2)
             File(out, "$name.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
@@ -90,6 +90,12 @@ class WidgetsTest {
             if (look.canHideCard) save("${kind}_${style}_clear", look.copy(card = false), Battery(47, true))
         }
         for (layout in listOf("side", "badge")) save("TYPE_layout_$layout", Look(Kind.TYPE, "joti", layout = layout))
+        // The tall and wide shapes launchers really give
+        for (kind in listOf(Kind.TYPE, Kind.BATTERY)) for ((style, _) in Look.styles(kind)) {
+            save("tall_${kind}_$style", Look(kind, style), Battery(33, true), 400, 595)
+            save("wide_${kind}_$style", Look(kind, style), Battery(33, true), 800, 330)
+        }
+        save("tall_square", Look(Kind.BATTERY, "tank", square = true), Battery(33, false), 400, 595)
         save("BATTERY_tank_low", Look(Kind.BATTERY, "tank"), Battery(12, false))
         save("BATTERY_tank_full", Look(Kind.BATTERY, "tank", back = Look.CREAM), Battery(100, true))
         save("BATTERY_petals_full", Look(Kind.BATTERY, "petals", back = Look.CREAM), Battery(100, true))

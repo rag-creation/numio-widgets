@@ -27,6 +27,8 @@ data class Look(
     /** Type clock only */
     val layout: String = "stacked",
     val outline: Boolean = false,
+    /** Type and Battery: true = always square, false = fill the space the launcher gives */
+    val square: Boolean = false,
     val hours: String = HOURS_PHONE
 ) {
     fun is24(context: Context): Boolean = when (hours) {
@@ -44,12 +46,13 @@ data class Look(
         Kind.BATTERY -> style != "tank"
     }
     val usesBack get() = kind != Kind.POSTER && (card || !canHideCard)
+    val usesShape get() = kind != Kind.POSTER && (card || !canHideCard || style == "dots")
     val usesHours get() = kind != Kind.BATTERY
 
     fun toJson(): String = JSONObject()
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
-        .put("card", card).put("layout", layout).put("outline", outline).put("hours", hours)
+        .put("card", card).put("layout", layout).put("outline", outline).put("square", square).put("hours", hours)
         .toString()
 
     companion object {
@@ -87,6 +90,7 @@ data class Look(
                 card = o.optBoolean("card", d.card),
                 layout = o.optString("layout", d.layout),
                 outline = o.optBoolean("outline", d.outline),
+                square = o.optBoolean("square", d.square),
                 hours = o.optString("hours", d.hours)
             )
         }.getOrNull()

@@ -12,7 +12,6 @@ import com.rr.numio.widgets.R
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
-import kotlin.math.min
 
 /** The Type clock's fonts and layouts. */
 object TypeFonts {
@@ -34,7 +33,7 @@ object TypeFonts {
 
 /**
  * Draws the 2×2 type clock: big two-colour digits plus the date,
- * in one of three layouts. Drawn on a 300 × 300 board and scaled to the widget.
+ * in one of three layouts. Drawn on a 300 × 300 board in the middle of the card.
  */
 object TypeClockRenderer {
 
@@ -48,17 +47,16 @@ object TypeClockRenderer {
     @Synchronized
     fun render(
         context: Context, width: Int, height: Int, look: Look): Bitmap {
-        val w = width.coerceAtLeast(60); val h = height.coerceAtLeast(60)
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        val s = min(w / 300f, h / 300f)
-        canvas.translate((w - 300f * s) / 2f, (h - 300f * s) / 2f)
-        canvas.scale(s, s)
+        val board = Board(width, height, look.square)
+        val canvas = board.canvas
 
         shadow = !look.card
         if (!shadow) {
-            canvas.drawRoundRect(RectF(2f, 2f, 298f, 298f), 34f, 34f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.back })
+            canvas.drawRoundRect(board.card, Board.CORNER, Board.CORNER, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.back })
         }
+
+        // The clock itself keeps its shape, in the middle of the card
+        canvas.translate((board.w - 300f) / 2f, (board.h - 300f) / 2f)
 
         val a = look.first
         val b = look.second
@@ -74,7 +72,7 @@ object TypeClockRenderer {
             "badge" -> drawBadge(canvas, font, small, hh, mm, a, b, outline)
             else -> drawStacked(canvas, font, small, hh, mm, a, b, outline)
         }
-        return bmp
+        return board.bitmap
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 package com.rr.numio.widgets.ui
 
+import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -45,21 +46,28 @@ fun rememberMinute(): Long {
     return minute
 }
 
+private fun usualRatio(kind: Kind) = if (kind == Kind.POSTER) 2f else 1f
+
+/** Width ÷ height of a placed widget, so its preview has the shape it has on the home screen. */
+fun placedRatio(context: Context, id: Int, kind: Kind): Float {
+    val (w, h) = WidgetUpdater.pixels(context, id, kind)
+    return (w.toFloat() / h).coerceIn(0.5f, 4f)
+}
+
 /** The same drawing code as the real widget, so the preview can't differ from it. */
 @Composable
-fun WidgetPreview(look: Look, minute: Long, description: String, modifier: Modifier = Modifier) {
+fun WidgetPreview(look: Look, minute: Long, description: String, modifier: Modifier = Modifier, ratio: Float = usualRatio(look.kind)) {
     val context = LocalContext.current
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
-    val wide = look.kind == Kind.POSTER
-    LaunchedEffect(look, minute) {
+    LaunchedEffect(look, minute, ratio) {
         picture = withContext(Dispatchers.Default) {
-            WidgetUpdater.render(context, look, if (wide) 800 else 420, if (wide) 400 else 420).asImageBitmap()
+            WidgetUpdater.render(context, look, if (ratio > 1f) 800 else 420, if (ratio > 1f) (800 / ratio).toInt() else (420 / ratio).toInt()).asImageBitmap()
         }
     }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .aspectRatio(if (wide) 2f else 1f)
+            .aspectRatio(ratio)
             .clip(RoundedCornerShape(20.dp))
             .background(WALLPAPER)
             .padding(12.dp)
