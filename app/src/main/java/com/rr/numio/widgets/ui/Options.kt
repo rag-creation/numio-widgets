@@ -41,12 +41,12 @@ import androidx.compose.ui.unit.sp
 // The controls of the editor.
 
 internal val COLOURS = listOf(
-    0xFFFFC21A to "Amber", 0xFFFF7A5C to "Coral", 0xFFF2A7BE to "Pink", 0xFFB9A3F0 to "Lavender",
+    0xFFFFC21A to "Amber", 0xFFFFD66B to "Lamplight", 0xFFE0342B to "Red", 0xFFFF7A5C to "Coral", 0xFFF2A7BE to "Pink", 0xFFB9A3F0 to "Lavender",
     0xFF4C7DFF to "Cobalt", 0xFFA8C8E8 to "Moonlight", 0xFF6FD3D6 to "Teal", 0xFF7FB069 to "Leaf green",
     0xFFF1EEE6 to "Cream", 0xFFFFFFFF to "White", 0xFF191815 to "Ink"
 )
 internal val BACKS = listOf(
-    0xFF1D1D25 to "Night", 0xFF0F0F0E to "Black", 0xFFF1EEE6 to "Cream", 0xFF1F3A8A to "Cobalt",
+    0xFF1D1D25 to "Night", 0xFF14213A to "Navy", 0xFF0F0F0E to "Black", 0xFFF1EEE6 to "Cream", 0xFF1F3A8A to "Cobalt",
     0xFF24452F to "Forest", 0xFF7A2E2A to "Brick", 0xFF4A3B73 to "Plum", 0xFFFFC21A to "Amber"
 )
 

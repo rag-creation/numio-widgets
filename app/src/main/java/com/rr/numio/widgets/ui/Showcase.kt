@@ -15,6 +15,7 @@ enum class Group(val label: String, vararg val kinds: Kind) {
     CLOCKS("Clocks", Kind.POSTER, Kind.TYPE, Kind.CLOCK),
     BATTERY("Battery", Kind.BATTERY),
     SKY("Moon and days", Kind.MOON, Kind.YEAR, Kind.DATE),
+    FESTIVE("Festive", Kind.STAR),
     ASK("Ask bar", Kind.ASK)
 }
 
@@ -44,6 +45,9 @@ object Showcase {
 
     /** Every design once. The wall takes them in this order, see [arrange]. */
     private val designs: List<Show> = listOf(
+        Show(Look.default(Kind.STAR), TALL),
+        Show(Look.default(Kind.STAR, "burst").copy(first = AMBER, second = 0xFFFFF1C0.toInt(), back = BRICK, time = false)),
+        Show(Look.default(Kind.STAR, "pixel").copy(back = INK), TALL),
         Show(type("pixel", CORAL, WHITE, NIGHT), TALL),
         Show(of(Kind.MOON, "photo", AMBER, NIGHT, Look.SHAPE_CIRCLE)),
         Show(of(Kind.BATTERY, "petals", PINK, PLUM)),
@@ -112,7 +116,7 @@ object Showcase {
     fun name(look: Look): String {
         val style = Look.styles(look.kind).firstOrNull { it.first == look.style }?.second ?: ""
         return when {
-            look.isReflection -> "Water reflection"
+            look.isReflection && look.kind == Kind.TYPE -> "Water reflection"
             look.kind == Kind.YEAR -> "Year garden"
             look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
             else -> style

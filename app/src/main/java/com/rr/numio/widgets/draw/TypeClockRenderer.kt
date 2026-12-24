@@ -90,7 +90,7 @@ object TypeClockRenderer {
      * The clock upside down, cut into thin strips that sway and fade with distance, like a
      * reflection on moving water. Put it under a normal clock. The waves move a little every minute.
      */
-    private fun mirrored(clock: Bitmap, minute: Int): Bitmap {
+    internal fun mirrored(clock: Bitmap, minute: Int): Bitmap {
         val w = clock.width; val h = clock.height
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)

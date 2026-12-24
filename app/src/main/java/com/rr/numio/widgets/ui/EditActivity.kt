@@ -172,8 +172,8 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                     if (look.usesShape) Pictures("Shape", look.shapes, look.drawnShape, minute, { look.copy(shape = it) }) { set(look.copy(shape = it)) }
                 }
                 tab == 1 || !more -> Column(side, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    if (look.usesFirst) Colours(if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
-                    if (look.usesSecond) Colours("Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
+                    if (look.usesFirst) Colours(if (look.kind == Kind.STAR) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
+                    if (look.usesSecond) Colours(if (look.kind == Kind.STAR) "Light" else "Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
                     if (look.canSeeThrough) {
                         Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),
                             if (!look.card) "none" else if (look.seeThrough) "see" else "solid") {
@@ -187,6 +187,12 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                 else -> Column(side, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (look.kind == Kind.ASK) Toggle("One-colour icons", look.oneColour) { set(look.copy(oneColour = it)) }
                     if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }
+                    if (look.kind == Kind.STAR) {
+                        if (!look.isReflection) Toggle("Show the time", look.time) { set(look.copy(time = it)) }
+                        Toggle("Reflection for water", look.isReflection) { set(look.copy(layout = if (it) "water" else "stacked")) }
+                        if (look.isReflection) Text("The star upside down in water. Put it under a normal star.", fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if (look.kind == Kind.MOON) Toggle("Show the phase name", look.moonName) { set(look.copy(moonName = it)) }
                     if (look.canGlow) Toggle("Glow", look.glow) { set(look.copy(glow = it)) }
                     else if (look.kind == Kind.MOON) Text("For a glowing moon, set the background to None.", fontSize = 14.sp,
@@ -202,7 +208,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
     }
 }
 
-private fun hasDetails(look: Look) = look.usesHours || look.kind == Kind.MOON || look.kind == Kind.ASK
+private fun hasDetails(look: Look) = look.usesHours || look.kind == Kind.STAR || look.kind == Kind.MOON || look.kind == Kind.ASK
 
 /** A choice shown as small pictures of the widget itself, in the colours picked so far. */
 @Composable

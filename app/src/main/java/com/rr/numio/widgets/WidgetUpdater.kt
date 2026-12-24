@@ -17,6 +17,7 @@ import com.rr.numio.widgets.draw.ClockRenderer
 import com.rr.numio.widgets.draw.DayRenderer
 import com.rr.numio.widgets.draw.MoonRenderer
 import com.rr.numio.widgets.draw.PosterRenderer
+import com.rr.numio.widgets.draw.StarRenderer
 import com.rr.numio.widgets.draw.TypeClockRenderer
 import com.rr.numio.widgets.ui.AskActivity
 import com.rr.numio.widgets.ui.EditActivity
@@ -37,6 +38,7 @@ object WidgetUpdater {
         Kind.MOON -> MoonWidget::class.java
         Kind.YEAR -> YearWidget::class.java
         Kind.DATE -> DateWidget::class.java
+        Kind.STAR -> StarWidget::class.java
         Kind.ASK -> AskWidget::class.java
     }
 
@@ -128,6 +130,7 @@ object WidgetUpdater {
             Kind.BATTERY -> BatteryRenderer.render(c, w, h, look, battery, small)
             Kind.MOON -> MoonRenderer.render(c, w, h, look, small)
             Kind.YEAR, Kind.DATE -> DayRenderer.render(c, w, h, look, small)
+            Kind.STAR -> StarRenderer.render(c, w, h, look, small)
             Kind.ASK -> AskRenderer.render(c, w, h, look)
         }
 

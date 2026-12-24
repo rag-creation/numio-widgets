@@ -14,6 +14,7 @@ enum class Kind(val label: String, val size: String) {
     MOON("Moon", "2×2"),
     YEAR("Year garden", "2×2"),
     DATE("Date", "2×2"),
+    STAR("Paper star", "2×2"),
     ASK("Ask bar", "4×1");
 
     /** Takes a whole row in the app */
@@ -48,6 +49,8 @@ data class Look(
     val glow: Boolean = false,
     /** Moon photo only: slightly blue, for night wallpapers */
     val cool: Boolean = false,
+    /** Star only: write the time under it */
+    val time: Boolean = true,
     val hours: String = HOURS_PHONE,
     /** Ask bar only: package names of the picked apps, in order */
     val apps: List<String> = emptyList(),
@@ -62,14 +65,14 @@ data class Look(
 
     // Which options make sense for this design (the editor hides the rest)
     val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo")
-    val usesSecond get() = kind == Kind.TYPE
-    /** A Type clock mirrored in water. It is always straight on the wallpaper, so it has no card. */
-    val isReflection get() = kind == Kind.TYPE && layout == "water"
+    val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR
+    /** A Type clock or star mirrored in water. It is always straight on the wallpaper, so it has no card. */
+    val isReflection get() = (kind == Kind.TYPE || kind == Kind.STAR) && layout == "water"
 
     val canHideCard get() = when (kind) {
         Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
         Kind.DATE -> false
-        Kind.TYPE -> !isReflection
+        Kind.TYPE, Kind.STAR -> !isReflection
         else -> true
     }
     val canSeeThrough get() = kind != Kind.POSTER && kind != Kind.DATE && !isReflection
@@ -95,12 +98,12 @@ data class Look(
 
     /** The shape to draw: one that doesn't suit this design becomes "fill". */
     val drawnShape get() = if (shapes.any { it.first == shape }) shape else SHAPE_FILL
-    val usesHours get() = kind in listOf(Kind.POSTER, Kind.TYPE, Kind.CLOCK)
+    val usesHours get() = kind in listOf(Kind.POSTER, Kind.TYPE, Kind.CLOCK) || (kind == Kind.STAR && time && !isReflection)
 
     fun toJson(): String = JSONObject()
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
-        .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("hours", hours)
+        .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time).put("hours", hours)
         .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
@@ -111,6 +114,10 @@ data class Look(
 
         const val PAPER = 0xFFFBF3E2.toInt()
         const val FOREST = 0xFF24452F.toInt()
+
+        const val NIGHT = 0xFF14213A.toInt()
+        const val STAR_RED = 0xFFE0342B.toInt()
+        const val STAR_LIGHT = 0xFFFFD66B.toInt()
 
         const val SHAPE_FILL = "fill"
         const val SHAPE_SQUARE = "square"
@@ -143,12 +150,15 @@ data class Look(
             Kind.MOON -> listOf("photo" to "Photo", "drawn" to "Drawn", "dots" to "Dots")
             Kind.YEAR -> listOf("garden" to "Garden")
             Kind.DATE -> listOf("tearoff" to "Tear-off", "pill" to "Pill")
+            Kind.STAR -> listOf("paper" to "Kerala star", "burst" to "Many points", "pixel" to "Pixel star")
             Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
         }
 
         fun default(kind: Kind, style: String = styles(kind).first().first) = Look(
             kind, style,
-            back = if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
+            first = if (kind == Kind.STAR) STAR_RED else AMBER,
+            second = if (kind == Kind.STAR) STAR_LIGHT else CREAM,
+            back = if (kind == Kind.STAR) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
         )
 
         /** Reads a saved look. Anything missing or unknown falls back to the default. */
@@ -171,6 +181,7 @@ data class Look(
                 moonName = o.optBoolean("moonName", d.moonName),
                 glow = o.optBoolean("glow", d.glow),
                 cool = o.optBoolean("cool", d.cool),
+                time = o.optBoolean("time", d.time),
                 hours = o.optString("hours", d.hours),
                 apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
                 oneColour = o.optBoolean("oneColour", d.oneColour)

@@ -119,6 +119,23 @@ class WidgetsTest {
         assertEquals(Look.SHAPE_FILL, Look(Kind.BATTERY, "tank", shape = Look.SHAPE_FLOWER).drawnShape)
     }
 
+    @Test fun drawStars() {
+        val out = File("build/previews").apply { mkdirs() }
+        val star = Look.default(Kind.STAR)
+        for ((style, _) in Look.styles(Kind.STAR)) {
+            val s = star.copy(style = style)
+            for ((name, look) in listOf("card" to s, "sky" to s.copy(card = false), "plain" to s.copy(card = false, time = false),
+                "water" to s.copy(card = false, layout = "water"), "flower" to s.copy(shape = Look.SHAPE_FLOWER)))
+                for ((w, h) in listOf(350 to 521, 350 to 350, 700 to 300, 160 to 160)) {
+                    val pic = WidgetUpdater.render(context, look, w, h, small = w == 160)
+                    File(out, "star_${style}_${name}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            // Any minute, and any colour, must draw
+            for (m in 0..59 step 7) Now.at(1798113600000L + m * 60_000L) { WidgetUpdater.render(context, s.copy(first = -1), 90, 120) }
+        }
+        assertEquals(star.copy(time = false, layout = "water"), Look.fromJson(star.copy(time = false, layout = "water").toJson()))
+    }
+
     /** Every phase, and the garden through a leap year, must draw. */
     @Test fun drawMoonAndGardenThroughTime() {
         val out = File("build/previews").apply { mkdirs() }
@@ -246,7 +263,7 @@ class WidgetsTest {
         } else {
             shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)
             shot("home", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 300)
-            shot("edit_type", com.rr.numio.widgets.ui.EditActivity::class.java, com.rr.numio.widgets.ui.Showcase.all.first().look, wait = 200)
+            shot("edit_type", com.rr.numio.widgets.ui.EditActivity::class.java, com.rr.numio.widgets.ui.Showcase.all.first { it.look.style == "pixel" && it.look.kind == Kind.TYPE }.look, wait = 200)
         }
     }
 
