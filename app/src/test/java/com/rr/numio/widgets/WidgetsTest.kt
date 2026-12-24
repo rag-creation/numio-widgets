@@ -273,6 +273,7 @@ class WidgetsTest {
 
     /** Text on a badge or pill must be readable in every colour that can be picked, black included. */
     @Test fun textOnColourIsReadable() {
+        val out = File("build/previews").apply { mkdirs() }
         val looks = listOf(
             Look(Kind.TYPE, "tall", second = 0xFF7A2E2A.toInt(), back = Look.AMBER, layout = "badge"),
             Look(Kind.POSTER, "bold"), Look(Kind.DATE, "pill")
