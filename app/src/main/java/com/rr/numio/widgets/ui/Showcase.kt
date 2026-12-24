@@ -16,6 +16,7 @@ enum class Group(val label: String, vararg val kinds: Kind) {
     BATTERY("Battery", Kind.BATTERY),
     SKY("Moon and days", Kind.MOON, Kind.YEAR, Kind.DATE),
     FESTIVE("Festive", Kind.STAR, Kind.COUNTDOWN),
+    QUOTES("Quotes", Kind.QUOTE),
     ASK("Ask bar", Kind.ASK)
 }
 
@@ -52,6 +53,8 @@ object Showcase {
         Show(Look.default(Kind.COUNTDOWN, "fireworks"), TALL),
         Show(Look.default(Kind.COUNTDOWN, "flip").copy(first = INK, back = CREAM)),
         Show(Look.default(Kind.COUNTDOWN, "words").copy(first = BRICK, back = PINK), TALL),
+        Show(Look.default(Kind.QUOTE, "neon").copy(back = NIGHT), 2f),
+        Show(Look.default(Kind.QUOTE, "lorry"), 2f, Color(MOONLIGHT)),
         Show(type("pixel", CORAL, WHITE, NIGHT), TALL),
         Show(of(Kind.MOON, "photo", AMBER, NIGHT, Look.SHAPE_CIRCLE)),
         Show(of(Kind.BATTERY, "petals", PINK, PLUM)),
@@ -77,6 +80,10 @@ object Showcase {
         Show(Look(Kind.DATE, "pill", first = LAVENDER), TALL, Color(0xFF2C2540)),
         Show(type("serif", INK, BRICK, PINK), TALL),
         Show(Look(Kind.POSTER, "bubble"), 2f),
+        Show(Look.default(Kind.QUOTE, "cinema"), 2f, Color(PLUM)),
+        Show(Look.default(Kind.QUOTE, "ransom").copy(back = FOREST), 2f),
+        Show(Look.default(Kind.QUOTE, "big").copy(first = CORAL, back = INK), 2f),
+        Show(Look.default(Kind.QUOTE, "note"), 2f, Color(COBALT)),
         Show(type("joti", CORAL, INK, CREAM, shape = Look.SHAPE_LEAF)),
         Show(of(Kind.CLOCK, "quiet", AMBER, FOREST), TALL),
         Show(of(Kind.MOON, "dots", MOONLIGHT, INK)),

@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -43,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +59,7 @@ import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.LookStore
 import com.rr.numio.widgets.R
 import com.rr.numio.widgets.WidgetUpdater
+import com.rr.numio.widgets.draw.QuoteRenderer
 import com.rr.numio.widgets.draw.TypeFonts
 
 /**
@@ -71,7 +75,7 @@ class EditActivity : ComponentActivity() {
         if (new != null) {
             setContent {
                 WidgetsTheme {
-                    Editor(new, Shape(if (new.kind == Kind.POSTER) 2f else if (new.kind == Kind.ASK) 4.6f else 0.8f), "Add", onBack = { finish() }) {
+                    Editor(new, Shape(if (new.kind == Kind.ASK) 4.6f else if (new.kind.wide) 2f else 0.8f), "Add", onBack = { finish() }) {
                         pin(this, it)
                         finish()
                     }
@@ -120,6 +124,8 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
     var behind by rememberSaveable { mutableIntStateOf(0) }
     val look = Look.fromJson(json) ?: start
     val minute = rememberMinute()
+    // While typing, the preview makes room for the keyboard
+    val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     fun set(l: Look) { json = l.toJson() }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
@@ -136,13 +142,13 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
 
         // The preview stays in view while the options scroll
         Box(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(250.dp)
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(if (typing) 140.dp else 250.dp)
                 .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 46.dp, bottomEnd = 10.dp, bottomStart = 46.dp))
                 .background(BEHIND[behind].first)
         ) {
-            val size = if (shape.ratio > 1.3f) Modifier.fillMaxWidth().padding(horizontal = 20.dp) else Modifier.height(210.dp)
+            val size = if (shape.ratio > 1.3f) Modifier.fillMaxWidth().padding(horizontal = if (typing) 70.dp else 20.dp) else Modifier.height(if (typing) 116.dp else 210.dp)
             WidgetPreview(look, minute, "Preview", size.align(Alignment.Center), shape, behind = null, size = 560)
-            Column(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
+            if (!typing) Column(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
                 BEHIND.forEachIndexed { i, (color, name) ->
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(width = 40.dp, height = 36.dp)
                         .selectable(i == behind, role = Role.RadioButton, onClick = { behind = i }).semantics { contentDescription = name }) {
@@ -166,10 +172,12 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                 tab == 0 -> {
                     if (look.kind == Kind.ASK) Box(side) { AppChoice(look.apps) { set(look.copy(apps = it)) } }
                     if (look.kind == Kind.COUNTDOWN) Column(side) { DayChoice(look) { set(it) } }
+                    if (look.kind == Kind.QUOTE) Column(side) { WordsChoice(look) { set(it) } }
                     val styles = Look.styles(look.kind)
                     if (styles.size > 1) Pictures(if (look.kind == Kind.TYPE) "Font" else "Design", styles, look.style, minute,
                         { look.copy(style = it, layout = if (look.isReflection) "stacked" else look.layout) }) { set(look.copy(style = it)) }
                     if (look.kind == Kind.TYPE) Pictures("Layout", TypeFonts.layouts, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
+                    if (look.kind == Kind.QUOTE && look.style == "big") Pictures("Pattern", QuoteRenderer.PATTERNS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
                     if (look.usesShape) Pictures("Shape", look.shapes, look.drawnShape, minute, { look.copy(shape = it) }) { set(look.copy(shape = it)) }
                 }
                 tab == 1 || !more -> Column(side, verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -230,7 +238,7 @@ private fun Pictures(
                     modifier = Modifier.clip(RoundedCornerShape(22.dp)).selectable(on, role = Role.RadioButton, onClick = { onPick(key) }).padding(4.dp)
                 ) {
                     Box(Modifier.border(2.5.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(20.dp)).padding(5.dp)) {
-                        WidgetPreview(l, minute, null, Modifier.width(width), Shape(if (l.kind == Kind.POSTER) 2f else if (l.kind == Kind.ASK) 4f else 1f),
+                        WidgetPreview(l, minute, null, Modifier.width(width), Shape(if (l.kind == Kind.ASK) 4f else if (l.kind.wide) 2f else 1f),
                             behind = if (l.standsAlone() && !l.seeThrough) null else BEHIND[0].first, pad = 4.dp, size = 240)
                     }
                     Text(label, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,

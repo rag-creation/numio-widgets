@@ -16,10 +16,11 @@ enum class Kind(val label: String, val size: String) {
     DATE("Date", "2×2"),
     STAR("Paper star", "2×2"),
     COUNTDOWN("Countdown", "2×2"),
+    QUOTE("Quote", "4×2"),
     ASK("Ask bar", "4×1");
 
     /** Takes a whole row in the app */
-    val wide get() = this == POSTER || this == ASK
+    val wide get() = this == POSTER || this == QUOTE || this == ASK
 }
 
 /**
@@ -58,6 +59,8 @@ data class Look(
     val title: String = "",
     /** Countdown only: your own day comes back every year */
     val yearly: Boolean = true,
+    /** Quote only: your own words, one each day */
+    val texts: List<String> = emptyList(),
     val hours: String = HOURS_PHONE,
     /** Ask bar only: package names of the picked apps, in order */
     val apps: List<String> = emptyList(),
@@ -72,17 +75,21 @@ data class Look(
 
     // Which options make sense for this design (the editor hides the rest)
     val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo")
-    val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR
+    val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR || (kind == Kind.QUOTE && style in listOf("neon", "big"))
     /** A Type clock or star mirrored in water. It is always straight on the wallpaper, so it has no card. */
     val isReflection get() = (kind == Kind.TYPE || kind == Kind.STAR) && layout == "water"
+
+    /** These quotes are a sign, a panel or a paper themselves, so they need no background. */
+    private val paintsBoard get() = kind == Kind.QUOTE && style in listOf("cinema", "lorry", "note")
 
     val canHideCard get() = when (kind) {
         Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
         Kind.DATE -> false
+        Kind.QUOTE -> !paintsBoard
         Kind.TYPE, Kind.STAR -> !isReflection
         else -> true
     }
-    val canSeeThrough get() = kind != Kind.POSTER && kind != Kind.DATE && !isReflection
+    val canSeeThrough get() = kind != Kind.POSTER && kind != Kind.DATE && !isReflection && !paintsBoard
     val usesBack get() = canSeeThrough && card
 
     /** The background as it is painted. [back] itself stays solid, for choosing readable text. */
@@ -111,7 +118,7 @@ data class Look(
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
-        .put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
+        .put("texts", JSONArray(texts)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
         .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
@@ -160,13 +167,27 @@ data class Look(
             Kind.DATE -> listOf("tearoff" to "Tear-off", "pill" to "Pill")
             Kind.STAR -> listOf("paper" to "Kerala star", "burst" to "Many points", "pixel" to "Pixel star")
             Kind.COUNTDOWN -> listOf("fireworks" to "Fireworks", "pookalam" to "Pookalam", "flip" to "Flip board", "words" to "Words")
+            Kind.QUOTE -> listOf(
+                "neon" to "Neon", "lorry" to "Lorry art", "ransom" to "Ransom", "cinema" to "Cinema", "note" to "Sticky note", "big" to "Big type"
+            )
             Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
         }
 
         fun default(kind: Kind, style: String = styles(kind).first().first) = Look(
             kind, style,
-            first = if (kind == Kind.STAR) STAR_RED else AMBER,
-            second = if (kind == Kind.STAR) STAR_LIGHT else CREAM,
+            first = when {
+                kind == Kind.STAR -> STAR_RED
+                kind == Kind.QUOTE && style == "neon" -> 0xFFFF5C8A.toInt()
+                kind == Kind.QUOTE && style == "lorry" -> 0xFFB3261E.toInt()
+                kind == Kind.QUOTE && style == "note" -> 0xFFFFE27A.toInt()
+                else -> AMBER
+            },
+            second = when {
+                kind == Kind.STAR -> STAR_LIGHT
+                kind == Kind.QUOTE && style == "neon" -> 0xFF6FD3D6.toInt()
+                else -> CREAM
+            },
+            texts = if (kind == Kind.QUOTE) listOf(Quotes.example(style)) else emptyList(),
             back = if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
         )
 
@@ -194,6 +215,7 @@ data class Look(
                 day = o.optString("day", d.day),
                 title = o.optString("title", d.title),
                 yearly = o.optBoolean("yearly", d.yearly),
+                texts = o.optJSONArray("texts")?.let { a -> List(a.length()) { a.optString(it) } } ?: d.texts,
                 hours = o.optString("hours", d.hours),
                 apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
                 oneColour = o.optBoolean("oneColour", d.oneColour)

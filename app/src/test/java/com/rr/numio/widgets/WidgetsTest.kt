@@ -162,6 +162,40 @@ class WidgetsTest {
         }
     }
 
+    @Test fun quotesTakeTurns() {
+        val zone = java.time.ZoneId.of("Asia/Dubai")
+        val day = java.time.LocalDateTime.of(2026, 12, 24, 23, 59).atZone(zone).toInstant().toEpochMilli()
+        val two = listOf("one", " ", "two")
+        assertTrue(Quotes.today(two, day, zone) != Quotes.today(two, day + 60_000, zone))
+        assertEquals(Quotes.today(two, day, zone), Quotes.today(two, day - 80_000_000, zone))
+        assertEquals("Your words here", Quotes.today(listOf("", "  "), day, zone))
+        val look = Look.default(Kind.QUOTE, "note").copy(texts = listOf("Say \"hi\"\nto അമ്മ 💛", ""))
+        assertEquals(look, Look.fromJson(look.toJson()))
+    }
+
+    /** Short, long, one very long word, Malayalam and emoji, in the sizes a launcher can give. */
+    @Test fun drawQuotes() {
+        val out = File("build/previews").apply { mkdirs() }
+        val words = listOf("own" to null, "short" to "Hi", "long" to "The river does not hurry, and still every evening it carries the whole sky home with it, one small wave after another",
+            "word" to "Thiruvananthapuram", "ml" to "നിലാവുള്ള രാത്രി പുഴ പാടുന്നു", "emoji" to "Chai ☕ first, then the world 🌍", "empty" to " ")
+        for ((style, _) in Look.styles(Kind.QUOTE)) {
+            val look = Look.default(Kind.QUOTE, style)
+            for ((name, text) in words) for ((w, h) in listOf(740 to 370, 370 to 370, 350 to 521, 740 to 236)) {
+                val l = if (text == null) look else look.copy(texts = listOf(text))
+                val pic = WidgetUpdater.render(context, l, w, h)
+                File(out, "quote_${style}_${name}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            for ((n, c) in listOf(0xFF191815, 0xFFF1EEE6, 0xFF7FB069, 0xFF1F3A8A).withIndex()) {
+                val pic = WidgetUpdater.render(context, look.copy(first = c.toInt(), back = if (n == 0) Look.CREAM else Look.DARK), 740, 370)
+                File(out, "quote_${style}_colour${n}.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
+        for ((key, _) in com.rr.numio.widgets.draw.QuoteRenderer.PATTERNS) {
+            val pic = WidgetUpdater.render(context, Look.default(Kind.QUOTE, "big").copy(layout = key, card = false), 740, 370)
+            File(out, "quote_pattern_$key.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
     @Test fun drawStars() {
         val out = File("build/previews").apply { mkdirs() }
         val star = Look.default(Kind.STAR)
@@ -303,6 +337,7 @@ class WidgetsTest {
         if (night) {
             shot("home_dark", com.rr.numio.widgets.ui.MainActivity::class.java)
             shot("edit_countdown", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN, "pookalam").copy(day = "2027-08-25", title = "Onam"))
+            shot("edit_quote", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.QUOTE, "big").copy(texts = listOf("Make small things every day", "Follow the moon")))
             shot("edit_star", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR))
             shot("edit_moon", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.MOON, "photo", card = false, glow = true, moonName = false))
         } else {
@@ -374,7 +409,7 @@ class WidgetsTest {
     /** Draws every design into app/build/previews, to look at after a build. */
     @Test fun drawEveryDesign() {
         val out = File("build/previews").apply { mkdirs() }
-        fun save(name: String, look: Look, b: Battery = Battery(73, false), w: Int = if (look.kind == Kind.POSTER) 800 else 400, h: Int = 400, small: Boolean = false) {
+        fun save(name: String, look: Look, b: Battery = Battery(73, false), w: Int = if (look.kind.wide) 800 else 400, h: Int = 400, small: Boolean = false) {
             val picture = WidgetUpdater.render(context, look, w, h, small, b)
             val page = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             Canvas(page).apply { drawColor(0xFF4A5A5E.toInt()); drawBitmap(picture, 0f, 0f, null) }
@@ -394,7 +429,7 @@ class WidgetsTest {
         }
         for (layout in listOf("side", "badge")) save("TYPE_layout_$layout", Look(Kind.TYPE, "joti", layout = layout))
         // The tall and wide shapes launchers really give
-        for (kind in Kind.entries - Kind.POSTER - Kind.ASK) for ((style, _) in Look.styles(kind)) {
+        for (kind in Kind.entries - Kind.POSTER - Kind.QUOTE - Kind.ASK) for ((style, _) in Look.styles(kind)) {
             save("tall_${kind}_$style", Look.default(kind, style), Battery(33, true), 400, 595)
             save("none_${kind}_$style", Look.default(kind, style).copy(card = false), Battery(33, false), 350, 521)
             save("see_${kind}_$style", Look.default(kind, style).copy(seeThrough = true), Battery(33, false), 350, 521)

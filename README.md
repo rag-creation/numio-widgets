@@ -28,9 +28,10 @@
 - **Date** (2×2): Tear-off and Pill
 - **Paper star** (2×2): the glowing Christmas star of Kerala, as Kerala star, Many points and Pixel star
 - **Countdown** (2×2): days until New Year, Christmas or your own day, as Fireworks, Pookalam, Flip board and Words
+- **Quote** (4×2): your own words as Neon, Lorry art, Ransom, Cinema, Sticky note and Big type, a new one each day if you add more
 - **Ask bar** (4×1): write something and send it to any app, or open your favourite apps. Your text is never saved.
 
-All but the Poster clock and the Ask bar can shrink to 1×1.
+All but the Poster clock, the Quote and the Ask bar can shrink to 1×1.
 
 Every widget on your home screen has its own design, colours and background.
 Tap a widget to change it.
@@ -61,6 +62,9 @@ Bundled in the app. Their licences are in the [licenses](licenses/) folder:
 - [Moirai One](https://fonts.google.com/specimen/Moirai+One) by Jiyeon Park (SIL OFL 1.1), Latin subset
 - [Chokokutai](https://fonts.google.com/specimen/Chokokutai) by Font Zone 108 (SIL OFL 1.1), Latin subset
 - [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) by CodeMan38 (SIL OFL 1.1)
+- [Tilt Neon](https://fonts.google.com/specimen/Tilt+Neon) by The Tilt Project Authors (SIL OFL 1.1), Latin subset
+- [Shrikhand](https://fonts.google.com/specimen/Shrikhand) by Jonny Pinhorn (SIL OFL 1.1), Latin subset
+- [Kalam](https://fonts.google.com/specimen/Kalam) by Indian Type Foundry (SIL OFL 1.1), Bold, Latin subset
 
 ## 🎨 Drawings
 

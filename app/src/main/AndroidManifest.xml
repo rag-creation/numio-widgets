@@ -36,6 +36,7 @@
         <!-- Opened by the launcher when a widget is added, and by tapping a widget -->
         <activity
             android:name=".ui.EditActivity"
+            android:windowSoftInputMode="adjustResize"
             android:excludeFromRecents="true"
             android:exported="true"
             android:taskAffinity="">
@@ -117,6 +118,13 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_star" />
+        </receiver>
+
+        <receiver android:name=".QuoteWidget" android:exported="false" android:label="@string/widget_quote">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quote" />
         </receiver>
 
         <receiver android:name=".CountdownWidget" android:exported="false" android:label="@string/widget_countdown">

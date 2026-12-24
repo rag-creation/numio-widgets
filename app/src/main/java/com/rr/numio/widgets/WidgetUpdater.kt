@@ -18,6 +18,7 @@ import com.rr.numio.widgets.draw.CountdownRenderer
 import com.rr.numio.widgets.draw.DayRenderer
 import com.rr.numio.widgets.draw.MoonRenderer
 import com.rr.numio.widgets.draw.PosterRenderer
+import com.rr.numio.widgets.draw.QuoteRenderer
 import com.rr.numio.widgets.draw.StarRenderer
 import com.rr.numio.widgets.draw.TypeClockRenderer
 import com.rr.numio.widgets.ui.AskActivity
@@ -41,6 +42,7 @@ object WidgetUpdater {
         Kind.DATE -> DateWidget::class.java
         Kind.STAR -> StarWidget::class.java
         Kind.COUNTDOWN -> CountdownWidget::class.java
+        Kind.QUOTE -> QuoteWidget::class.java
         Kind.ASK -> AskWidget::class.java
     }
 
@@ -102,7 +104,7 @@ object WidgetUpdater {
     private fun draw(c: Context, tick: Boolean): List<Drawn> = Kind.entries.flatMap { kind ->
         ids(c, kind).toList().mapNotNull { id ->
             val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
-            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK ||
+            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK || kind == Kind.QUOTE ||
                 // On its last day a countdown shows hours and minutes
                 (kind == Kind.COUNTDOWN && !Countdown.of(look).isLastDay)
             val hour = if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
@@ -136,6 +138,7 @@ object WidgetUpdater {
             Kind.YEAR, Kind.DATE -> DayRenderer.render(c, w, h, look, small)
             Kind.STAR -> StarRenderer.render(c, w, h, look, small)
             Kind.COUNTDOWN -> CountdownRenderer.render(c, w, h, look, small)
+            Kind.QUOTE -> QuoteRenderer.render(c, w, h, look)
             Kind.ASK -> AskRenderer.render(c, w, h, look)
         }
 
@@ -150,6 +153,7 @@ object WidgetUpdater {
             }
             Kind.DATE -> SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Now.date())
             Kind.COUNTDOWN -> Countdown.of(look).let { if (it.isToday) it.greeting else "${it.number} ${it.unit} ${it.rest}" }
+            Kind.QUOTE -> Quotes.today(look.texts)
             Kind.ASK -> "Ask or write"
             else -> SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault())
                 .format(Now.date())
