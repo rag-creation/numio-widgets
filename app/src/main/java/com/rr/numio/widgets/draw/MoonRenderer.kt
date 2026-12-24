@@ -133,12 +133,13 @@ object MoonRenderer {
             look.cool -> 0xFFB9D2F2.toInt()
             else -> 0xFFF3E6CC.toInt()
         }
-        val stops = FloatArray(12) { it / 11f }
-        val colors = IntArray(12) { i ->
+        val stops = FloatArray(48) { it / 47f }
+        val colors = IntArray(48) { i ->
             val r = stops[i] * reach                                  // 1 = edge of the moon
             val out = ((r - 0.96f) / (reach - 0.96f)).coerceIn(0f, 1f)
             val light = (0.42f * exp(-5.5f * out) + 0.16f * (1f - out)) * (1f - out) * strength
-            faint(color, (light * 255).toInt())
+            // None behind the moon itself, or its dark side would shine too
+            faint(color, if (r < 0.95f) 0 else (light * 255).toInt())
         }
         c.drawCircle(0f, 0f, R * reach, Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
             shader = RadialGradient(0f, 0f, R * reach, colors, stops, Shader.TileMode.CLAMP)
