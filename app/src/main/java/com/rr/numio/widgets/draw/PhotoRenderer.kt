@@ -438,7 +438,8 @@ object PhotoRenderer {
 
         // Tall enough to cover the lower part of the digits, but never so much that they can't be read
         val floor = if (look.card) board.h else board.h - 2f
-        val top = b.bottom - b.height() * 0.42f
+        // On wide ones a cut-out stands over the colon, so it can be bigger
+        val top = b.bottom - b.height() * if (board.wide && photo.hasAlpha()) 0.88f else 0.42f
         val smooth = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         if (photo.hasAlpha()) {
             val s = min((floor - top) / photo.height, board.w * 0.94f / photo.width)
