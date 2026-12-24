@@ -35,7 +35,7 @@ object StarRenderer {
     private const val TURN = 2 * PI.toFloat()
     private const val BLACK = 0xFF000000.toInt()
     private const val WHITE = 0xFFFFFFFF.toInt()
-    private const val R = 100f
+    private const val FAR = 100f
 
     fun render(context: Context, width: Int, height: Int, look: Look, small: Boolean = false): Bitmap {
         val board = Board(width, height, look.drawnShape)
@@ -61,7 +61,7 @@ object StarRenderer {
         c.save()
         c.translate(cx, 0f)
         c.rotate(3f * sin(minute * 1.9f))                      // hangs from the top edge
-        cord(c, cy - (R - 2f) * size)
+        cord(c, cy - (FAR - 2f) * size)
         c.translate(0f, cy)
         c.scale(size, size)
         val light = 0.86f + 0.14f * sin(minute * 1.3f)
@@ -72,12 +72,12 @@ object StarRenderer {
             "burst" -> {
                 glow(c, look.second, reach, light)
                 star(c, 12, 96f, 50f, mix(look.first, BLACK, 0.18f), look.second, light, PI.toFloat() / 12f, cuts = false)
-                star(c, 6, R, 48f, look.first, look.second, light, 0f, cuts = true)
+                star(c, 6, FAR, 48f, look.first, look.second, light, 0f, cuts = true)
             }
             else -> {
                 glow(c, look.second, reach, light)
                 for (i in 2..3) tassel(c, point(TURN * i / 5f, 99f), look.first, look.second, -3f * sin(minute * 1.9f))
-                star(c, 5, R, 44f, look.first, look.second, light, 0f, cuts = true)
+                star(c, 5, FAR, 44f, look.first, look.second, light, 0f, cuts = true)
             }
         }
         c.restore()
