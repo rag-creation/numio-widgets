@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.Moon
+import com.rr.numio.widgets.Now
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -31,7 +32,7 @@ object MoonRenderer {
 
     fun render(
         context: Context, width: Int, height: Int, look: Look, small: Boolean = false,
-        now: Long = System.currentTimeMillis()
+        now: Long = Now.millis()
     ): Bitmap {
         val board = Board(width, height, look.drawnShape)
         val c = board.canvas

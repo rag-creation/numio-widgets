@@ -7,6 +7,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import com.rr.numio.widgets.Look
+import com.rr.numio.widgets.Now
 import com.rr.numio.widgets.R
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -28,7 +29,7 @@ object ClockRenderer {
 
     fun render(
         context: Context, width: Int, height: Int, look: Look, small: Boolean = false,
-        now: Calendar = Calendar.getInstance()
+        now: Calendar = Now.calendar()
     ): Bitmap {
         val board = Board(width, height, look.drawnShape)
         val card = look.card

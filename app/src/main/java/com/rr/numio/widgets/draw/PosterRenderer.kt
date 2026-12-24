@@ -8,9 +8,9 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
 import com.rr.numio.widgets.Look
+import com.rr.numio.widgets.Now
 import com.rr.numio.widgets.R
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Locale
 
 /**
@@ -84,10 +84,10 @@ object PosterRenderer {
         }
 
     private fun fmt(pattern: String) =
-        SimpleDateFormat(pattern, Locale.getDefault()).format(Calendar.getInstance().time)
+        SimpleDateFormat(pattern, Locale.getDefault()).format(Now.date())
 
     private fun fmtEn(pattern: String) =
-        SimpleDateFormat(pattern, Locale.ENGLISH).format(Calendar.getInstance().time)
+        SimpleDateFormat(pattern, Locale.ENGLISH).format(Now.date())
 
     // ── 1. MARKER: stacked amber hours / underline / white minutes ──────────
     private fun drawMarker(context: Context, canvas: Canvas, w: Int, h: Int, accent: Int, h24: Boolean) {

@@ -9,9 +9,9 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
 import com.rr.numio.widgets.Look
+import com.rr.numio.widgets.Now
 import com.rr.numio.widgets.R
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Locale
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -134,7 +134,7 @@ object TypeClockRenderer {
     private fun font(context: Context, id: Int): Typeface =
         ResourcesCompat.getFont(context, id) ?: Typeface.DEFAULT_BOLD
 
-    private fun fmt(p: String) = SimpleDateFormat(p, Locale.ENGLISH).format(Calendar.getInstance().time)
+    private fun fmt(p: String) = SimpleDateFormat(p, Locale.ENGLISH).format(Now.date())
 
     private fun digits(font: Typeface, color: Int, size: Float, outline: Boolean) =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {

@@ -134,6 +134,37 @@ class WidgetsTest {
         }
     }
 
+    @Test fun wakesJustBeforeEachMinute() {
+        val m = 1_000_000L * Minute.LENGTH
+        // In the middle of a minute: two seconds before the next one
+        assertEquals(m + 58_000, Minute.wakeAt(m + 20_000, null))
+        // Woken early: prepare the coming minute and wake again for the one after
+        assertEquals(m + 60_000, Minute.soon(m + 58_010))
+        assertEquals(m + 118_000, Minute.wakeAt(m + 58_010, m + 60_000))
+        // Woken late, or by unlocking the phone: just draw now
+        assertNull(Minute.soon(m + 300))
+        assertNull(Minute.soon(m + 30_000))
+        assertEquals(m + 58_000, Minute.wakeAt(m + 300, null))
+        // A widget saved in the last second must not miss the change
+        assertEquals(m + 60_000, Minute.wakeAt(m + 59_500, null))
+        // Whatever happens, the next wake-up is in the future and never skips a minute
+        for (s in 0 until 60_000 step 137) {
+            val now = m + s
+            assertTrue(Minute.wakeAt(now, null) in (now + 1)..(m + 60_000))
+            Minute.soon(now)?.let { assertTrue(Minute.wakeAt(now, it) in (it + 1)..(it + Minute.LENGTH)) }
+        }
+    }
+
+    @Test fun drawsTheMinuteItIsToldTo() {
+        val look = Look(Kind.TYPE, "tall", hours = Look.HOURS_24)
+        val t = 1_798_000_020_000L
+        fun at(time: Long) = Now.at(time) { WidgetUpdater.render(context, look, 200, 200) }
+        assertTrue(at(t).sameAs(at(t + 1_000)))
+        assertFalse(at(t).sameAs(at(t + Minute.LENGTH)))
+        // and is back to the real time afterwards
+        assertTrue(kotlin.math.abs(Now.millis() - System.currentTimeMillis()) < 1_000)
+    }
+
     @Test fun colourCodes() {
         assertEquals(0xFFFFC21A.toInt(), parseHex("#ffc21a"))
         assertNull(parseHex("FFC21"))

@@ -18,7 +18,6 @@ import com.rr.numio.widgets.draw.PosterRenderer
 import com.rr.numio.widgets.draw.TypeClockRenderer
 import com.rr.numio.widgets.ui.EditActivity
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -58,32 +57,55 @@ object WidgetUpdater {
         val app = c.applicationContext
         worker.execute {
             try {
+                val now = System.currentTimeMillis()
+                val coming = if (tick) Minute.soon(now) else null
                 // First, so the next minute still comes even if a drawing fails
-                scheduleTick(app)
-                Kind.entries.forEach { kind -> ids(app, kind).forEach { id ->
-                    val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE
-                    val hour = if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Date()) else ""
-                    if (!(tick && slow && drawnFor[id] == hour)) {
-                        update(app, id, kind)
-                        if (slow) drawnFor[id] = hour
-                    }
-                } }
+                scheduleTick(app, coming)
+                if (coming == null) {
+                    draw(app, tick).forEach { it.show(app) }
+                } else {
+                    // Draw the coming minute now, then show it the moment the clock changes
+                    val ready = Now.at(coming) { draw(app, tick = true) }
+                    val wait = coming - System.currentTimeMillis()
+                    if (wait in 1..Minute.LENGTH) Thread.sleep(wait)
+                    val late = System.currentTimeMillis() - coming
+                    // The phone slept, or its clock was changed: those pictures are no longer true
+                    if (late in 0 until Minute.LENGTH) ready.forEach { it.show(app) }
+                    else draw(app, tick = false).forEach { it.show(app) }
+                }
             } finally {
                 done()
             }
         }
     }
 
-    private fun update(c: Context, id: Int, kind: Kind) {
-        try {
-            val manager = AppWidgetManager.getInstance(c)
-            val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
-            val (w, h) = pixels(c, id, kind)
-            manager.updateAppWidget(id, views(c, look, w, h, isSmall(c, id, kind)).apply {
-                setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
-            })
-        } catch (e: Exception) {
-            Log.w("NumioWidgets", "Could not draw widget $id", e)   // keep the others going
+    /** A finished picture, waiting to be shown on its widget. */
+    private class Drawn(val id: Int, val views: RemoteViews, val hour: String?) {
+        fun show(c: Context) {
+            try {
+                AppWidgetManager.getInstance(c).updateAppWidget(id, views)
+                if (hour != null) drawnFor[id] = hour
+            } catch (e: Exception) {
+                Log.w("NumioWidgets", "Could not show widget $id", e)   // keep the others going
+            }
+        }
+    }
+
+    private fun draw(c: Context, tick: Boolean): List<Drawn> = Kind.entries.flatMap { kind ->
+        ids(c, kind).toList().mapNotNull { id ->
+            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE
+            val hour = if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
+            if (tick && slow && drawnFor[id] == hour) null
+            else try {
+                val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
+                val (w, h) = pixels(c, id, kind)
+                val views = views(c, look, w, h, isSmall(c, id, kind))
+                views.setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
+                Drawn(id, views, hour)
+            } catch (e: Exception) {
+                Log.w("NumioWidgets", "Could not draw widget $id", e)
+                null
+            }
         }
     }
 
@@ -107,14 +129,14 @@ object WidgetUpdater {
     private fun describe(c: Context, look: Look): String =
         when (look.kind) {
             Kind.BATTERY -> Battery.read(c).describe()
-            Kind.MOON -> Moon.phase(System.currentTimeMillis()).let { "${Moon.name(it)}, ${Moon.percentLit(it)} percent lit" }
-            Kind.YEAR -> java.util.Calendar.getInstance().let {
+            Kind.MOON -> Moon.phase(Now.millis()).let { "${Moon.name(it)}, ${Moon.percentLit(it)} percent lit" }
+            Kind.YEAR -> Now.calendar().let {
                 val day = it.get(java.util.Calendar.DAY_OF_YEAR)
                 "Day $day of ${it.getActualMaximum(java.util.Calendar.DAY_OF_YEAR)}"
             }
-            Kind.DATE -> SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date())
+            Kind.DATE -> SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Now.date())
             else -> SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault())
-                .format(Date())
+                .format(Now.date())
         }
 
     /** Widget size in dp (portrait: MIN_WIDTH × MAX_HEIGHT). */
@@ -137,10 +159,10 @@ object WidgetUpdater {
         return (wDp * d * down).toInt() to (hDp * d * down).toInt()
     }
 
-    // The widgets are pictures, so they need a redraw every minute.
+    // The widgets are pictures, so they need a redraw every minute. The alarm comes a little early, see Minute.
     // RTC (not RTC_WAKEUP) never wakes the phone: with the screen off, Android waits
     // and delivers it when the phone next wakes.
-    private fun scheduleTick(c: Context) {
+    private fun scheduleTick(c: Context, preparing: Long?) {
         val alarms = c.getSystemService(AlarmManager::class.java)
         val tick = PendingIntent.getBroadcast(
             c, 1, Intent(c, TickReceiver::class.java).setAction(TickReceiver.TICK),
@@ -150,11 +172,11 @@ object WidgetUpdater {
             alarms.cancel(tick)
             return
         }
-        val nextMinute = (System.currentTimeMillis() / 60_000 + 1) * 60_000
+        val at = Minute.wakeAt(System.currentTimeMillis(), preparing)
         try {
-            alarms.setExact(AlarmManager.RTC, nextMinute, tick)
+            alarms.setExact(AlarmManager.RTC, at, tick)
         } catch (e: SecurityException) {
-            alarms.set(AlarmManager.RTC, nextMinute, tick)
+            alarms.set(AlarmManager.RTC, at, tick)
         }
     }
 
