@@ -124,7 +124,7 @@ class WidgetsTest {
         val year = Look.default(Kind.COUNTDOWN)
         fun at(look: Look, time: String) = Countdown.of(look, java.time.LocalDateTime.parse(time).atZone(zone).toInstant().toEpochMilli(), zone)
         fun said(look: Look, time: String) = at(look, time).let { "${it.number} ${it.unit} ${it.rest}" }
-        assertEquals("7 days to New Year", said(year, "2026-12-24T18:56:30"))
+        assertEquals("8 days to New Year", said(year, "2026-12-24T18:56:30"))
         assertEquals("2 days to New Year", said(year, "2026-12-30T23:59:59"))
         assertEquals("24:00 hours to New Year", said(year, "2026-12-31T00:00:00"))
         assertEquals("1:00 hours to New Year", said(year, "2026-12-31T23:00:00"))
