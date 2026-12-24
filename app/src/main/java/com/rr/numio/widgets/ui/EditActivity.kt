@@ -8,10 +8,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -208,8 +211,10 @@ private fun Pictures(
 ) {
     Column {
         Box(Modifier.padding(horizontal = 16.dp)) { Title(title) }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-            options.forEach { (key, label) ->
+        // Starts at the chosen one, so it is never hidden
+        val start = rememberLazyListState((options.indexOfFirst { it.first == chosen } - 1).coerceAtLeast(0))
+        LazyRow(state = start, contentPadding = PaddingValues(horizontal = 12.dp)) {
+            items(options, key = { it.first }) { (key, label) ->
                 val on = key == chosen
                 val l = look(key)
                 val width = if (l.kind.wide) 168.dp else 92.dp

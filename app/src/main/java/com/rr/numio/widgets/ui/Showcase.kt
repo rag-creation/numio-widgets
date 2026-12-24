@@ -42,8 +42,8 @@ object Showcase {
     private fun of(kind: Kind, style: String, first: Int, back: Int, shape: String = Look.SHAPE_FILL) =
         Look(kind, style, first = first, back = back, shape = shape)
 
-    /** Every design once, in an order that mixes colours, shapes and sizes. */
-    val all: List<Show> = listOf(
+    /** Every design once. The wall takes them in this order, see [arrange]. */
+    private val designs: List<Show> = listOf(
         Show(type("pixel", CORAL, WHITE, NIGHT), TALL),
         Show(of(Kind.MOON, "photo", AMBER, NIGHT, Look.SHAPE_CIRCLE)),
         Show(of(Kind.BATTERY, "petals", PINK, PLUM)),
@@ -60,31 +60,62 @@ object Showcase {
         Show(Look(Kind.POSTER, "bloom"), 2f),
         Show(of(Kind.CLOCK, "giant", LAVENDER, INK)),
         Show(of(Kind.MOON, "drawn", AMBER, Look.PAPER), TALL),
-        Show(type("water", 0, 0, 0).copy(style = "tall", layout = "water", first = MOONLIGHT, second = WHITE), 1f, Color(NIGHT)),
+        Show(type("pixel", MOONLIGHT, WHITE, NIGHT, layout = "water"), 1f, Color(NIGHT)),
         Show(type("tall", LEAF, CREAM, FOREST), TALL),
         Show(of(Kind.BATTERY, "words", INK, AMBER, Look.SHAPE_LEAF)),
         Show(Look(Kind.POSTER, "sadhya"), 2f, Color(0xFF7A2E2A)),
         Show(of(Kind.BATTERY, "dots", LEAF, INK), TALL),
         Show(of(Kind.CLOCK, "orbit", CORAL, CREAM, Look.SHAPE_CIRCLE)),
         Show(Look(Kind.DATE, "pill", first = LAVENDER), TALL, Color(0xFF2C2540)),
-        Show(type("serif", INK, BRICK, PINK), 1f),
+        Show(type("serif", INK, BRICK, PINK), TALL),
         Show(Look(Kind.POSTER, "bubble"), 2f),
         Show(type("joti", CORAL, INK, CREAM, shape = Look.SHAPE_LEAF)),
         Show(of(Kind.CLOCK, "quiet", AMBER, FOREST), TALL),
         Show(of(Kind.MOON, "dots", MOONLIGHT, INK)),
         Show(type("block", AMBER, WHITE, COBALT), TALL),
         Show(Look(Kind.ASK, "leaf", first = CORAL), 4.6f, Color(NIGHT)),
-        Show(type("pirata", CREAM, AMBER, INK), 1f),
+        Show(type("pirata", CREAM, AMBER, INK), TALL),
         Show(type("mono", INK, PLUM, LAVENDER), 1f),
         Show(Look(Kind.POSTER, "marker"), 2f, Color(0xFF1F5A5E)),
         Show(type("moirai", AMBER, CREAM, PLUM), 1f),
-        Show(type("tall", INK, BRICK, AMBER, layout = "badge"), 1f),
+        Show(type("tall", INK, BRICK, AMBER, layout = "badge"), TALL),
         Show(Look(Kind.POSTER, "bold"), 2f, Color(PLUM))
     )
 
-    fun of(group: Group): List<Show> = all.filter { it.look.kind in group.kinds }
+    /**
+     * Two columns that always end level: tall and square, then square under tall and tall under
+     * square, and a wide one across. That way there are no holes above the wide ones.
+     */
+    private fun arrange(shows: List<Show>): List<Show> {
+        val wide = ArrayDeque(shows.filter { it.look.kind.wide })
+        val tall = ArrayDeque(shows.filter { !it.look.kind.wide && it.ratio < 1f })
+        val square = ArrayDeque(shows.filter { !it.look.kind.wide && it.ratio == 1f })
+        return buildList {
+            while (tall.size >= 2 && square.size >= 2) {
+                repeat(2) { add(tall.removeFirst()); add(square.removeFirst()) }
+                wide.removeFirstOrNull()?.let { add(it) }
+            }
+            // What's left goes in equal pairs
+            for (rest in listOf(tall, square)) while (rest.size >= 2) {
+                repeat(2) { add(rest.removeFirst()) }
+                wide.removeFirstOrNull()?.let { add(it) }
+            }
+            addAll(wide); addAll(tall); addAll(square)
+        }
+    }
 
-    fun name(look: Look): String =
-        if (look.isReflection) "Water reflection"
-        else Look.styles(look.kind).firstOrNull { it.first == look.style }?.second ?: look.kind.label
+    val all: List<Show> = arrange(designs)
+
+    fun of(group: Group): List<Show> = if (group == Group.ALL) all else arrange(designs.filter { it.look.kind in group.kinds })
+
+    /** Short names under the pictures. Clocks go by their design alone. */
+    fun name(look: Look): String {
+        val style = Look.styles(look.kind).firstOrNull { it.first == look.style }?.second ?: ""
+        return when {
+            look.isReflection -> "Water reflection"
+            look.kind == Kind.YEAR -> "Year garden"
+            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
+            else -> style
+        }
+    }
 }

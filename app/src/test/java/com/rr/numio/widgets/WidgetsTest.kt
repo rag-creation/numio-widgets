@@ -225,25 +225,28 @@ class WidgetsTest {
         val out = File("build/previews").apply { mkdirs() }
         LookStore.save(context, 7, Look(Kind.ASK, "pill", first = 0xFFA8C8E8.toInt(), back = 0xFF131C2B.toInt(), apps = List(3) { context.packageName }))
         giveIcon()
-        fun shot(name: String, type: Class<out android.app.Activity>, new: Look? = null, tall: Int = 0) {
+        fun shot(name: String, type: Class<out android.app.Activity>, new: Look? = null, wait: Int = 60) {
             val intent = Intent(context, type).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 7)
             if (new != null) intent.putExtra(com.rr.numio.widgets.ui.EditActivity.NEW, new.toJson())
             val a = org.robolectric.Robolectric.buildActivity(type, intent).setup().get()
             // The previews are drawn on other threads: give them time to arrive
-            repeat(60) { Thread.sleep(50); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50)) }
+            repeat(wait) { Thread.sleep(50); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50)) }
             val v = a.window.decorView
             val pic = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             Canvas(pic).apply { drawColor(0xFF24405E.toInt()); v.draw(this) }
             File(out, "screen_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
             a.finish()
         }
+        @Suppress("DEPRECATION")
+        context.sendStickyBroadcast(Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_LEVEL, 73)
+            .putExtra(BatteryManager.EXTRA_SCALE, 100).putExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_DISCHARGING))
         if (night) {
             shot("home_dark", com.rr.numio.widgets.ui.MainActivity::class.java)
             shot("edit_moon", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.MOON, "photo", card = false, glow = true, moonName = false))
         } else {
             shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)
-            shot("home", com.rr.numio.widgets.ui.MainActivity::class.java)
-            shot("edit_type", com.rr.numio.widgets.ui.EditActivity::class.java, com.rr.numio.widgets.ui.Showcase.all.first().look)
+            shot("home", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 300)
+            shot("edit_type", com.rr.numio.widgets.ui.EditActivity::class.java, com.rr.numio.widgets.ui.Showcase.all.first().look, wait = 200)
         }
     }
 
