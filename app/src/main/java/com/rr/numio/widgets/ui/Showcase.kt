@@ -16,6 +16,7 @@ enum class Group(val label: String, vararg val kinds: Kind) {
     BATTERY("Battery", Kind.BATTERY),
     SKY("Moon and days", Kind.MOON, Kind.YEAR, Kind.DATE),
     FESTIVE("Festive", Kind.STAR, Kind.COUNTDOWN),
+    PHOTOS("Photos", Kind.PHOTO),
     QUOTES("Quotes", Kind.QUOTE),
     ASK("Ask bar", Kind.ASK)
 }
@@ -55,6 +56,10 @@ object Showcase {
         Show(Look.default(Kind.COUNTDOWN, "words").copy(first = BRICK, back = PINK), TALL),
         Show(Look.default(Kind.QUOTE, "neon").copy(back = NIGHT), 2f),
         Show(Look.default(Kind.QUOTE, "lorry"), 2f, Color(MOONLIGHT)),
+        Show(Look.default(Kind.PHOTO, "window"), TALL),
+        Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
+        Show(Look.default(Kind.PHOTO, "torn"), TALL, Color(0xFF33503F)),
+        Show(Look.default(Kind.PHOTO, "pixel")),
         Show(type("pixel", CORAL, WHITE, NIGHT), TALL),
         Show(of(Kind.MOON, "photo", AMBER, NIGHT, Look.SHAPE_CIRCLE)),
         Show(of(Kind.BATTERY, "petals", PINK, PLUM)),
@@ -92,6 +97,9 @@ object Showcase {
         Show(type("pirata", CREAM, AMBER, INK), TALL),
         Show(type("mono", INK, PLUM, LAVENDER), 1f),
         Show(Look(Kind.POSTER, "marker"), 2f, Color(0xFF1F5A5E)),
+        Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)),
+        Show(Look.default(Kind.PHOTO, "clock").copy(back = CREAM)),
+        Show(Look.default(Kind.PHOTO, "shape").copy(shape = Look.SHAPE_FLOWER), 1f, Color(PLUM)),
         Show(type("moirai", AMBER, CREAM, PLUM), 1f),
         Show(type("tall", INK, BRICK, AMBER, layout = "badge"), TALL),
         Show(Look(Kind.POSTER, "bold"), 2f, Color(PLUM))
@@ -129,7 +137,7 @@ object Showcase {
         return when {
             look.isReflection && look.kind == Kind.TYPE -> "Water reflection"
             look.kind == Kind.YEAR -> "Year garden"
-            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
+            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.PHOTO, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
             else -> style
         }
     }

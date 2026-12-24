@@ -28,6 +28,7 @@
 - **Date** (2×2): Tear-off and Pill
 - **Paper star** (2×2): the glowing Christmas star of Kerala, as Kerala star, Many points and Pixel star
 - **Countdown** (2×2): days until New Year, Christmas or your own day, as Fireworks, Pookalam, Flip board and Words
+- **Photo frame** (2×2): your photos as Boat window, Stamp, Film, Torn, Pixel, Photo clock and Shape, a new one every day or hour
 - **Quote** (4×2): your own words as Neon, Lorry art, Ransom, Cinema, Sticky note and Big type, a new one each day if you add more
 - **Ask bar** (4×1): write something and send it to any app, or open your favourite apps. Your text is never saved.
 
@@ -39,6 +40,9 @@ Tap a widget to change it.
 ## 🔒 Permissions
 
 Only exact alarms, used to redraw the widgets once a minute. It never wakes the phone.
+
+Photo frames use Android's own photo picker, so the app sees only the photos you choose. It keeps small copies on
+the phone, without location details, and leaves them out of phone backups.
 
 ## 📱 Requirements
 

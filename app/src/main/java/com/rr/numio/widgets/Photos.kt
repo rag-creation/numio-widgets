@@ -1,0 +1,89 @@
+package com.rr.numio.widgets
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
+import java.io.File
+import java.io.InputStream
+import java.time.Instant
+import java.time.ZoneId
+import java.util.UUID
+import kotlin.math.max
+
+/**
+ * The photos chosen for frames. The app only ever sees the ones that were picked. It keeps smaller
+ * copies, without the place and camera details a photo can hold, in a folder that Android leaves
+ * out of phone backups.
+ */
+object Photos {
+    const val MOST = 12
+    const val LONG_SIDE = 1400
+
+    private fun folder(c: Context) = File(c.noBackupFilesDir, "photos").apply { mkdirs() }
+
+    private fun file(c: Context, name: String): File? =
+        if (name.isEmpty() || name.contains('/') || name.contains("..")) null else File(folder(c), name).takeIf { it.isFile }
+
+    /** Copies a picked photo, the right way up. Returns its new name, or null if it can't be read. */
+    fun add(c: Context, open: () -> InputStream?): String? = runCatching {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        open()?.use { BitmapFactory.decodeStream(it, null, size) }
+        val turn = runCatching { open()?.use { rotation(ExifInterface(it)) } }.getOrNull() ?: Matrix()
+        val rough = BitmapFactory.Options().apply { inSampleSize = sample(max(size.outWidth, size.outHeight), LONG_SIDE) }
+        val picture = open()?.use { BitmapFactory.decodeStream(it, null, rough) } ?: return null
+        val down = minOf(1f, LONG_SIDE.toFloat() / max(picture.width, picture.height))
+        turn.preScale(down, down)
+        val done = Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, turn, true)
+        val name = "${UUID.randomUUID()}.jpg"
+        // Written beside it first, so a half-saved photo is never used
+        val part = File(folder(c), "$name.part")
+        part.outputStream().use { check(done.compress(Bitmap.CompressFormat.JPEG, 90, it)) }
+        check(part.renameTo(File(folder(c), name)))
+        name
+    }.getOrNull()
+
+    private fun sample(long: Int, wanted: Int): Int {
+        var n = 1
+        while (long / (n * 2) >= wanted) n *= 2
+        return n
+    }
+
+    private fun rotation(exif: ExifInterface) = Matrix().apply {
+        when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> { postRotate(90f); postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> { postRotate(-90f); postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(-90f)
+        }
+    }
+
+    /** The photo, not much bigger than [wanted] pixels, or null if it is gone. */
+    fun load(c: Context, name: String, wanted: Int): Bitmap? = runCatching {
+        val path = (file(c, name) ?: return null).path
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, size)
+        BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample(minOf(size.outWidth, size.outHeight), wanted) })
+    }.getOrNull()
+
+    /** [count] photos to show now, starting with a new one every hour or every day. */
+    fun now(look: Look, count: Int = 1, now: Long = Now.millis(), zone: ZoneId = ZoneId.systemDefault()): List<String> {
+        if (look.photos.isEmpty()) return emptyList()
+        val time = Instant.ofEpochMilli(now).atZone(zone)
+        val day = time.toLocalDate().toEpochDay()
+        val turn = if (look.hourly) day * 24 + time.hour else day
+        return List(count) { look.photos[Math.floorMod(turn + it, look.photos.size.toLong()).toInt()] }
+    }
+
+    /** Deletes copies that no widget uses any more. Fresh ones stay: they may be in the editor right now. */
+    fun tidy(c: Context, now: Long = System.currentTimeMillis()) {
+        val used = LookStore.everything(c)
+        folder(c).listFiles().orEmpty().forEach { f ->
+            if (now - f.lastModified() > 24 * 3_600_000L && used.none { it.contains(f.name) }) f.delete()
+        }
+    }
+}

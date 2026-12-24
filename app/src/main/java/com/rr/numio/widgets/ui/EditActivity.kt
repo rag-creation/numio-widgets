@@ -172,6 +172,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                 tab == 0 -> {
                     if (look.kind == Kind.ASK) Box(side) { AppChoice(look.apps) { set(look.copy(apps = it)) } }
                     if (look.kind == Kind.COUNTDOWN) Column(side) { DayChoice(look) { set(it) } }
+                    if (look.kind == Kind.PHOTO) Column(side) { PhotoChoice(look) { set(it) } }
                     if (look.kind == Kind.QUOTE) Column(side) { WordsChoice(look) { set(it) } }
                     val styles = Look.styles(look.kind)
                     if (styles.size > 1) Pictures(if (look.kind == Kind.TYPE) "Font" else "Design", styles, look.style, minute,

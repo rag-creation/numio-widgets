@@ -37,6 +37,7 @@ class YearWidget : NumioWidget()
 class DateWidget : NumioWidget()
 class StarWidget : NumioWidget()
 class CountdownWidget : NumioWidget()
+class PhotoWidget : NumioWidget()
 class QuoteWidget : NumioWidget()
 class AskWidget : NumioWidget()
 

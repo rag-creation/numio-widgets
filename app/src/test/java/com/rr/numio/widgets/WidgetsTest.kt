@@ -162,6 +162,73 @@ class WidgetsTest {
         }
     }
 
+    @Test fun photosAreCopiedSafely() {
+        val big = Bitmap.createBitmap(3000, 2000, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF336699.toInt()) }
+        val bytes = java.io.ByteArrayOutputStream().also { big.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
+        val name = Photos.add(context) { bytes.inputStream() }!!
+        val copy = Photos.load(context, name, 5000)!!
+        assertEquals(Photos.LONG_SIDE, copy.width); assertEquals(933, copy.height, 1)
+        val file = File(File(context.noBackupFilesDir, "photos"), name)
+        assertTrue(file.isFile)
+
+        // Not a photo, gone, or a trick name: no crash, nothing shown
+        assertNull(Photos.add(context) { "hello".byteInputStream() })
+        assertNull(Photos.add(context) { null })
+        assertNull(Photos.load(context, "gone.jpg", 100)); assertNull(Photos.load(context, "../x.jpg", 100))
+        WidgetUpdater.render(context, Look.default(Kind.PHOTO).copy(photos = listOf("gone.jpg")), 300, 300)
+
+        // Tidying keeps photos in use and fresh ones, and removes old unused ones
+        val spare = Photos.add(context) { bytes.inputStream() }!!
+        val spareFile = File(file.parentFile, spare)
+        val look = Look.default(Kind.PHOTO, "stamp").copy(photos = listOf(name), hourly = true)
+        LookStore.save(context, 77, look)
+        assertEquals(look, LookStore.get(context, 77))
+        Photos.tidy(context)
+        assertTrue(file.exists() && spareFile.exists())
+        Photos.tidy(context, System.currentTimeMillis() + 2 * 86_400_000L)
+        assertTrue(file.exists()); assertFalse(spareFile.exists())
+        LookStore.remove(context, intArrayOf(77))
+    }
+
+    private fun assertEquals(expected: Int, actual: Int, off: Int) = assertTrue("$actual", kotlin.math.abs(expected - actual) <= off)
+
+    /** Photos taken with the phone held upright are stored sideways, with a note to turn them. */
+    @Test fun sidewaysPhotosAreTurned() {
+        val wide = Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF0000FF.toInt()) }
+        Canvas(wide).drawRect(0f, 0f, 200f, 200f, android.graphics.Paint().apply { color = 0xFFFF0000.toInt() })
+        val f = File(context.cacheDir, "side.jpg")
+        f.outputStream().use { wide.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        android.media.ExifInterface(f.path).apply { setAttribute(android.media.ExifInterface.TAG_ORIENTATION, "6"); saveAttributes() }
+        val copy = Photos.load(context, Photos.add(context) { f.inputStream() }!!, 5000)!!
+        assertEquals(200, copy.width); assertEquals(400, copy.height)
+        // The left half is on top now
+        assertTrue(android.graphics.Color.red(copy.getPixel(100, 50)) > 200)
+        assertTrue(android.graphics.Color.blue(copy.getPixel(100, 350)) > 200)
+    }
+
+    @Test fun photosTakeTurns() {
+        val zone = java.time.ZoneId.of("Asia/Dubai")
+        val t = java.time.LocalDateTime.of(2026, 12, 24, 23, 30).atZone(zone).toInstant().toEpochMilli()
+        val look = Look.default(Kind.PHOTO).copy(photos = listOf("a", "b", "c"))
+        assertEquals(Photos.now(look, 1, t, zone), Photos.now(look, 1, t - 3_600_000, zone))
+        assertTrue(Photos.now(look, 1, t, zone) != Photos.now(look, 1, t + 3_600_000, zone))
+        assertTrue(Photos.now(look.copy(hourly = true), 1, t, zone) != Photos.now(look.copy(hourly = true), 1, t - 3_600_000, zone))
+        assertEquals(3, Photos.now(look, 3, t, zone).toSet().size)
+        assertEquals(emptyList<String>(), Photos.now(look.copy(photos = emptyList()), 1, t, zone))
+    }
+
+    @Test fun drawPhotoFrames() {
+        val out = File("build/previews").apply { mkdirs() }
+        val moon = Photos.add(context) { context.resources.openRawResource(R.drawable.moon_photo) }!!
+        for ((style, _) in Look.styles(Kind.PHOTO)) for ((name, look) in listOf(
+            "scene" to Look.default(Kind.PHOTO, style), "moon" to Look.default(Kind.PHOTO, style).copy(photos = listOf(moon), title = "Our moon"),
+            "clear" to Look.default(Kind.PHOTO, style).copy(card = false, first = 0xFF4C7DFF.toInt(), shape = Look.SHAPE_LEAF)))
+            for ((w, h) in listOf(350 to 521, 350 to 350, 740 to 370, 160 to 236)) {
+                val pic = WidgetUpdater.render(context, look, w, h, small = w == 160)
+                File(out, "photo_${style}_${name}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+    }
+
     @Test fun quotesTakeTurns() {
         val zone = java.time.ZoneId.of("Asia/Dubai")
         val day = java.time.LocalDateTime.of(2026, 12, 24, 23, 59).atZone(zone).toInstant().toEpochMilli()
@@ -338,6 +405,9 @@ class WidgetsTest {
             shot("home_dark", com.rr.numio.widgets.ui.MainActivity::class.java)
             shot("edit_countdown", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN, "pookalam").copy(day = "2027-08-25", title = "Onam"))
             shot("edit_quote", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.QUOTE, "big").copy(texts = listOf("Make small things every day", "Follow the moon")))
+            val mine = context.resources.openRawResource(R.drawable.moon_photo).readBytes()
+            val names = List(3) { Photos.add(context) { mine.inputStream() }!! }
+            shot("edit_photo", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "stamp").copy(photos = names, title = "Full moon"))
             shot("edit_star", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR))
             shot("edit_moon", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.MOON, "photo", card = false, glow = true, moonName = false))
         } else {

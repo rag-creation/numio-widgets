@@ -16,6 +16,7 @@ enum class Kind(val label: String, val size: String) {
     DATE("Date", "2×2"),
     STAR("Paper star", "2×2"),
     COUNTDOWN("Countdown", "2×2"),
+    PHOTO("Photo frame", "2×2"),
     QUOTE("Quote", "4×2"),
     ASK("Ask bar", "4×1");
 
@@ -61,6 +62,10 @@ data class Look(
     val yearly: Boolean = true,
     /** Quote only: your own words, one each day */
     val texts: List<String> = emptyList(),
+    /** Photo frame only: names of the copies in [Photos] */
+    val photos: List<String> = emptyList(),
+    /** Photo frame only: the next photo every hour instead of every day */
+    val hourly: Boolean = false,
     val hours: String = HOURS_PHONE,
     /** Ask bar only: package names of the picked apps, in order */
     val apps: List<String> = emptyList(),
@@ -74,18 +79,19 @@ data class Look(
     }
 
     // Which options make sense for this design (the editor hides the rest)
-    val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo")
+    val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo") &&
+        !(kind == Kind.PHOTO && style in listOf("pixel", "clock"))
     val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR || (kind == Kind.QUOTE && style in listOf("neon", "big"))
     /** A Type clock or star mirrored in water. It is always straight on the wallpaper, so it has no card. */
     val isReflection get() = (kind == Kind.TYPE || kind == Kind.STAR) && layout == "water"
 
-    /** These quotes are a sign, a panel or a paper themselves, so they need no background. */
-    private val paintsBoard get() = kind == Kind.QUOTE && style in listOf("cinema", "lorry", "note")
+    /** These quotes and frames are a sign, a paper or a window themselves, so they need no background. */
+    private val paintsBoard get() = (kind == Kind.QUOTE && style in listOf("cinema", "lorry", "note")) || (kind == Kind.PHOTO && style != "clock")
 
     val canHideCard get() = when (kind) {
         Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
         Kind.DATE -> false
-        Kind.QUOTE -> !paintsBoard
+        Kind.QUOTE, Kind.PHOTO -> !paintsBoard
         Kind.TYPE, Kind.STAR -> !isReflection
         else -> true
     }
@@ -97,7 +103,7 @@ data class Look(
 
     /** Light shadows help when the wallpaper is visible behind the text. */
     val needsShadow get() = !card || seeThrough
-    val usesShape get() = kind != Kind.ASK && canSeeThrough && (card || fillsBoard || style in listOf("words", "quiet"))
+    val usesShape get() = (kind == Kind.PHOTO && style == "shape") || kind != Kind.ASK && canSeeThrough && (card || fillsBoard || style in listOf("words", "quiet"))
     val canGlow get() = kind == Kind.MOON && !card
     val canBeCool get() = kind == Kind.MOON && style == "photo"
     val usesHemisphere get() = kind == Kind.MOON
@@ -112,13 +118,13 @@ data class Look(
 
     /** The shape to draw: one that doesn't suit this design becomes "fill". */
     val drawnShape get() = if (shapes.any { it.first == shape }) shape else SHAPE_FILL
-    val usesHours get() = kind in listOf(Kind.POSTER, Kind.TYPE, Kind.CLOCK) || (kind == Kind.STAR && time && !isReflection)
+    val usesHours get() = kind in listOf(Kind.POSTER, Kind.TYPE, Kind.CLOCK) || (kind == Kind.STAR && time && !isReflection) || (kind == Kind.PHOTO && style == "clock")
 
     fun toJson(): String = JSONObject()
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
-        .put("texts", JSONArray(texts)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
+        .put("photos", JSONArray(photos)).put("hourly", hourly).put("texts", JSONArray(texts)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
         .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
@@ -167,6 +173,9 @@ data class Look(
             Kind.DATE -> listOf("tearoff" to "Tear-off", "pill" to "Pill")
             Kind.STAR -> listOf("paper" to "Kerala star", "burst" to "Many points", "pixel" to "Pixel star")
             Kind.COUNTDOWN -> listOf("fireworks" to "Fireworks", "pookalam" to "Pookalam", "flip" to "Flip board", "words" to "Words")
+            Kind.PHOTO -> listOf(
+                "window" to "Boat window", "stamp" to "Stamp", "film" to "Film", "torn" to "Torn", "pixel" to "Pixel", "clock" to "Photo clock", "shape" to "Shape"
+            )
             Kind.QUOTE -> listOf(
                 "neon" to "Neon", "lorry" to "Lorry art", "ransom" to "Ransom", "cinema" to "Cinema", "note" to "Sticky note", "big" to "Big type"
             )
@@ -177,6 +186,9 @@ data class Look(
             kind, style,
             first = when {
                 kind == Kind.STAR -> STAR_RED
+                kind == Kind.PHOTO && style == "window" -> 0xFF7A4A22.toInt()
+                kind == Kind.PHOTO && style in listOf("stamp", "shape") -> CREAM
+                kind == Kind.PHOTO && style == "torn" -> 0xFFFF7A5C.toInt()
                 kind == Kind.QUOTE && style == "neon" -> 0xFFFF5C8A.toInt()
                 kind == Kind.QUOTE && style == "lorry" -> 0xFFB3261E.toInt()
                 kind == Kind.QUOTE && style == "note" -> 0xFFFFE27A.toInt()
@@ -215,6 +227,8 @@ data class Look(
                 day = o.optString("day", d.day),
                 title = o.optString("title", d.title),
                 yearly = o.optBoolean("yearly", d.yearly),
+                photos = o.optJSONArray("photos")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.photos,
+                hourly = o.optBoolean("hourly", d.hourly),
                 texts = o.optJSONArray("texts")?.let { a -> List(a.length()) { a.optString(it) } } ?: d.texts,
                 hours = o.optString("hours", d.hours),
                 apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,

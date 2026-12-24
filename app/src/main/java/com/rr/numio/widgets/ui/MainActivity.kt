@@ -60,6 +60,7 @@ import com.rr.numio.widgets.BuildConfig
 import com.rr.numio.widgets.Kind
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.LookStore
+import com.rr.numio.widgets.Photos
 import com.rr.numio.widgets.R
 import com.rr.numio.widgets.WidgetUpdater
 
@@ -70,6 +71,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val app = applicationContext
+        WidgetUpdater.later { Photos.tidy(app) }
         setContent {
             WidgetsTheme {
                 var about by rememberSaveable { mutableStateOf(false) }
@@ -184,7 +187,7 @@ private fun About(onBack: () -> Unit) {
             )
             Text("Widgets by Numio", fontFamily = Serif, fontSize = 32.sp, color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics { heading() })
-            Fact("Private", "No internet, no ads, no tracking. What you type in the Ask bar is never saved.")
+            Fact("Private", "No internet, no ads, no tracking. What you type in the Ask bar is never saved. The app sees only the photos you choose.")
             Fact("Light", "Widgets redraw once a minute and never wake the phone. If your phone puts this app to sleep, " +
                 "the clocks stop, so keep it out of your phone's list of sleeping apps.")
             Fact("Open", "Free and open source, GPL-3.0. Moon filmed by RR.")

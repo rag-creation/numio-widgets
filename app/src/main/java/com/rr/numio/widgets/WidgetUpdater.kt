@@ -17,6 +17,7 @@ import com.rr.numio.widgets.draw.ClockRenderer
 import com.rr.numio.widgets.draw.CountdownRenderer
 import com.rr.numio.widgets.draw.DayRenderer
 import com.rr.numio.widgets.draw.MoonRenderer
+import com.rr.numio.widgets.draw.PhotoRenderer
 import com.rr.numio.widgets.draw.PosterRenderer
 import com.rr.numio.widgets.draw.QuoteRenderer
 import com.rr.numio.widgets.draw.StarRenderer
@@ -42,6 +43,7 @@ object WidgetUpdater {
         Kind.DATE -> DateWidget::class.java
         Kind.STAR -> StarWidget::class.java
         Kind.COUNTDOWN -> CountdownWidget::class.java
+        Kind.PHOTO -> PhotoWidget::class.java
         Kind.QUOTE -> QuoteWidget::class.java
         Kind.ASK -> AskWidget::class.java
     }
@@ -105,6 +107,7 @@ object WidgetUpdater {
         ids(c, kind).toList().mapNotNull { id ->
             val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
             val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK || kind == Kind.QUOTE ||
+                (kind == Kind.PHOTO && look.style != "clock") ||
                 // On its last day a countdown shows hours and minutes
                 (kind == Kind.COUNTDOWN && !Countdown.of(look).isLastDay)
             val hour = if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
@@ -138,9 +141,13 @@ object WidgetUpdater {
             Kind.YEAR, Kind.DATE -> DayRenderer.render(c, w, h, look, small)
             Kind.STAR -> StarRenderer.render(c, w, h, look, small)
             Kind.COUNTDOWN -> CountdownRenderer.render(c, w, h, look, small)
+            Kind.PHOTO -> PhotoRenderer.render(c, w, h, look, small)
             Kind.QUOTE -> QuoteRenderer.render(c, w, h, look)
             Kind.ASK -> AskRenderer.render(c, w, h, look)
         }
+
+    /** Work that must not hold up the app, in turn with the drawing. */
+    fun later(work: () -> Unit) = worker.execute { runCatching(work) }
 
     /** For TalkBack. */
     private fun describe(c: Context, look: Look): String =
@@ -153,11 +160,14 @@ object WidgetUpdater {
             }
             Kind.DATE -> SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Now.date())
             Kind.COUNTDOWN -> Countdown.of(look).let { if (it.isToday) it.greeting else "${it.number} ${it.unit} ${it.rest}" }
+            Kind.PHOTO -> if (look.usesHours) time(c, look) else look.title.ifBlank { "Your photo" }
             Kind.QUOTE -> Quotes.today(look.texts)
             Kind.ASK -> "Ask or write"
-            else -> SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault())
-                .format(Now.date())
+            else -> time(c, look)
         }
+
+    private fun time(c: Context, look: Look) =
+        SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault()).format(Now.date())
 
     /** Widget size in dp (portrait: MIN_WIDTH × MAX_HEIGHT). */
     private fun dp(c: Context, id: Int, kind: Kind): Pair<Int, Int> {

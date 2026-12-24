@@ -17,6 +17,9 @@ object LookStore {
         prefs(c).edit().putString(key(id), look.toJson()).apply()
     }
 
+    /** Every saved look as text, the one waiting to be placed included. */
+    fun everything(c: Context): List<String> = prefs(c).all.values.filterIsInstance<String>()
+
     fun remove(c: Context, ids: IntArray) {
         prefs(c).edit().apply { ids.forEach { remove(key(it)) } }.apply()
     }
