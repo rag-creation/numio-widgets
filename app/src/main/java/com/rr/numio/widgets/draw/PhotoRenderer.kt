@@ -155,12 +155,14 @@ object PhotoRenderer {
         if (!across) { c.translate(board.w, 0f); c.rotate(90f) }
         val strip = RectF(2f, 2f, long - 2f, short - 2f)
         val edge = short * 0.135f
-        c.drawRoundRect(strip, 10f, 10f, fill(0xFF14110F.toInt()))
+        // As round as the phone cuts it anyway, so nothing is lost at the corners
+        c.drawRoundRect(strip, Board.CORNER, Board.CORNER, fill(0xFF14110F.toInt()))
         val hole = edge * 0.46f
-        val count = (long / (hole * 2.1f)).roundToInt()
+        val from = Board.CORNER * 0.62f
+        val count = ((long - 2 * from) / (hole * 2.1f)).roundToInt()
         for (i in 0 until count) {
-            val x = long * (i + 0.5f) / count
-            for (y in listOf(edge * 0.56f, short - edge * 0.56f)) {
+            val x = from + (long - 2 * from) * (i + 0.5f) / count
+            for (y in listOf(edge * 0.66f, short - edge * 0.66f)) {
                 val h = RectF(x - hole * 0.5f, y - hole * 0.42f, x + hole * 0.5f, y + hole * 0.42f)
                 c.drawRoundRect(h, 3f, 3f, Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
             }
@@ -183,10 +185,11 @@ object PhotoRenderer {
             c.restore()
             c.drawRoundRect(box, 5f, 5f, fill(0x33000000).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f })
             // The marks at the very edge
-            val t = text(context, R.font.anton, edge * 0.26f, look.first, Paint.Align.LEFT).apply { letterSpacing = 0.1f }
-            c.drawText("${i + 1}", box.left + 6f, edge * 0.27f, t)
-            c.drawText("${i + 1}A", box.left + 6f, short - edge * 0.07f, t)
-            c.drawText("NUMIO 400", box.centerX() - 10f, short - edge * 0.07f, t)
+            val t = text(context, R.font.anton, edge * 0.27f, look.first, Paint.Align.LEFT).apply { letterSpacing = 0.1f }
+            val x = max(box.left + 8f, Board.CORNER)
+            c.drawText("${i + 1}", x, edge * 0.36f, t)
+            c.drawText("${i + 1}A", x, short - edge * 0.13f, t)
+            c.drawText("NUMIO 400", box.centerX(), short - edge * 0.13f, t)
         }
         c.restore()
     }
