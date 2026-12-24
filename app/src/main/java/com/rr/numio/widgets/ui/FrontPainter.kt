@@ -67,7 +67,9 @@ private class Rubbed(val photo: Bitmap, start: Bitmap?) {
     val scale = min(1f, 560f / max(photo.width, photo.height))
     val w = (photo.width * scale).toInt().coerceAtLeast(1)
     val h = (photo.height * scale).toInt().coerceAtLeast(1)
-    private val finder = FrontFinder(w, h, IntArray(w * h).also { Bitmap.createScaledBitmap(photo, w, h, true).getPixels(it, 0, w, 0, 0, w, h) })
+    private val finder = FrontFinder(w, h, rgb())
+
+    private fun rgb() = IntArray(w * h).also { Bitmap.createScaledBitmap(photo, w, h, true).getPixels(it, 0, w, 0, 0, w, h) }
 
     private var rub = BooleanArray(w * h)
     private var front = BooleanArray(w * h)
@@ -134,7 +136,7 @@ private class Rubbed(val photo: Bitmap, start: Bitmap?) {
     /** Darkens everything that isn't in front. */
     fun shade(a: FloatArray): Bitmap = Bitmap.createBitmap(IntArray(w * h) { ((1f - a[it]) * 178).toInt() shl 24 }, w, h, Bitmap.Config.ARGB_8888)
 
-    fun mask(a: FloatArray): Bitmap = Bitmap.createBitmap(IntArray(w * h) { (a[it] * 255).toInt() shl 24 }, w, h, Bitmap.Config.ARGB_8888)
+    fun mask(a: FloatArray): Bitmap = Bitmap.createBitmap(FrontFinder.coloured(w, h, rgb(), a), w, h, Bitmap.Config.ARGB_8888)
 }
 
 /** Rub over what should stand in front of the clock. One finger paints, two fingers move and zoom. */

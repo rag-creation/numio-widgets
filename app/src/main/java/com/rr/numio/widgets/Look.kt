@@ -75,6 +75,12 @@ data class Look(
     val place: Float = 0.2f,
     val size: Float = 0.9f,
     val twoRows: Boolean = false,
+    /** false = without the background of the photo, only what stands in front */
+    val scene: Boolean = true,
+    /** Drawn digits grow down beside what stands in front */
+    val long: Boolean = true,
+    /** The date above that clock */
+    val dated: Boolean = false,
     /** Photo frame only: the next photo every hour instead of every day */
     val hourly: Boolean = false,
     val hours: String = HOURS_PHONE,
@@ -135,7 +141,7 @@ data class Look(
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
-        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
+        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
         .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
@@ -245,6 +251,9 @@ data class Look(
                 place = o.optDouble("place", d.place.toDouble()).toFloat().coerceIn(0f, 1f),
                 size = o.optDouble("size", d.size.toDouble()).toFloat().coerceIn(0.3f, 1f),
                 twoRows = o.optBoolean("twoRows", d.twoRows),
+                scene = o.optBoolean("scene", d.scene),
+                long = o.optBoolean("long", d.long),
+                dated = o.optBoolean("dated", d.dated),
                 font = o.optString("font", d.font),
                 pattern = o.optString("pattern", d.pattern),
                 hourly = o.optBoolean("hourly", d.hourly),

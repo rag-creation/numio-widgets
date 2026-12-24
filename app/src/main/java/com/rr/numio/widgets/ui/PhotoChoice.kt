@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.rr.numio.widgets.Countdown
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.Photos
+import com.rr.numio.widgets.draw.PhotoRenderer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -93,9 +94,12 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
                 Text(if (next != null) "Paint what's in front" else "Change what's in front")
             }
             if (look.photos.size > 1) Text("Each photo needs its own. Tap one of your photos to paint it.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (look.photos.any { it in look.fronts }) Toggle("Keep the background of the photo", look.scene) { onChange(look.copy(scene = it)) }
+            Toggle("Show the date", look.dated) { onChange(look.copy(dated = it)) }
             Sized("Clock size", look.size, 0.3f..1f) { onChange(look.copy(size = it)) }
             Sized("Up and down", look.place, 0f..1f) { onChange(look.copy(place = it)) }
             Toggle("Hours over minutes", look.twoRows) { onChange(look.copy(twoRows = it)) }
+            if (look.font in PhotoRenderer.GROWING && !look.twoRows) Toggle("Digits grow down beside you", look.long) { onChange(look.copy(long = it)) }
         }
         if (look.style == "clock" && look.layout == "behind" && look.photos.none { Photos.isCutOut(it) }) Text(
             "To stand in front of the clock, use a photo without its background. In many gallery apps you can hold your finger " +

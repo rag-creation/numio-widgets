@@ -148,4 +148,31 @@ class FrontFinder(private val w: Int, private val h: Int, private val rgb: IntAr
         }
         return BooleanArray(w * h) { !open[it] }
     }
+
+    companion object {
+        /**
+         * The front as a picture. At its soft edge the photo is mixed with the background, so there
+         * the colour comes from the nearest pixels that surely belong to the front.
+         */
+        fun coloured(w: Int, h: Int, rgb: IntArray, a: FloatArray): IntArray {
+            val out = rgb.clone()
+            var known = BooleanArray(w * h) { a[it] > 0.93f }
+            repeat(14) {
+                val next = known.clone()
+                for (y in 0 until h) for (x in 0 until w) {
+                    val i = y * w + x
+                    if (known[i] || a[i] <= 0f) continue
+                    var r = 0; var g = 0; var b = 0; var n = 0
+                    for (dy in -1..1) for (dx in -1..1) {
+                        val nx = x + dx; val ny = y + dy
+                        if (nx !in 0 until w || ny !in 0 until h || !known[ny * w + nx]) continue
+                        val c = out[ny * w + nx]; r += c shr 16 and 255; g += c shr 8 and 255; b += c and 255; n++
+                    }
+                    if (n > 0) { out[i] = (r / n shl 16) or (g / n shl 8) or (b / n); next[i] = true }
+                }
+                known = next
+            }
+            return IntArray(w * h) { ((a[it] * 255).toInt() shl 24) or (out[it] and 0xFFFFFF) }
+        }
+    }
 }

@@ -283,9 +283,14 @@ object PhotoRenderer {
     val CLOCKS = listOf("stacked" to "Digits", "depth" to "Behind me", "behind" to "Cut-out photo", "duo" to "Half photo", "cut" to "Cut through", "tiles" to "Tiles", "dial" to "Dial")
 
     val FONTS = listOf(
+        "tube" to "Tube", "slim" to "Slim", "frame" to "Frame", "inline" to "Inline", "hollow" to "Hollow",
+        "soft" to "Soft", "bodoni" to "Bodoni", "deco" to "Deco", "retro" to "Retro", "lines" to "Lines",
         "tall" to "Tall", "serif" to "Serif", "round" to "Round", "plain" to "Plain", "wide" to "Wide",
         "block" to "Block", "joti" to "Joti", "pirata" to "Pirata", "choko" to "Choko", "marker" to "Marker"
     )
+
+    /** Fonts that can be any height */
+    val GROWING = listOf("tube", "slim", "frame", "inline", "hollow")
 
     val PATTERNS = listOf(
         "plain" to "Photo", "two" to "Two colours", "dots" to "Dots", "stripes" to "Stripes", "blinds" to "Blinds",
@@ -302,6 +307,11 @@ object PhotoRenderer {
         "joti" -> R.font.joti_one to 1.15f
         "pirata" -> R.font.pirata_one to 1.15f
         "choko" -> R.font.chokokutai to 1.15f
+        "soft" -> R.font.unbounded_digits to 1.1f
+        "bodoni" -> R.font.bodoni_digits to 1.15f
+        "deco" -> R.font.limelight_digits to 1.15f
+        "retro" -> R.font.righteous_digits to 1.15f
+        "lines" -> R.font.monoton_digits to 1.1f
         "marker" -> R.font.permanent_marker to 1.1f
         else -> R.font.anton to 1.55f
     }
@@ -360,6 +370,7 @@ object PhotoRenderer {
 
     /** The rows of digits as outlines, as big as fits in [box] and centred in it. */
     private fun digits(context: Context, rows: List<String>, box: RectF, name: String): List<Path> {
+        TubeDigits.style(name)?.let { return tubes(rows, box, it) }
         val (font, most) = face(name)
         val p = text(context, font, 100f, WHITE, Paint.Align.LEFT)
         val gap = 9f
@@ -376,6 +387,32 @@ object PhotoRenderer {
         }
         var y = box.centerY() - (made.sumOf { it.second.toDouble() }.toFloat() + gap * (rows.size - 1)) / 2f
         return made.map { (path, h) -> path.offset(box.centerX(), y); y += h + gap; path }
+    }
+
+    /** The same for digits that are drawn, not typed. They are fitted by changing their height alone. */
+    private fun tubes(rows: List<String>, box: RectF, style: TubeDigits.Style): List<Path> {
+        val gap = 14f
+        val room = (box.height() - gap * (rows.size - 1)) / rows.size
+        // All rows get the same line, the widest one decides
+        val units = rows.maxOf { tubeUnits(it, style) }
+        val unit = min(box.width() / units, room / (1.75f + style.thick))
+        val h = min(room, unit * (2.7f + style.thick))
+        var y = box.centerY() - (h * rows.size + gap * (rows.size - 1)) / 2f
+        return rows.map { s -> tubeRow(s, box.centerX(), y, unit, style) { h }.also { y += h + gap } }
+    }
+
+    private fun tubeUnits(s: String, style: TubeDigits.Style) = s.sumOf { TubeDigits.wide(it, style).toDouble() }.toFloat() + TubeDigits.gap(style) * (s.length - 1)
+
+    /** One row centred on [cx]; [height] gives each character its own, from its left and right side. */
+    private fun tubeRow(s: String, cx: Float, y: Float, unit: Float, style: TubeDigits.Style, height: (ClosedFloatingPointRange<Float>) -> Float): Path {
+        val all = Path()
+        var x = cx - tubeUnits(s, style) * unit / 2f
+        for (ch in s) {
+            val w = TubeDigits.wide(ch, style) * unit
+            all.addPath(TubeDigits.outline(ch, unit, height(x..x + w), style), x, y)
+            x += w + TubeDigits.gap(style) * unit
+        }
+        return all
     }
 
     private fun clock(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap) {
@@ -428,28 +465,78 @@ object PhotoRenderer {
     /** The clock inside the photo: behind what was rubbed in, and in front of everything else. */
     private fun depth(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, hour: String, minute: String) {
         val name = Photos.now(look).firstOrNull()
-        val front = if (name == null) Example.front(context) else look.fronts[name]?.let { Photos.load(context, it, 500) }
+        val mask = if (name == null) Example.front(context) else look.fronts[name]?.let { Photos.load(context, it, 500) }
+        val front = mask?.takeIf { it.hasAlpha() }
         val all = board.card
         c.saveLayer(null, null)
-        c.drawRect(all, cover(photo, all))
+        if (look.scene) c.drawRect(all, cover(photo, all))
+
         val w = (board.w - 28f) * look.size
-        val tall = if (look.twoRows) board.h * 0.86f * look.size else board.h * if (board.wide) 0.8f else 0.5f
-        val paths = digits(context, if (look.twoRows) listOf(hour, minute) else listOf("$hour:$minute"), RectF((board.w - w) / 2f, 0f, (board.w + w) / 2f, tall), look.font)
+        val left = (board.w - w) / 2f
+        val color = fill(look.first).apply { if (!look.scene) setShadowLayer(4f, 1f, 2f, SHADOW) }
+        val date = if (look.dated) text(context, R.font.inter_tight, (w * 0.088f).coerceIn(13f, 34f), look.first, Paint.Align.CENTER) else null
+        val head = if (date != null) date.textSize * 1.25f else 0f
+        val room = board.h - 40f - head
+        val rows = if (look.twoRows) listOf(hour, minute) else listOf("$hour:$minute")
+        val most = if (look.twoRows) room * 0.9f * look.size else room * if (board.wide) 0.86f else 0.5f
+        val tube = TubeDigits.style(look.font)
+        val paths = digits(context, rows, RectF(left, 0f, left + w, most), look.font).toMutableList()
         val b = RectF(); val one = RectF()
         paths.forEachIndexed { i, p -> p.computeBounds(one, true); if (i == 0) b.set(one) else b.union(one) }
-        val y = 20f + (board.h - 40f - b.height()).coerceAtLeast(0f) * look.place - b.top
-        val color = fill(look.first)
-        paths.forEach { it.offset(0f, y); c.drawPath(it, color) }
+        val top = 20f + head + (room - b.height()).coerceAtLeast(0f) * look.place
+        if (tube != null && look.long && front != null && !look.twoRows) {
+            // Each digit grows down until it meets what stands in front, or stays behind it
+            val unit = b.width() / tubeUnits(rows[0], tube); val base = b.height()
+            val space = Space(front, board, all)
+            val floor = min(board.h - 22f, top + base * 2.4f)
+            var k = 0
+            paths[0] = tubeRow(rows[0], board.w / 2f, top, unit, tube) { x ->
+                if (rows[0][k++] == ':') base
+                else (space.free(x, top + base * 0.3f) - 12f - top).let { if (it < base) base else min(it, floor - top) }
+            }
+        } else paths.forEach { it.offset(0f, top - b.top) }
+        paths.forEach { c.drawPath(it, color) }
+        if (date != null) {
+            if (!look.scene) date.setShadowLayer(4f, 1f, 2f, SHADOW)
+            val day = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMMM"), Locale.getDefault()).format(Now.date())
+            fitWidth(date, day, w)
+            c.drawText(day, board.w / 2f, top - date.textSize * 0.42f, date)
+        }
+
         if (front != null) {
+            // First the soft edge in the colours of the thing itself, then the photo where it is certain.
+            // So nothing of the old background is left around hair.
+            c.drawRect(all, cover(front, all))
             c.saveLayer(null, null)
             c.drawRect(all, cover(photo, all))
-            c.drawRect(all, cover(front, all).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+            c.saveLayer(null, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+            c.drawRect(all, cover(front, all).apply {
+                colorFilter = ColorMatrixColorFilter(floatArrayOf(1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 5f, -1020f))
+            })
+            c.restore()
             c.restore()
         }
         // Rounded at the very end, so every edge is smooth
-        c.drawPath(Path().apply { fillType = Path.FillType.INVERSE_WINDING; addRoundRect(all, Board.CORNER, Board.CORNER, Path.Direction.CW) },
+        if (look.scene || front == null) c.drawPath(Path().apply { fillType = Path.FillType.INVERSE_WINDING; addRoundRect(all, Board.CORNER, Board.CORNER, Path.Direction.CW) },
             Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
         c.restore()
+    }
+
+    /** Where the thing in front is on the board, one step per unit. */
+    private class Space(front: Bitmap, private val board: Board, all: RectF) {
+        private val w = board.w.toInt(); private val h = board.h.toInt()
+        private val px = IntArray(w * h).also { px ->
+            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            Canvas(b).drawRect(all, cover(front, all))
+            b.getPixels(px, 0, w, 0, 0, w, h)
+        }
+
+        /** How far down it is free between these sides, looking from [from]. */
+        fun free(x: ClosedFloatingPointRange<Float>, from: Float): Float {
+            val a = x.start.toInt().coerceIn(0, w - 1); val b = x.endInclusive.toInt().coerceIn(0, w - 1)
+            for (y in from.toInt().coerceIn(0, h - 1) until h) for (i in a..b) if (px[y * w + i] ushr 24 > 110) return y.toFloat()
+            return h.toFloat()
+        }
     }
 
     /** The time at the back, and the photo standing in front of it. Best with a person cut out of the background. */

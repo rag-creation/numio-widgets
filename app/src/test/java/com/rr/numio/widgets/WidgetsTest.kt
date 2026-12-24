@@ -263,10 +263,11 @@ class WidgetsTest {
         // And the clock really goes behind it
         val png = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(rgb, w, h, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
         val photo = Photos.add(context) { png.inputStream() }!!
-        val front = Photos.addFront(context, Bitmap.createBitmap(IntArray(w * h) { (a[it] * 255).toInt() shl 24 }, w, h, Bitmap.Config.ARGB_8888))!!
+        val front = Photos.addFront(context, Bitmap.createBitmap(FrontFinder.coloured(w, h, rgb, a), w, h, Bitmap.Config.ARGB_8888))!!
         val look = Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = listOf(photo), fronts = mapOf(photo to front), first = Look.CREAM)
         assertEquals(look, Look.fromJson(look.toJson()))
-        for ((n, l) in listOf("one" to look, "two" to look.copy(twoRows = true, place = 0.5f, font = "round"), "low" to look.copy(place = 1f, size = 0.5f), "none" to look.copy(fronts = emptyMap()), "moon" to look.copy(photos = emptyList())))
+        for ((n, l) in listOf("one" to look, "two" to look.copy(twoRows = true, place = 0.5f, font = "round"), "low" to look.copy(place = 1f, size = 0.5f), "none" to look.copy(fronts = emptyMap()),
+            "alone" to look.copy(scene = false, font = "tube", dated = true, size = 1f), "long" to look.copy(font = "tube", size = 1f, place = 0f), "hollow" to look.copy(scene = false, font = "hollow", twoRows = true), "moon" to look.copy(photos = emptyList())))
             for ((pw, ph) in listOf(350 to 521, 350 to 350, 740 to 370, 160 to 160)) {
                 val p = WidgetUpdater.render(context, l, pw, ph)
                 File(out, "depth_${n}_${pw}x$ph.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -364,6 +365,16 @@ class WidgetsTest {
         fun one(name: String, look: Look, w: Int = 350, h: Int = 521) = Now.at(at) { WidgetUpdater.render(context, look, w, h) }
             .let { pic -> File(out, "pclock_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         val base = Look.default(Kind.PHOTO, "clock").copy(photos = listOf(name), card = false)
+        // Every drawn digit, short and tall
+        for ((font, _) in com.rr.numio.widgets.draw.PhotoRenderer.FONTS.filter { it.first in com.rr.numio.widgets.draw.PhotoRenderer.GROWING }) {
+            val style = com.rr.numio.widgets.draw.TubeDigits.style(font)!!
+            val page = Bitmap.createBitmap(1300, 520, Bitmap.Config.ARGB_8888)
+            val c = Canvas(page).apply { drawColor(0xFF1D1D25.toInt()) }; val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = -1 }
+            for ((row, h) in listOf(170f, 290f).withIndex()) "0123456789:".forEachIndexed { i, ch ->
+                c.save(); c.translate(15f + i * 116f, 15f + row * 190f); c.drawPath(com.rr.numio.widgets.draw.TubeDigits.outline(ch, 58f, h, style), ink); c.restore()
+            }
+            File(out, "tubes_$font.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
         for ((font, _) in com.rr.numio.widgets.draw.PhotoRenderer.FONTS) one("font_$font", base.copy(font = font))
         for ((pattern, _) in com.rr.numio.widgets.draw.PhotoRenderer.PATTERNS) {
             one("pattern_$pattern", base.copy(pattern = pattern, first = 0xFFFF7A5C.toInt()))

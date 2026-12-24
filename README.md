@@ -28,7 +28,7 @@
 - **Date** (2×2): Tear-off and Pill
 - **Paper star** (2×2): the glowing Christmas star of Kerala, as Kerala star, Many points and Pixel star
 - **Countdown** (2×2): days until New Year, Christmas or your own day, as Fireworks, Pookalam, Flip board and Words
-- **Photo frame** (2×2): your photos as Stamp, Film, Torn, Pixel, Shape and a Photo clock with 10 fonts, 7 patterns and 7 layouts. In one of them the time is
+- **Photo frame** (2×2): your photos as Stamp, Film, Torn, Pixel, Shape and a Photo clock with 20 fonts, 7 patterns and 7 layouts. In one of them the time is
   inside your photo, behind you: rub over yourself with a finger and the app finds the edge, without any AI model, a new one every day or hour
 - **Quote** (4×2): your own words with a name under it if you like, as Swiss, Editorial, Cut-out, Labels, Index card, Cinema and Big type, a new one each day if you add more
 - **Ask bar** (4×1): write something and send it to any app, or open your favourite apps. Your text is never saved.
@@ -72,6 +72,9 @@ Bundled in the app. Their licences are in the [licenses](licenses/) folder:
 - [Courier Prime](https://fonts.google.com/specimen/Courier+Prime) by The Courier Prime Project Authors (SIL OFL 1.1), Bold, Latin subset
 - [B612 Mono](https://fonts.google.com/specimen/B612+Mono) by The B612 Project Authors (SIL OFL 1.1), Bold, Latin subset
 - [Kalam](https://fonts.google.com/specimen/Kalam) by Indian Type Foundry (SIL OFL 1.1), Bold, Latin subset
+- Digits only, for the Photo clock (all SIL OFL 1.1): [Unbounded](https://fonts.google.com/specimen/Unbounded) by The Unbounded Project Authors,
+  [Bodoni Moda](https://fonts.google.com/specimen/Bodoni+Moda) by The Bodoni Moda Project Authors, [Monoton](https://fonts.google.com/specimen/Monoton) by Vernon Adams,
+  [Righteous](https://fonts.google.com/specimen/Righteous) by Astigmatic and [Limelight](https://fonts.google.com/specimen/Limelight) by Nicole Fally
 
 ## 🎨 Drawings
 
