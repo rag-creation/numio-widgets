@@ -91,7 +91,11 @@ object CountdownRenderer {
         val star = fill(faint(ink, 120))
         repeat(26) { c.drawCircle(rnd.nextFloat() * board.w, rnd.nextFloat() * board.h, 0.8f + rnd.nextFloat(), star) }
         SKY.take(steps(left)).forEachIndexed { i, (x, y, r) ->
+            // Those behind the text are far away and dim, so it stays readable
+            val behind = y > 0.3f
+            if (behind) c.saveLayerAlpha(null, 85)
             burst(c, x * board.w, y * board.h, r, colours[i % colours.size], Random(40 + i), dark)
+            if (behind) c.restore()
         }
     }
 
@@ -120,7 +124,7 @@ object CountdownRenderer {
         val x = board.w / 2f
         if (left.isToday) {
             val p = text(context, R.font.dmserif_display, 92f, ink, Paint.Align.CENTER, shadow = ink == Look.CREAM)
-            block(c, p, lines(left.greeting), x, board.h * 0.52f, board.w - 48f, board.h - 60f)
+            block(c, p, lines(left.greeting), x, board.h * 0.61f, board.w - 48f, board.h * 0.68f)
             return
         }
         val tall = board.h > 380f

@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rr.numio.widgets.Countdown
 import com.rr.numio.widgets.Look
 import java.time.Instant
@@ -45,12 +46,14 @@ internal fun DayChoice(look: Look, onChange: (Look) -> Unit) {
         if (own) {
             OutlinedTextField(
                 look.title, { onChange(look.copy(title = it.take(Countdown.LONGEST_TITLE))) },
-                singleLine = true, label = { Text("Name, like Onam or Amma's birthday") }, modifier = Modifier.fillMaxWidth()
+                singleLine = true, label = { Text("Name, like Amma's birthday") }, modifier = Modifier.fillMaxWidth()
             )
             OutlinedButton(onClick = { picking = true }, shape = LeafShape) {
                 Text(date.format(DateTimeFormatter.ofPattern("d MMMM yyyy")), color = MaterialTheme.colorScheme.onBackground)
             }
             Toggle("Every year", look.yearly) { onChange(look.copy(yearly = it)) }
+            if (look.yearly) Text("For days that keep the same date. Onam, Eid and Easter move, so set those again each year.",
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     if (picking) {
