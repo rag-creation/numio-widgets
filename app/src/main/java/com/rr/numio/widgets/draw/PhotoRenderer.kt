@@ -2,6 +2,7 @@ package com.rr.numio.widgets.draw
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
@@ -32,10 +33,9 @@ import kotlin.random.Random
 
 /**
  * Your photos in frames that aren't just frames:
- *  - Boat window: seen from inside a kettuvallam
  *  - Stamp: with a postmark of today
  *  - Film: a strip of three
- *  - Torn: ripped out, taped and scribbled on
+ *  - Torn: ripped out and taped
  *  - Pixel: turned into pixel art
  *  - Photo clock: the photo shows through the time
  *  - Shape: a circle, flower or leaf
@@ -45,21 +45,23 @@ object PhotoRenderer {
     private const val BLACK = 0xFF000000.toInt()
     private const val WHITE = 0xFFFFFFFF.toInt()
 
+    /** Which example photo suits which frame */
+    private val EXAMPLES = mapOf("stamp" to 1, "clock" to 2, "shape" to 2)
+
     fun render(context: Context, width: Int, height: Int, look: Look, small: Boolean = false): Bitmap {
         val board = Board(width, height, look.drawnShape)
         val c = board.canvas
         val pixels = max(board.bitmap.width, board.bitmap.height)
         val film = look.style == "film"
         val names = Photos.now(look, if (film) 3 else 1)
-        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1) } ?: Scene.draw(i) }
+        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1) } ?: Example.draw(context, (EXAMPLES[look.style] ?: 0) + i) }
         when (look.style) {
             "stamp" -> stamp(context, c, board, look, pictures[0], small)
             "film" -> film(context, c, board, look, pictures)
             "torn" -> torn(context, c, board, look, pictures[0])
             "pixel" -> pixel(c, board, pictures[0])
             "clock" -> clock(context, c, board, look, pictures[0])
-            "shape" -> shape(c, board, look, pictures[0])
-            else -> window(c, board, look, pictures[0])
+            else -> shape(c, board, look, pictures[0])
         }
         return board.bitmap
     }
@@ -89,73 +91,6 @@ object PhotoRenderer {
         c.restore()
         // Smooths the outer edge that clipping leaves a little rough
         c.drawPath(path, fill(look.first).apply { style = Paint.Style.STROKE; strokeWidth = 2.5f })
-    }
-
-    // ── Boat window ─────────────────────────────────────────────────────────
-    private fun window(c: Canvas, board: Board, look: Look, photo: Bitmap) {
-        // The wall is a mat of split bamboo, woven over and under
-        c.save()
-        c.clipPath(Path().apply { addRoundRect(board.card, 40f, 40f, Path.Direction.CW) })
-        val cane = listOf(0xFFC79A5B, 0xFFB98848, 0xFFD3A96C).map { it.toInt() }
-        c.drawColor(0xFF6E4A22.toInt())
-        val u = 15f
-        var row = 0; var y = 0f
-        while (y < board.h) {
-            var x = 0f; var col = 0
-            while (x < board.w) {
-                val along = ((row + col) / 2) % 2 == 0
-                val color = cane[(row * 7 + col * 5) % 3]
-                val r = if (along) RectF(x - 0.6f, y + 1f, x + u + 0.6f, y + u - 1f) else RectF(x + 1f, y - 0.6f, x + u - 1f, y + u + 0.6f)
-                c.drawRect(r, Paint().apply {
-                    shader = if (along) LinearGradient(0f, r.top, 0f, r.bottom, mix(color, WHITE, 0.22f), mix(color, BLACK, 0.24f), Shader.TileMode.CLAMP)
-                    else LinearGradient(r.left, 0f, r.right, 0f, mix(color, WHITE, 0.12f), mix(color, BLACK, 0.34f), Shader.TileMode.CLAMP)
-                })
-                x += u; col++
-            }
-            y += u; row++
-        }
-        // Darker towards the corners: it is shady inside
-        c.drawRect(board.card, Paint().apply {
-            shader = RadialGradient(board.w / 2f, board.h / 2f, max(board.w, board.h) * 0.62f, 0x00000000, 0x8A1A0E04.toInt(), Shader.TileMode.CLAMP)
-        })
-        c.restore()
-
-        // An arched opening, like the ones along the side of the boat
-        val side = 34f
-        val hole = RectF(side, 30f, board.w - side, board.h - 46f)
-        fun arch(grow: Float) = Path().apply {
-            val r = RectF(hole.left - grow, hole.top - grow, hole.right + grow, hole.bottom + grow)
-            val rise = min(r.width() / 2f, r.height() * 0.62f)
-            moveTo(r.left, r.bottom); lineTo(r.left, r.top + rise)
-            arcTo(RectF(r.left, r.top, r.right, r.top + 2 * rise), 180f, 180f)
-            lineTo(r.right, r.bottom); close()
-        }
-        c.save(); c.translate(0f, 4f); c.drawPath(arch(15f), soft(150, 8f)); c.restore()
-        val wood = look.first
-        for ((grow, shade) in listOf(14f to mix(wood, BLACK, 0.35f), 12f to wood, 7.5f to mix(wood, WHITE, 0.16f), 5f to mix(wood, BLACK, 0.12f), 1.5f to mix(wood, BLACK, 0.5f)))
-            c.drawPath(arch(grow), fill(shade))
-        c.drawPath(arch(0f), cover(photo, hole))
-        // The frame throws its shade on the view
-        c.save(); c.clipPath(arch(0f))
-        c.drawPath(arch(3f), fill(faint(BLACK, 130)).apply { style = Paint.Style.STROKE; strokeWidth = 14f; maskFilter = BlurMaskFilter(8f, BlurMaskFilter.Blur.NORMAL) })
-        c.restore()
-        // Brass nails along the arch
-        val measure = android.graphics.PathMeasure(arch(8f), false)
-        val base = hole.width() + 16f
-        val n = ((measure.length - base) / 34f).roundToInt().coerceAtLeast(4)
-        val at = FloatArray(2)
-        for (i in 0..n) {
-            measure.getPosTan((measure.length - base) * i / n, at, null)
-            c.drawCircle(at[0], at[1], 2.6f, fill(0xFF5A3A10.toInt())); c.drawCircle(at[0] - 0.5f, at[1] - 0.6f, 1.9f, fill(0xFFE7BE5C.toInt()))
-        }
-        // The sill
-        val sill = RectF(hole.left - 24f, hole.bottom, hole.right + 24f, hole.bottom + 20f)
-        c.save(); c.translate(0f, 5f); c.drawRoundRect(sill, 5f, 5f, soft(150, 6f)); c.restore()
-        c.drawRoundRect(sill, 5f, 5f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(0f, sill.top, 0f, sill.bottom, mix(wood, WHITE, 0.26f), mix(wood, BLACK, 0.3f), Shader.TileMode.CLAMP)
-        })
-        val grain = fill(faint(BLACK, 46)).apply { strokeWidth = 1.2f }
-        for (k in 1..2) c.drawLine(sill.left + 12f * k, sill.top + 6f * k, sill.right - 20f * k, sill.top + 6f * k + 1f, grain)
     }
 
     // ── Stamp ───────────────────────────────────────────────────────────────
@@ -286,18 +221,6 @@ object PhotoRenderer {
         val view = RectF(sheet.left + 13f, sheet.top + 13f, sheet.right - 13f, sheet.bottom - if (named) 52f else 14f)
         c.drawPath(ragged(view, 9, 5f), cover(photo, view))
 
-        // Drawn on with a marker
-        val pen = fill(look.first).apply { style = Paint.Style.STROKE; strokeWidth = 5f; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-        val dark = Paint(pen).apply { color = 0x55000000; strokeWidth = 7f }
-        val heart = Path().apply {
-            val x = view.right - 34f; val y = view.top + 40f
-            moveTo(x, y + 20f); cubicTo(x - 34f, y - 2f, x - 18f, y - 27f, x, y - 8f); cubicTo(x + 19f, y - 28f, x + 33f, y - 1f, x - 1f, y + 21f)
-        }
-        val rays = Path().apply {
-            for (k in 0..2) { val a = PI.toFloat() * (1.12f + k * 0.13f); val x = view.left + 46f; val y = view.bottom - 12f - k * 4f
-                moveTo(x + 18f * cos(a) - 6f, y + 18f * sin(a) + 2f - k * 9f); lineTo(x + 38f * cos(a) - 6f, y + 38f * sin(a) + 2f - k * 9f) }
-        }
-        for (p in listOf(dark, pen)) { c.drawPath(heart, p); c.drawPath(rays, p) }
         if (named) {
             val p = text(context, R.font.kalam_bold, 34f, INK, Paint.Align.CENTER)
             fitWidth(p, look.title.trim(), view.width() - 20f)
@@ -373,41 +296,19 @@ object PhotoRenderer {
         }
     }
 
-    /** Shown until photos are chosen: a small painted river, at three times of the day. */
-    private object Scene {
+    /** Shown until photos are chosen: the real moon, filmed by RR, near, far and very near. */
+    private object Example {
         private val made = arrayOfNulls<Bitmap>(3)
 
         @Synchronized
-        fun draw(i: Int): Bitmap = made[i % 3] ?: paint(i % 3).also { made[i % 3] = it }
+        fun draw(context: Context, i: Int): Bitmap = made[i % 3] ?: paint(context, i % 3).also { made[i % 3] = it }
 
-        private fun paint(i: Int): Bitmap {
-            val sky = listOf(listOf(0xFF3B2A6B, 0xFFE8605A, 0xFFFFC76B), listOf(0xFF0B1430, 0xFF1D3566, 0xFF4F77A8), listOf(0xFF6EC3E8, 0xFFBDE7F0, 0xFFFFF1C9))[i].map { it.toInt() }
-            val far = listOf(0xFF7A3358, 0xFF152A4E, 0xFF5FA08C)[i].toInt()
-            val near = listOf(0xFF24122E, 0xFF060D1E, 0xFF1F4D3A)[i].toInt()
-            val light = listOf(0xFFFFF0B8, 0xFFF1F4FF, 0xFFFFFFFF)[i].toInt()
+        private fun paint(context: Context, i: Int): Bitmap {
+            val moon = BitmapFactory.decodeResource(context.resources, R.drawable.moon_photo, BitmapFactory.Options().apply { inScaled = false })
             val b = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888)
-            val c = Canvas(b)
-            c.drawRect(0f, 0f, 600f, 390f, Paint().apply { shader = LinearGradient(0f, 0f, 0f, 390f, sky.toIntArray(), null, Shader.TileMode.CLAMP) })
-            c.drawRect(0f, 390f, 600f, 600f, Paint().apply { shader = LinearGradient(0f, 390f, 0f, 600f, mix(sky[2], far, 0.25f), mix(sky[0], near, 0.3f), Shader.TileMode.CLAMP) })
-            val sx = 380f; val sy = listOf(318f, 150f, 130f)[i]
-            c.drawCircle(sx, sy, 120f, Paint().apply { shader = RadialGradient(sx, sy, 120f, faint(light, 130), faint(light, 0), Shader.TileMode.CLAMP) })
-            c.drawCircle(sx, sy, 44f, fill(light))
-            c.drawPath(Path().apply { moveTo(0f, 392f); lineTo(0f, 330f); quadTo(120f, 280f, 250f, 340f); quadTo(400f, 385f, 600f, 325f); lineTo(600f, 392f); close() }, fill(far))
-            val rnd = Random(i)
-            val glint = fill(faint(light, 150))
-            repeat(26) { val y = 402f + rnd.nextFloat() * 180f; val w = 14f + rnd.nextFloat() * 50f * (y - 380f) / 200f + 8f
-                val x = sx + (rnd.nextFloat() - 0.5f) * (60f + (y - 390f) * 0.9f); c.drawRoundRect(RectF(x - w / 2f, y, x + w / 2f, y + 4f), 2f, 2f, glint) }
-            // A boat with a round roof
-            c.drawPath(Path().apply { moveTo(300f, 452f); quadTo(410f, 486f, 540f, 446f); quadTo(500f, 498f, 420f, 498f); quadTo(340f, 498f, 300f, 452f); close() }, fill(near))
-            c.drawPath(Path().apply { moveTo(345f, 466f); quadTo(352f, 420f, 420f, 418f); quadTo(488f, 420f, 496f, 464f); close() }, fill(mix(near, far, 0.3f)))
-            for (k in 0..2) c.drawRoundRect(RectF(378f + k * 32f, 438f, 396f + k * 32f, 456f), 4f, 4f, fill(if (i == 2) mix(near, WHITE, 0.4f) else 0xFFFFC21A.toInt()))
-            // A palm leaning over the water
-            c.drawPath(Path().apply { moveTo(40f, 600f); quadTo(90f, 400f, 168f, 218f); lineTo(182f, 222f); quadTo(122f, 400f, 88f, 600f); close() }, fill(near))
-            for (a in listOf(-168f, -140f, -108f, -74f, -40f, -12f, 14f, 166f)) {
-                val t = a * PI.toFloat() / 180f; val ex = 175f + 138f * cos(t); val ey = 220f + 92f * sin(t) + 46f
-                val mx = 175f + 82f * cos(t); val my = 220f + 98f * sin(t) - 22f
-                c.drawPath(Path().apply { moveTo(175f, 214f); quadTo(mx, my, ex, ey); quadTo(mx, my + 30f, 175f, 230f); close() }, fill(near))
-            }
+            val c = Canvas(b).apply { drawColor(0xFF08090C.toInt()) }
+            val (x, y, r) = listOf(Triple(300f, 300f, 235f), Triple(390f, 215f, 95f), Triple(430f, 430f, 520f))[i]
+            c.drawBitmap(moon, null, RectF(x - r, y - r, x + r, y + r), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
             return b
         }
     }

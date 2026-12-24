@@ -86,7 +86,7 @@ data class Look(
     val isReflection get() = (kind == Kind.TYPE || kind == Kind.STAR) && layout == "water"
 
     /** These quotes and frames are a sign, a paper or a window themselves, so they need no background. */
-    private val paintsBoard get() = (kind == Kind.QUOTE && style in listOf("cinema", "lorry", "note")) || (kind == Kind.PHOTO && style != "clock")
+    private val paintsBoard get() = (kind == Kind.QUOTE && style in listOf("cinema", "note")) || (kind == Kind.PHOTO && style != "clock")
 
     val canHideCard get() = when (kind) {
         Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
@@ -174,10 +174,10 @@ data class Look(
             Kind.STAR -> listOf("paper" to "Kerala star", "burst" to "Many points", "pixel" to "Pixel star")
             Kind.COUNTDOWN -> listOf("fireworks" to "Fireworks", "pookalam" to "Pookalam", "flip" to "Flip board", "words" to "Words")
             Kind.PHOTO -> listOf(
-                "window" to "Boat window", "stamp" to "Stamp", "film" to "Film", "torn" to "Torn", "pixel" to "Pixel", "clock" to "Photo clock", "shape" to "Shape"
+                "stamp" to "Stamp", "film" to "Film", "torn" to "Torn", "pixel" to "Pixel", "clock" to "Photo clock", "shape" to "Shape"
             )
             Kind.QUOTE -> listOf(
-                "neon" to "Neon", "lorry" to "Lorry art", "ransom" to "Ransom", "cinema" to "Cinema", "note" to "Sticky note", "big" to "Big type"
+                "cinema" to "Cinema", "ransom" to "Ransom", "note" to "Sticky note", "big" to "Big type", "neon" to "Neon"
             )
             Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
         }
@@ -186,17 +186,15 @@ data class Look(
             kind, style,
             first = when {
                 kind == Kind.STAR -> STAR_RED
-                kind == Kind.PHOTO && style == "window" -> 0xFF7A4A22.toInt()
                 kind == Kind.PHOTO && style in listOf("stamp", "shape") -> CREAM
                 kind == Kind.PHOTO && style == "torn" -> 0xFFFF7A5C.toInt()
-                kind == Kind.QUOTE && style == "neon" -> 0xFFFF5C8A.toInt()
-                kind == Kind.QUOTE && style == "lorry" -> 0xFFB3261E.toInt()
+                kind == Kind.QUOTE && style == "neon" -> 0xFFFF4438.toInt()
                 kind == Kind.QUOTE && style == "note" -> 0xFFFFE27A.toInt()
                 else -> AMBER
             },
             second = when {
                 kind == Kind.STAR -> STAR_LIGHT
-                kind == Kind.QUOTE && style == "neon" -> 0xFF6FD3D6.toInt()
+                kind == Kind.QUOTE && style == "neon" -> 0xFFFF4438.toInt()
                 else -> CREAM
             },
             texts = if (kind == Kind.QUOTE) listOf(Quotes.example(style)) else emptyList(),

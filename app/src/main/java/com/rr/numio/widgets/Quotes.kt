@@ -18,10 +18,9 @@ object Quotes {
     /** Something to start with, until you write your own. */
     fun example(style: String): String = when (style) {
         "neon" -> "Follow the moon"
-        "cinema" -> "Tonight: chai and rain"
-        "ransom" -> "Do not touch my chai"
-        "lorry" -> "Go slow, someone waits at home"
-        "note" -> "Call Amma today"
+        "cinema" -> "Tonight: tea and rain"
+        "ransom" -> "Do not eat my lunch"
+        "note" -> "Buy milk, call home"
         else -> "Make small things every day"
     }
 }

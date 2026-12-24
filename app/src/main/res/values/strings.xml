@@ -19,9 +19,9 @@
     <string name="widget_countdown">Countdown</string>
     <string name="widget_countdown_about">Days until New Year, Christmas or your own day</string>
     <string name="widget_quote">Quote</string>
-    <string name="widget_quote_about">Your own words as a neon sign, lorry art, cut-out letters and more</string>
+    <string name="widget_quote_about">Your own words on a cinema board, in cut-out letters and more</string>
     <string name="widget_photo">Photo frame</string>
-    <string name="widget_photo_about">Your photos in a boat window, on a stamp, as pixel art and more</string>
+    <string name="widget_photo_about">Your photos on a stamp, on film, as pixel art and more</string>
     <string name="widget_ask">Ask bar</string>
     <string name="widget_ask_about">Write something and send it to any app, or open your favourite apps</string>
 </resources>

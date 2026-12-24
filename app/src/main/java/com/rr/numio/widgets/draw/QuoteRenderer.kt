@@ -28,7 +28,6 @@ import kotlin.random.Random
  *  - Neon: a glowing sign
  *  - Cinema: black letters on a lit board with bulbs
  *  - Ransom: letters cut from different papers
- *  - Lorry art: painted like the lorries of Kerala
  *  - Sticky note: handwriting on taped paper
  *  - Big type: every line as wide as the widget, with patterns inside the letters
  */
@@ -47,13 +46,11 @@ object QuoteRenderer {
         val text = words.replace(Regex("[ \\t]+"), " ").trim()
         if (look.canSeeThrough && look.card) {
             board.drawCard(fill(look.backPaint))
-            if (look.style == "neon" && !look.seeThrough) bricks(c, board, look.back)
             board.fitInside(round = false)
         }
         when (look.style) {
             "cinema" -> cinema(context, c, board, look, text)
             "ransom" -> ransom(context, c, board, look, text)
-            "lorry" -> lorry(context, c, board, look, text)
             "note" -> note(context, c, board, look, text)
             "big" -> big(context, c, board, look, text)
             else -> neon(context, c, board, look, text)
@@ -95,23 +92,9 @@ object QuoteRenderer {
     }
 
     // ── Neon ────────────────────────────────────────────────────────────────
-    private fun bricks(c: Canvas, board: Board, back: Int) {
-        c.save()
-        c.clipPath(board.cardPath())
-        val line = fill(faint(inkOn(back), 14)).apply { strokeWidth = 2f }
-        var y = 0f; var row = 0
-        while (y < board.h) {
-            c.drawLine(0f, y, board.w, y, line)
-            var x = if (row % 2 == 0) 0f else 33f
-            while (x < board.w) { c.drawLine(x, y, x, y + 27f, line); x += 66f }
-            y += 27f; row++
-        }
-        c.restore()
-    }
-
     private fun neon(context: Context, c: Canvas, board: Board, look: Look, text: String) {
         val p = text(context, R.font.tilt_neon, 100f, look.first, Paint.Align.CENTER)
-        val lines = fit(p, text, board.w - 92f, board.h - 84f, 1.12f, 130f)
+        val lines = fit(p, text, board.w - 52f, board.h - 44f, 1.12f, 150f)
         // Tubes glow in three steps: wide and faint, close and strong, then the bright gas itself
         fun lit(color: Int, size: Float, draw: (Paint) -> Unit) {
             val q = Paint(p)
@@ -124,17 +107,6 @@ object QuoteRenderer {
         lines.forEachIndexed { i, s ->
             lit(if (i % 2 == 0) look.first else look.second, p.textSize) { c.drawText(s, board.w / 2f, top + step * (i + 0.8f), it) }
         }
-        // A tube around the sign, open at the bottom where the wires go in
-        val r = RectF(24f, 24f, board.w - 24f, board.h - 24f)
-        val around = Path().apply {
-            moveTo(r.centerX() - 16f, r.bottom); lineTo(r.left + 34f, r.bottom)
-            arcTo(RectF(r.left, r.bottom - 68f, r.left + 68f, r.bottom), 90f, 90f)
-            arcTo(RectF(r.left, r.top, r.left + 68f, r.top + 68f), 180f, 90f)
-            arcTo(RectF(r.right - 68f, r.top, r.right, r.top + 68f), 270f, 90f)
-            arcTo(RectF(r.right - 68f, r.bottom - 68f, r.right, r.bottom), 0f, 90f)
-            lineTo(r.centerX() + 16f, r.bottom)
-        }
-        lit(look.second, 46f) { c.drawPath(around, it.apply { style = Paint.Style.STROKE; strokeWidth = 4f; strokeCap = Paint.Cap.ROUND }) }
     }
 
     // ── Cinema ──────────────────────────────────────────────────────────────
@@ -250,81 +222,6 @@ object QuoteRenderer {
         val p = text(context, piece.font, size * 0.8f, inkOn(piece.paper), Paint.Align.CENTER)
         fitWidth(p, piece.s, hw * 1.8f)
         c.drawText(piece.s, 0f, middle(p, 0f), p)
-        c.restore()
-    }
-
-    // ── Lorry art ───────────────────────────────────────────────────────────
-    private fun lorry(context: Context, c: Canvas, board: Board, look: Look, text: String) {
-        val base = look.first
-        val yellow = 0xFFFFC21A.toInt(); val green = 0xFF1E7A46.toInt(); val red = 0xFFC92A2A.toInt(); val blue = 0xFF1F4FA3.toInt()
-        val all = board.card
-        c.drawRoundRect(all, 40f, 40f, fill(yellow))
-        c.save()
-        c.clipPath(Path().apply { addRoundRect(all, 40f, 40f, Path.Direction.CW) })
-        // Painted triangles all round the edge
-        val across = ((board.w - 4f) / 19f).roundToInt(); val down = ((board.h - 4f) / 19f).roundToInt()
-        for (i in 0 until across) {
-            val a = 2f + (board.w - 4f) * i / across; val b = 2f + (board.w - 4f) * (i + 1) / across
-            val paint = fill(if (i % 2 == 0) red else green)
-            c.drawPath(Path().apply { moveTo(a, 2f); lineTo(b, 2f); lineTo((a + b) / 2f, 19f); close() }, paint)
-            c.drawPath(Path().apply { moveTo(a, board.h - 2f); lineTo(b, board.h - 2f); lineTo((a + b) / 2f, board.h - 19f); close() }, paint)
-        }
-        for (i in 0 until down) {
-            val a = 2f + (board.h - 4f) * i / down; val b = 2f + (board.h - 4f) * (i + 1) / down
-            val paint = fill(if (i % 2 == 0) green else red)
-            c.drawPath(Path().apply { moveTo(2f, a); lineTo(2f, b); lineTo(19f, (a + b) / 2f); close() }, paint)
-            c.drawPath(Path().apply { moveTo(board.w - 2f, a); lineTo(board.w - 2f, b); lineTo(board.w - 19f, (a + b) / 2f); close() }, paint)
-        }
-        c.restore()
-        val panel = RectF(23f, 23f, board.w - 23f, board.h - 23f)
-        c.drawRoundRect(panel, 24f, 24f, fill(WHITE))
-        panel.inset(3.5f, 3.5f); c.drawRoundRect(panel, 21f, 21f, fill(blue))
-        panel.inset(4f, 4f); c.drawRoundRect(panel, 18f, 18f, fill(base))
-
-        // Flowers in the corners, with leaves along the edge
-        val r = 21f
-        for (x in listOf(panel.left + r + 3f, panel.right - r - 3f)) for (y in listOf(panel.top + r + 3f, panel.bottom - r - 3f)) {
-            val inX = if (x < board.w / 2f) 1f else -1f; val inY = if (y < board.h / 2f) 1f else -1f
-            leaf(c, x + inX * r * 0.7f, y - inY * 4f, if (inX > 0) 0f else 180f, 34f, green)
-            leaf(c, x - inX * 4f, y + inY * r * 0.7f, 90f * inY, 34f, green)
-            flower(c, x, y, r, if (ColorUtils.calculateContrast(0xFFF2A7BE.toInt(), base) > 1.5) 0xFFF2A7BE.toInt() else WHITE, yellow, red)
-        }
-
-        val letters = listOf(yellow, WHITE, INK).first { ColorUtils.calculateContrast(it, base) > 3.2 }
-        val p = text(context, R.font.shrikhand, 100f, letters, Paint.Align.CENTER)
-        val lines = fit(p, text, panel.width() - if (panel.width() > 400f) 106f else 70f, panel.height() - 34f, 1.1f, 100f)
-        val step = p.textSize * 1.1f
-        val top = board.h / 2f - step * lines.size / 2f
-        val deep = (p.textSize * 0.075f).coerceAtLeast(1.5f)
-        val dark = if (letters == INK) WHITE else mix(base, BLACK, 0.72f)
-        lines.forEachIndexed { i, s ->
-            val y = top + step * (i + 0.76f)
-            val q = Paint(p).apply { color = dark; style = Paint.Style.FILL_AND_STROKE; strokeWidth = p.textSize * 0.05f; strokeJoin = Paint.Join.ROUND }
-            for (k in 6 downTo 0) c.drawText(s, board.w / 2f + deep * k / 6f, y + deep * k / 6f, q)
-            c.drawText(s, board.w / 2f, y, p)
-            // A lighter top half, like fresh paint
-            c.save(); c.clipRect(0f, y - p.textSize, board.w, y - p.textSize * 0.3f)
-            c.drawText(s, board.w / 2f, y, Paint(p).apply { color = mix(letters, WHITE, 0.45f) }); c.restore()
-        }
-    }
-
-    private fun leaf(c: Canvas, x: Float, y: Float, turn: Float, long: Float, color: Int) {
-        c.save(); c.translate(x, y); c.rotate(turn)
-        c.drawPath(Path().apply { moveTo(0f, 0f); quadTo(long * 0.45f, -long * 0.34f, long, 0f); quadTo(long * 0.45f, long * 0.34f, 0f, 0f); close() }, fill(color))
-        c.drawLine(4f, 0f, long * 0.8f, 0f, fill(mix(color, WHITE, 0.5f)).apply { strokeWidth = 1.6f })
-        c.restore()
-    }
-
-    private fun flower(c: Canvas, x: Float, y: Float, r: Float, petal: Int, heart: Int, edge: Int) {
-        c.save(); c.translate(x, y)
-        for (k in 0 until 8) {
-            c.save(); c.rotate(45f * k)
-            val shape = Path().apply { moveTo(0f, 0f); cubicTo(-r * 0.62f, -r * 0.45f, -r * 0.3f, -r, 0f, -r); cubicTo(r * 0.3f, -r, r * 0.62f, -r * 0.45f, 0f, 0f); close() }
-            c.drawPath(shape, fill(petal))
-            c.drawPath(shape, fill(edge).apply { style = Paint.Style.STROKE; strokeWidth = 1.3f })
-            c.restore()
-        }
-        c.drawCircle(0f, 0f, r * 0.3f, fill(heart)); c.drawCircle(0f, 0f, r * 0.13f, fill(edge))
         c.restore()
     }
 
