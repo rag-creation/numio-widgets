@@ -97,7 +97,8 @@ internal fun wordLines(
     val room = board.h - pad * 2 - noteRoom
     if (p.textSize * 0.98f * lines.size > room) p.textSize = room / lines.size / 0.98f
     val step = p.textSize * 0.98f
-    var y = (board.h - noteRoom - step * lines.size) / 2f + step * 0.78f
+    val top = (board.h - noteRoom - step * lines.size) / 2f
+    var y = top + step * 0.78f
     lines.forEach { (word, color) ->
         p.color = color
         board.canvas.drawText(word, pad, y, p)
@@ -106,6 +107,6 @@ internal fun wordLines(
     if (note != null) {
         val n = text(context, R.font.dmserif_display, noteSize, ink, Paint.Align.LEFT, shadow)
         fitWidth(n, note, board.w - pad * 2)
-        board.canvas.drawText(note, pad + 2f, board.h - pad, n)
+        board.canvas.drawText(note, pad + 2f, top + step * lines.size + noteRoom, n)
     }
 }
