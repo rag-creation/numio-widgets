@@ -405,7 +405,8 @@ object PhotoRenderer {
 
     /** One row centred on [cx]; [height] gives each character its own, from its left and right side. */
     private fun tubeRow(s: String, cx: Float, y: Float, unit: Float, style: TubeDigits.Style, height: (ClosedFloatingPointRange<Float>) -> Float): Path {
-        val all = Path()
+        // The holes in 6 and 9 stay open
+        val all = Path().apply { fillType = Path.FillType.EVEN_ODD }
         var x = cx - tubeUnits(s, style) * unit / 2f
         for (ch in s) {
             val w = TubeDigits.wide(ch, style) * unit
@@ -477,14 +478,15 @@ object PhotoRenderer {
         val date = if (look.dated) text(context, R.font.inter_tight, (w * 0.088f).coerceIn(13f, 34f), look.first, Paint.Align.CENTER) else null
         val head = if (date != null) date.textSize * 1.25f else 0f
         val room = board.h - 40f - head
-        val rows = if (look.twoRows) listOf(hour, minute) else listOf("$hour:$minute")
-        val most = if (look.twoRows) room * 0.9f * look.size else room * if (board.wide) 0.86f else 0.5f
+        val stacked = look.twoRows && !board.wide
+        val rows = if (stacked) listOf(hour, minute) else listOf("$hour:$minute")
+        val most = if (stacked) room * 0.9f * look.size else room * if (board.wide) 0.86f else 0.5f
         val tube = TubeDigits.style(look.font)
         val paths = digits(context, rows, RectF(left, 0f, left + w, most), look.font).toMutableList()
         val b = RectF(); val one = RectF()
         paths.forEachIndexed { i, p -> p.computeBounds(one, true); if (i == 0) b.set(one) else b.union(one) }
         val top = 20f + head + (room - b.height()).coerceAtLeast(0f) * look.place
-        if (tube != null && look.long && front != null && !look.twoRows) {
+        if (tube != null && look.long && front != null && !stacked) {
             // Each digit grows down until it meets what stands in front, or stays behind it
             val unit = b.width() / tubeUnits(rows[0], tube); val base = b.height()
             val space = Space(front, board, all)
@@ -500,7 +502,13 @@ object PhotoRenderer {
             if (!look.scene) date.setShadowLayer(4f, 1f, 2f, SHADOW)
             val day = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMMM"), Locale.getDefault()).format(Now.date())
             fitWidth(date, day, w)
-            c.drawText(day, board.w / 2f, top - date.textSize * 0.42f, date)
+            // Over the middle of the clock, or at the side that is free
+            val y = top - date.textSize * 0.42f; val half = date.measureText(day) / 2f
+            val space = front?.let { Space(it, board, all) }
+            val x = listOf(board.w / 2f, left + half + 4f, left + w - half - 4f).let { places ->
+                places.firstOrNull { space == null || space.free(it - half..it + half, y - date.textSize) > y } ?: places[1]
+            }
+            c.drawText(day, x, y, date)
         }
 
         if (front != null) {

@@ -267,7 +267,7 @@ class WidgetsTest {
         val look = Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = listOf(photo), fronts = mapOf(photo to front), first = Look.CREAM)
         assertEquals(look, Look.fromJson(look.toJson()))
         for ((n, l) in listOf("one" to look, "two" to look.copy(twoRows = true, place = 0.5f, font = "round"), "low" to look.copy(place = 1f, size = 0.5f), "none" to look.copy(fronts = emptyMap()),
-            "alone" to look.copy(scene = false, font = "tube", dated = true, size = 1f), "long" to look.copy(font = "tube", size = 1f, place = 0f), "hollow" to look.copy(scene = false, font = "hollow", twoRows = true), "moon" to look.copy(photos = emptyList())))
+            "alone" to look.copy(scene = false, font = "tube", dated = true, size = 1f), "long" to look.copy(font = "tube", size = 1f, place = 0f), "hollow" to look.copy(scene = false, font = "hollow", twoRows = true), "moon" to look.copy(photos = emptyList()), "grow" to look.copy(photos = emptyList(), font = "tube", place = 0f, size = 1f, dated = true), "grow2" to look.copy(photos = emptyList(), font = "inline", place = 0f, size = 1f, scene = false)))
             for ((pw, ph) in listOf(350 to 521, 350 to 350, 740 to 370, 160 to 160)) {
                 val p = WidgetUpdater.render(context, l, pw, ph)
                 File(out, "depth_${n}_${pw}x$ph.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }
