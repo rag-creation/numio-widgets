@@ -169,12 +169,15 @@ object QuoteRenderer {
             p.color = if (lines.size > 1 && i == lines.lastIndex) 0xFFB3261E.toInt() else INK
             if (!simple(s)) { c.drawText(s, board.w / 2f, middle(p, y), p); return@forEachIndexed }
             // Letters put up by hand never hang quite straight
-            var x = board.w / 2f - p.measureText(s) / 2f
-            for (ch in letters(s)) {
-                val wide = p.measureText(ch)
+            val parts = letters(s)
+            val space = p.textSize * 0.04f
+            val loose = Paint(p).apply { letterSpacing = 0f }
+            var x = board.w / 2f - (parts.sumOf { loose.measureText(it).toDouble() }.toFloat() + space * (parts.size - 1)) / 2f
+            for (ch in parts) {
+                val wide = loose.measureText(ch)
                 c.save(); c.rotate((rnd.nextFloat() - 0.5f) * 3.4f, x + wide / 2f, y)
-                c.drawText(ch, x + wide / 2f, middle(p, y) + (rnd.nextFloat() - 0.5f) * 1.6f, p); c.restore()
-                x += wide
+                c.drawText(ch, x + wide / 2f, middle(p, y) + (rnd.nextFloat() - 0.5f) * 1.6f, loose); c.restore()
+                x += wide + space
             }
         }
     }
@@ -289,7 +292,7 @@ object QuoteRenderer {
 
         val letters = listOf(yellow, WHITE, INK).first { ColorUtils.calculateContrast(it, base) > 3.2 }
         val p = text(context, R.font.shrikhand, 100f, letters, Paint.Align.CENTER)
-        val lines = fit(p, text, panel.width() - 72f, panel.height() - 34f, 1.1f, 100f)
+        val lines = fit(p, text, panel.width() - if (panel.width() > 400f) 106f else 70f, panel.height() - 34f, 1.1f, 100f)
         val step = p.textSize * 1.1f
         val top = board.h / 2f - step * lines.size / 2f
         val deep = (p.textSize * 0.075f).coerceAtLeast(1.5f)
@@ -399,15 +402,18 @@ object QuoteRenderer {
         val stretch = ((h - gap * (lines.size - 1)) / (tall(lines) - gap * (lines.size - 1))).coerceIn(0.5f, 1.45f)
         var y = (board.h - ((tall(lines) - gap * (lines.size - 1)) * stretch + gap * (lines.size - 1))) / 2f
         val kinds = listOf("stripes", "plain", "dots", "waves", "checks")
-        val under = if (look.card) ColorUtils.setAlphaComponent(look.back, 255) else BLACK
+        // Two colours that can both be seen; if only one can, its pattern is a darker shade of it
+        val first = if (look.card) seenOn(look.first, look.back) else look.first
+        val second = if (look.card) seenOn(look.second, look.back) else look.second
         lines.forEachIndexed { i, s ->
             val natural = p.measureText(s)
             val size = w / natural * 100f * stretch
-            val color = if (i % 2 == 0) look.first else look.second
+            val color = if (i % 2 == 0) first else second
+            val other = if (i % 2 == 0) second else first
             val q = Paint(p).apply {
                 textSize = size; textScaleX = 1f / stretch; this.color = color
                 if (look.needsShadow) setShadowLayer(4f, 1f, 2f, SHADOW)
-                shader = pattern(if (look.layout in listOf("stacked", "water")) kinds[i % kinds.size] else look.layout, color, mix(color, under, 0.42f), size)
+                shader = pattern(if (look.layout in listOf("stacked", "water")) kinds[i % kinds.size] else look.layout, color, if (ColorUtils.calculateContrast(color, other) > 1.2) other else mix(color, BLACK, 0.3f), size)
             }
             y += size * caps
             c.drawText(s, pad, y - if (simple(text)) 0f else size * 0.22f, q)
