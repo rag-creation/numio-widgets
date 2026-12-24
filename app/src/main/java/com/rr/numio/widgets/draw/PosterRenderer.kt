@@ -166,7 +166,7 @@ object PosterRenderer {
 
         val hourPaint = paint(boldFont, accent, size).apply { letterSpacing = 0.02f }
         val restPaint = paint(boldFont, WHITE, size).apply { letterSpacing = 0.02f }
-        val pillPaint = paint(boldFont, DARK, size * 0.20f, shadow = false).apply { letterSpacing = 0.08f }
+        val pillPaint = paint(boldFont, seenOn(DARK, accent), size * 0.20f, shadow = false).apply { letterSpacing = 0.08f }
 
         val pillH = size * 0.34f
         val blockH = size * 0.80f + size * 0.10f + pillH

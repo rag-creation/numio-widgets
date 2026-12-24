@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 fun WidgetsTheme(content: @Composable () -> Unit) {
     val colors = if (isSystemInDarkTheme()) darkColorScheme(
         primary = Color(0xFFFFC21A), onPrimary = Color(0xFF1A1400),
+        secondaryContainer = Color(0xFFFFC21A), onSecondaryContainer = Color(0xFF1A1400),
         background = Color(0xFF0F0F0E), onBackground = Color(0xFFF1EEE6),
         surface = Color(0xFF0F0F0E), onSurface = Color(0xFFF1EEE6),
         surfaceVariant = Color(0xFF1D1C1A), onSurfaceVariant = Color(0xFFB3AEA2),
@@ -19,6 +20,7 @@ fun WidgetsTheme(content: @Composable () -> Unit) {
         tertiary = Color(0xFFFFC21A), outline = Color(0xFF3A3833)
     ) else lightColorScheme(
         primary = Color(0xFFE9A800), onPrimary = Color(0xFF1A1400),
+        secondaryContainer = Color(0xFFE9A800), onSecondaryContainer = Color(0xFF1A1400),
         background = Color(0xFFF6F4EE), onBackground = Color(0xFF191815),
         surface = Color(0xFFF6F4EE), onSurface = Color(0xFF191815),
         surfaceVariant = Color(0xFFEAE6DB), onSurfaceVariant = Color(0xFF5F5B51),

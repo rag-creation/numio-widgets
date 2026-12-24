@@ -44,8 +44,6 @@ object TypeFonts {
  */
 object TypeClockRenderer {
 
-    private const val INK_ON_ACCENT = 0xFF1D1D25.toInt()
-
     // On the wallpaper (no card) everything gets a soft shadow so it stays readable.
     // Set per render; render is synchronized because Settings draws previews in parallel.
     private var shadow = false
@@ -225,12 +223,13 @@ object TypeClockRenderer {
     // ── C · accent date badge on top, time underneath ──────────────────────
     private fun drawBadge(c: Canvas, f: Typeface, small: Typeface, hh: String, mm: String, a: Int, b: Int, outline: Boolean) {
         c.drawRoundRect(RectF(28f, 26f, 272f, 112f), 24f, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a }.shadowed())
-        val day = label(small, INK_ON_ACCENT, 60f, 0f); fit(day, "88", 100f)
+        val ink = inkOn(a)
+        val day = label(small, ink, 60f, 0f); fit(day, "88", 100f)
         c.drawText(fmt("dd"), 88f, baseline(day, fmt("dd"), 69f), day)
-        val wd = label(small, INK_ON_ACCENT, 26f, .12f); fit(wd, "WED", 120f)
+        val wd = label(small, ink, 26f, .12f); fit(wd, "WED", 120f)
         c.drawText(fmt("EEE").uppercase(Locale.ENGLISH), 200f, 64f, wd)
         val month = fmt("MMMM").uppercase(Locale.ENGLISH)
-        val mo = label(small, INK_ON_ACCENT, 22f, .08f); fit(mo, month, 128f)
+        val mo = label(small, ink, 22f, .08f); fit(mo, month, 128f)
         c.drawText(month, 200f, 96f, mo)
 
         val time = "$hh:$mm"

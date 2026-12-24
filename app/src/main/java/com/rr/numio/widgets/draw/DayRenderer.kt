@@ -147,12 +147,13 @@ object DayRenderer {
         else RectF((board.w - short) / 2f + 2f, 2f, (board.w + short) / 2f - 2f, board.h - 2f)
         c.drawRoundRect(box, short / 2f, short / 2f, fill(color, shadow = true))
 
-        // The day number sits in a dark circle at the end of the pill
+        // The day number sits in a dark circle, or a light one on a dark pill, at the end of the pill
         val r = short / 2f - 16f
         val cx = if (across) box.right - short / 2f + 2f else box.centerX()
         val cy = if (across) box.centerY() else box.bottom - short / 2f + 2f
-        c.drawCircle(cx, cy, r, fill(INK))
-        val n = text(context, R.font.anton, r * 1.3f, Look.CREAM, Paint.Align.CENTER)
+        val circle = seenOn(INK, color)
+        c.drawCircle(cx, cy, r, fill(circle))
+        val n = text(context, R.font.anton, r * 1.3f, inkOn(circle), Paint.Align.CENTER)
         fitWidth(n, "28", r * 1.4f)
         c.drawText(day, cx, middle(n, cy), n)
 

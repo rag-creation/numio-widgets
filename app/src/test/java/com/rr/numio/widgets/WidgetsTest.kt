@@ -271,6 +271,30 @@ class WidgetsTest {
         }
     }
 
+    /** Text on a badge or pill must be readable in every colour that can be picked, black included. */
+    @Test fun textOnColourIsReadable() {
+        val looks = listOf(
+            Look(Kind.TYPE, "tall", second = 0xFF7A2E2A.toInt(), back = Look.AMBER, layout = "badge"),
+            Look(Kind.POSTER, "bold"), Look(Kind.DATE, "pill")
+        )
+        for (base in looks) for ((n, colour) in listOf(0xFF191815, 0xFF1F3A8A, 0xFF7A2E2A, 0xFFFFC21A, 0xFFFFFFFF).withIndex()) {
+            val first = colour.toInt()
+            val pic = WidgetUpdater.render(context, base.copy(first = first), if (base.kind == Kind.POSTER) 600 else 300, 300)
+            File(out, "readable_${base.kind}_$n.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            // Along the rows of the badge or pill: enough of the colour, and text that stands out from it
+            var clear = 0
+            for (y in 0 until pic.height) {
+                val row = (0 until pic.width).map { pic.getPixel(it, y) }
+                if (row.count { it == first } < pic.width / 8) continue
+                val from = row.indexOf(first); val to = row.lastIndexOf(first)
+                clear += row.subList(from, to + 1).count {
+                    it ushr 24 == 255 && androidx.core.graphics.ColorUtils.calculateContrast(it, first or (255 shl 24)) > 4
+                }
+            }
+            assertTrue("${base.kind} in colour $n: $clear", clear > 300)
+        }
+    }
+
     @Test fun colourCodes() {
         assertEquals(0xFFFFC21A.toInt(), parseHex("#ffc21a"))
         assertNull(parseHex("FFC21"))
