@@ -131,7 +131,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
         BackHandler { painting = null }
         FrontPainter(name, look.fronts[name], onBack = { painting = null }) { front ->
             val now = Look.fromJson(json) ?: look
-            set(now.copy(fronts = if (front == null) now.fronts - name else now.fronts + (name to front)))
+            json = now.copy(fronts = if (front == null) now.fronts - name else now.fronts + (name to front)).toJson()
             painting = null
         }
         return
