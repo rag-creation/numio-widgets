@@ -66,6 +66,9 @@ data class Look(
     val authors: List<String> = emptyList(),
     /** Photo frame only: names of the copies in [Photos] */
     val photos: List<String> = emptyList(),
+    /** Photo clock only: the font of its digits, and the pattern the photo is drawn in */
+    val font: String = "tall",
+    val pattern: String = "plain",
     /** Photo frame only: the next photo every hour instead of every day */
     val hourly: Boolean = false,
     val hours: String = HOURS_PHONE,
@@ -82,7 +85,7 @@ data class Look(
 
     // Which options make sense for this design (the editor hides the rest)
     val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo") &&
-        !(kind == Kind.PHOTO && (style == "pixel" || (style == "clock" && layout !in listOf("duo", "tiles", "dial"))))
+        !(kind == Kind.PHOTO && (style == "pixel" || (style == "clock" && (layout == "cut" || (layout !in listOf("duo", "tiles", "dial") && pattern in listOf("plain", "blinds"))))))
     val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR || (kind == Kind.QUOTE && style in listOf("editorial", "big"))
     /** A Type clock or star mirrored in water. It is always straight on the wallpaper, so it has no card. */
     val isReflection get() = (kind == Kind.TYPE || kind == Kind.STAR) && layout == "water"
@@ -126,7 +129,7 @@ data class Look(
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
-        .put("photos", JSONArray(photos)).put("hourly", hourly).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
+        .put("photos", JSONArray(photos)).put("hourly", hourly).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
         .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
@@ -232,6 +235,8 @@ data class Look(
                 title = o.optString("title", d.title),
                 yearly = o.optBoolean("yearly", d.yearly),
                 photos = o.optJSONArray("photos")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.photos,
+                font = o.optString("font", d.font),
+                pattern = o.optString("pattern", d.pattern),
                 hourly = o.optBoolean("hourly", d.hourly),
                 texts = o.optJSONArray("texts")?.let { a -> List(a.length()) { a.optString(it) } } ?: d.texts,
                 authors = o.optJSONArray("authors")?.let { a -> List(a.length()) { a.optString(it) } } ?: emptyList(),

@@ -180,7 +180,12 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                         { look.copy(style = it, layout = if (look.isReflection) "stacked" else look.layout) }) { set(look.copy(style = it)) }
                     if (look.kind == Kind.TYPE) Pictures("Layout", TypeFonts.layouts, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
                     if (look.kind == Kind.QUOTE && look.style == "big") Pictures("Pattern", QuoteRenderer.PATTERNS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
-                    if (look.kind == Kind.PHOTO && look.style == "clock") Pictures("Clock", PhotoRenderer.CLOCKS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
+                    if (look.kind == Kind.PHOTO && look.style == "clock") {
+                        if (look.layout != "dial") Pictures("Font", PhotoRenderer.FONTS, look.font, minute, { look.copy(font = it) }) { set(look.copy(font = it)) }
+                        if (look.layout == "stacked" || look.layout == "duo")
+                            Pictures("Pattern", PhotoRenderer.PATTERNS, look.pattern, minute, { look.copy(pattern = it) }) { set(look.copy(pattern = it)) }
+                        Pictures("Layout", PhotoRenderer.CLOCKS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
+                    }
                     if (look.usesShape) Pictures("Shape", look.shapes, look.drawnShape, minute, { look.copy(shape = it) }) { set(look.copy(shape = it)) }
                 }
                 tab == 1 || !more -> Column(side, verticalArrangement = Arrangement.spacedBy(20.dp)) {

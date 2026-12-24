@@ -28,7 +28,7 @@
 - **Date** (2×2): Tear-off and Pill
 - **Paper star** (2×2): the glowing Christmas star of Kerala, as Kerala star, Many points and Pixel star
 - **Countdown** (2×2): days until New Year, Christmas or your own day, as Fireworks, Pookalam, Flip board and Words
-- **Photo frame** (2×2): your photos as Stamp, Film, Torn, Pixel, Shape and a Photo clock with 7 faces, a new one every day or hour
+- **Photo frame** (2×2): your photos as Stamp, Film, Torn, Pixel, Shape and a Photo clock with 10 fonts, 7 patterns and 5 layouts, a new one every day or hour
 - **Quote** (4×2): your own words with a name under it if you like, as Swiss, Editorial, Cut-out, Labels, Index card, Cinema and Big type, a new one each day if you add more
 - **Ask bar** (4×1): write something and send it to any app, or open your favourite apps. Your text is never saved.
 

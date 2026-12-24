@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -277,21 +279,87 @@ object PhotoRenderer {
     }
 
     // ── Photo clock ─────────────────────────────────────────────────────────
-    val CLOCKS = listOf(
-        "stacked" to "Block", "serif" to "Serif", "round" to "Round",
-        "duo" to "Half photo", "cut" to "Cut through", "tiles" to "Tiles", "dial" to "Dial"
+    val CLOCKS = listOf("stacked" to "Digits", "duo" to "Half photo", "cut" to "Cut through", "tiles" to "Tiles", "dial" to "Dial")
+
+    val FONTS = listOf(
+        "tall" to "Tall", "serif" to "Serif", "round" to "Round", "plain" to "Plain", "wide" to "Wide",
+        "block" to "Block", "joti" to "Joti", "pirata" to "Pirata", "choko" to "Choko", "marker" to "Marker"
+    )
+
+    val PATTERNS = listOf(
+        "plain" to "Photo", "two" to "Two colours", "dots" to "Dots", "stripes" to "Stripes", "blinds" to "Blinds",
+        "waves" to "Waves", "checks" to "Checks"
     )
 
     /** The font of a clock, and how far its digits may be stretched before they look wrong. */
-    private fun face(layout: String): Pair<Int, Float> = when (layout) {
-        "serif", "duo" -> R.font.dmserif_display to 1.2f
+    private fun face(font: String): Pair<Int, Float> = when (font) {
+        "serif" -> R.font.dmserif_display to 1.2f
         "round" -> R.font.baloo2_extrabold to 1.15f
+        "plain" -> R.font.inter_tight to 1.15f
+        "wide" -> R.font.rubik_mono_one to 1f
+        "block" -> R.font.bungee to 1.1f
+        "joti" -> R.font.joti_one to 1.15f
+        "pirata" -> R.font.pirata_one to 1.15f
+        "choko" -> R.font.chokokutai to 1.15f
+        "marker" -> R.font.permanent_marker to 1.1f
         else -> R.font.anton to 1.55f
     }
 
+    /** A tile of [shape], repeated inside whatever is painted with it. [size] is its side in board units. */
+    private fun repeated(size: Float, color: Int, shape: (Canvas, Paint) -> Unit) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        val tile = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+        shape(Canvas(tile), fill(color))
+        shader = BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT).apply { setLocalMatrix(Matrix().apply { setScale(size / 96f, size / 96f) }) }
+    }
+
+    /** Fills [path] with the photo, in the chosen pattern. */
+    private fun fillWithPhoto(c: Canvas, path: Path, picture: Paint, look: Look) {
+        val color = look.first
+        val veil = faint(color, 165)              // the photo still shows through
+        when (look.pattern) {
+            "two" -> c.drawPath(path, Paint(picture).apply {
+                // Dark parts become ink, light parts the colour
+                val r = (color shr 16 and 255) / 255f; val g = (color shr 8 and 255) / 255f; val b = (color and 255) / 255f
+                fun row(light: Float, dark: Float) = floatArrayOf(0.3f * (light - dark), 0.59f * (light - dark), 0.11f * (light - dark), 0f, dark * 255f)
+                colorFilter = ColorMatrixColorFilter(ColorMatrix(row(r, 0.08f) + row(g, 0.07f) + row(b, 0.1f) + floatArrayOf(0f, 0f, 0f, 1f, 0f)))
+            })
+            "dots" -> {
+                c.drawPath(path, fill(color))
+                c.saveLayer(null, null)
+                c.drawPath(path, repeated(13f, BLACK) { t, p -> t.drawCircle(48f, 48f, 44f, p) })
+                c.drawPath(path, Paint(picture).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN) })
+                c.restore()
+            }
+            "blinds" -> {
+                c.saveLayer(null, null)
+                c.drawPath(path, picture)
+                c.drawPath(path, repeated(13f, BLACK) { t, p -> t.drawRect(0f, 0f, 96f, 25f, p) }.apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
+                c.restore()
+            }
+            "stripes" -> {
+                c.drawPath(path, picture)
+                c.drawPath(path, repeated(24f, color) { t, p -> p.strokeWidth = 21f; for (k in -1..1) t.drawLine(k * 96f - 20f, -20f, k * 96f + 116f, 116f, p) })
+            }
+            "waves" -> {
+                c.drawPath(path, picture)
+                c.drawPath(path, repeated(30f, color) { t, p ->
+                    p.style = Paint.Style.STROKE; p.strokeWidth = 15f
+                    for (k in -1..2) t.drawPath(Path().apply {
+                        for (x in -4..100 step 4) { val y = k * 48f + 24f + 11f * sin(x / 96f * 2 * PI.toFloat()); if (x == -4) moveTo(x.toFloat(), y) else lineTo(x.toFloat(), y) }
+                    }, p)
+                })
+            }
+            "checks" -> {
+                c.drawPath(path, picture)
+                c.drawPath(path, repeated(36f, veil) { t, p -> t.drawRect(0f, 0f, 48f, 48f, p); t.drawRect(48f, 48f, 96f, 96f, p) })
+            }
+            else -> c.drawPath(path, picture)
+        }
+    }
+
     /** The rows of digits as outlines, as big as fits in [box] and centred in it. */
-    private fun digits(context: Context, rows: List<String>, box: RectF, layout: String): List<Path> {
-        val (font, most) = face(layout)
+    private fun digits(context: Context, rows: List<String>, box: RectF, name: String): List<Path> {
+        val (font, most) = face(name)
         val p = text(context, font, 100f, WHITE, Paint.Align.LEFT)
         val gap = 9f
         val tall = (box.height() - gap * (rows.size - 1)) / rows.size
@@ -313,7 +381,7 @@ object PhotoRenderer {
         val hour = SimpleDateFormat(if (look.is24(context)) "HH" else "hh", Locale.ENGLISH).format(Now.date())
         val minute = SimpleDateFormat("mm", Locale.ENGLISH).format(Now.date())
         when (look.layout) {
-            "cut" -> return cut(context, c, board, photo, hour, minute)
+            "cut" -> return cut(context, c, board, look, photo, hour, minute)
             "tiles" -> return tiles(context, c, board, look, photo, hour + minute)
             "dial" -> return dial(c, board, look, photo)
         }
@@ -325,9 +393,9 @@ object PhotoRenderer {
         val paths = if (board.wide && duo) {
             // Hours on the left, minutes on the right
             val mid = board.w / 2f
-            digits(context, listOf(hour), RectF(box.left, box.top, mid - 8f, box.bottom), look.layout) +
-                digits(context, listOf(minute), RectF(mid + 8f, box.top, box.right, box.bottom), look.layout)
-        } else digits(context, if (across) listOf("$hour:$minute") else listOf(hour, minute), box, look.layout)
+            digits(context, listOf(hour), RectF(box.left, box.top, mid - 8f, box.bottom), look.font) +
+                digits(context, listOf(minute), RectF(mid + 8f, box.top, box.right, box.bottom), look.font)
+        } else digits(context, if (across) listOf("$hour:$minute") else listOf(hour, minute), box, look.font)
         // Half photo: the photo belongs to the hours alone
         val area = if (duo) RectF().also { paths[0].computeBounds(it, true) } else box
         val picture = cover(photo, area)
@@ -336,7 +404,7 @@ object PhotoRenderer {
             if (look.needsShadow) { c.save(); c.translate(1f, 3f); c.drawPath(path, soft(140, 4f)); c.restore() }
             if (duo && i == 1) c.drawPath(path, fill(if (look.card) seenOn(look.first, look.back) else look.first))
             else {
-                c.drawPath(path, picture)
+                fillWithPhoto(c, path, picture, look)
                 // A thin light edge keeps the digits readable where the photo is dark
                 c.drawPath(path, fill(faint(edge, 130)).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f })
             }
@@ -344,11 +412,11 @@ object PhotoRenderer {
     }
 
     /** The whole photo, with the time cut out of it: the wallpaper shows through the digits. */
-    private fun cut(context: Context, c: Canvas, board: Board, photo: Bitmap, hour: String, minute: String) {
+    private fun cut(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, hour: String, minute: String) {
         c.drawRoundRect(board.card, Board.CORNER, Board.CORNER, cover(photo, board.card))
         val box = RectF(26f, 26f, board.w - 26f, board.h - 26f)
         val hole = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) }
-        for (path in digits(context, if (board.wide) listOf("$hour:$minute") else listOf(hour, minute), box, "cut")) {
+        for (path in digits(context, if (board.wide) listOf("$hour:$minute") else listOf(hour, minute), box, look.font)) {
             c.drawPath(path, hole)
             c.drawPath(path, fill(0x8CFFFFFF.toInt()).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f })
         }
@@ -366,7 +434,7 @@ object PhotoRenderer {
             val onPhoto = (col + row) % 2 == 0
             c.drawRoundRect(tile, 30f, 30f, if (onPhoto) picture else fill(look.first))
             val inside = RectF(tile).apply { inset(w * 0.2f, h * 0.15f) }
-            val digit = digits(context, listOf(time[i].toString()), inside, "stacked")[0]
+            val digit = digits(context, listOf(time[i].toString()), inside, look.font)[0]
             if (onPhoto) {
                 c.save(); c.translate(0f, 2f); c.drawPath(digit, soft(110, 5f)); c.restore()
                 c.drawPath(digit, fill(Look.CREAM))

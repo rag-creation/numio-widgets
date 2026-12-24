@@ -7,7 +7,7 @@ import com.rr.numio.widgets.draw.PhotoRenderer
 
 /** One widget on the wall in the app: how it looks there, and how tall it stands. */
 data class Show(val look: Look, val ratio: Float = 1f, val behind: Color? = null) {
-    val key = "${look.kind}_${look.style}_${look.layout}"
+    val key = "${look.kind}_${look.style}_${look.layout}_${look.font}_${look.pattern}"
 }
 
 /** The filters above the wall. */
@@ -43,7 +43,8 @@ object Showcase {
     private fun type(font: String, first: Int, second: Int, back: Int, layout: String = "stacked", shape: String = Look.SHAPE_FILL) =
         Look(Kind.TYPE, font, first = first, second = second, back = back, layout = layout, shape = shape)
 
-    private fun photoClock(layout: String) = Look.default(Kind.PHOTO, "clock").copy(layout = layout)
+    private fun photoClock(layout: String = "stacked", font: String = "tall", pattern: String = "plain") =
+        Look.default(Kind.PHOTO, "clock").copy(layout = layout, font = font, pattern = pattern)
 
     private fun of(kind: Kind, style: String, first: Int, back: Int, shape: String = Look.SHAPE_FILL) =
         Look(kind, style, first = first, back = back, shape = shape)
@@ -101,13 +102,14 @@ object Showcase {
         Show(type("mono", INK, PLUM, LAVENDER), 1f),
         Show(Look(Kind.POSTER, "marker"), 2f, Color(0xFF1F5A5E)),
         Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)),
-        Show(Look.default(Kind.PHOTO, "clock").copy(back = CREAM)),
-        Show(photoClock("serif").copy(back = FOREST), TALL),
-        Show(photoClock("tiles").copy(first = CORAL)),
+        Show(photoClock(font = "serif", pattern = "two").copy(first = AMBER, back = FOREST), TALL),
+        Show(photoClock().copy(back = CREAM)),
+        Show(photoClock(font = "round", pattern = "dots").copy(first = CORAL, back = NIGHT), TALL),
+        Show(photoClock("tiles", "block").copy(first = CORAL)),
+        Show(photoClock(font = "wide", pattern = "stripes").copy(first = LAVENDER, back = INK)),
         Show(photoClock("cut"), TALL, Color(MOONLIGHT)),
         Show(photoClock("dial"), 1f, Color(BRICK)),
-        Show(photoClock("duo").copy(first = AMBER, back = NIGHT), TALL),
-        Show(photoClock("round").copy(back = LAVENDER)),
+        Show(photoClock("duo", "joti").copy(first = AMBER, back = NIGHT), TALL),
         Show(Look.default(Kind.PHOTO, "shape").copy(shape = Look.SHAPE_FLOWER), 1f, Color(PLUM)),
         Show(type("moirai", AMBER, CREAM, PLUM), 1f),
         Show(type("tall", INK, BRICK, AMBER, layout = "badge"), TALL),
@@ -145,7 +147,11 @@ object Showcase {
         val style = Look.styles(look.kind).firstOrNull { it.first == look.style }?.second ?: ""
         return when {
             look.isReflection && look.kind == Kind.TYPE -> "Water reflection"
-            look.kind == Kind.PHOTO && look.style == "clock" -> "Photo clock, ${(PhotoRenderer.CLOCKS.firstOrNull { it.first == look.layout }?.second ?: "").lowercase()}"
+            look.kind == Kind.PHOTO && look.style == "clock" -> "Photo clock, " + when {
+                look.layout != "stacked" -> PhotoRenderer.CLOCKS.firstOrNull { it.first == look.layout }?.second?.lowercase() ?: ""
+                look.pattern != "plain" -> PhotoRenderer.PATTERNS.firstOrNull { it.first == look.pattern }?.second?.lowercase() ?: ""
+                else -> "digits"
+            }
             look.kind == Kind.YEAR -> "Year garden"
             look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.PHOTO, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
             else -> style

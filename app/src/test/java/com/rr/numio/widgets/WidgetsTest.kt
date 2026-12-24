@@ -244,6 +244,14 @@ class WidgetsTest {
         val name = Photos.add(context) { bytes.inputStream() }!!
         val at = java.time.LocalDateTime.of(2026, 12, 24, 21, 18).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         val thin = java.time.LocalDateTime.of(2026, 12, 24, 11, 11).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        fun one(name: String, look: Look, w: Int = 350, h: Int = 521) = Now.at(at) { WidgetUpdater.render(context, look, w, h) }
+            .let { pic -> File(out, "pclock_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val base = Look.default(Kind.PHOTO, "clock").copy(photos = listOf(name), card = false)
+        for ((font, _) in com.rr.numio.widgets.draw.PhotoRenderer.FONTS) one("font_$font", base.copy(font = font))
+        for ((pattern, _) in com.rr.numio.widgets.draw.PhotoRenderer.PATTERNS) {
+            one("pattern_$pattern", base.copy(pattern = pattern, first = 0xFFFF7A5C.toInt()))
+            one("pattern_${pattern}_card", base.copy(pattern = pattern, card = true, font = "serif"), 350, 350)
+        }
         for ((key, _) in com.rr.numio.widgets.draw.PhotoRenderer.CLOCKS) {
             val look = Look.default(Kind.PHOTO, "clock").copy(layout = key, photos = listOf(name))
             for ((n, l, t) in listOf(Triple("card", look, at), Triple("clear", look.copy(card = false), at), Triple("thin", look.copy(card = false), thin)))
