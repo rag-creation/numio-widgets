@@ -59,7 +59,7 @@ fun placedShape(context: Context, id: Int, kind: Kind): Shape {
 }
 
 /** Looks drawn straight on the wallpaper need something behind them in the app; cards don't. */
-fun Look.standsAlone() = card && canHideCard && kind != Kind.ASK
+fun Look.standsAlone() = kind == Kind.QUOTE && card || card && canHideCard && kind != Kind.ASK
 
 /**
  * The same drawing code as the real widget, so the preview can't differ from it.

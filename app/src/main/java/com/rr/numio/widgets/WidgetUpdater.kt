@@ -161,7 +161,7 @@ object WidgetUpdater {
             Kind.DATE -> SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Now.date())
             Kind.COUNTDOWN -> Countdown.of(look).let { if (it.isToday) it.greeting else "${it.number} ${it.unit} ${it.rest}" }
             Kind.PHOTO -> if (look.usesHours) time(c, look) else look.title.ifBlank { "Your photo" }
-            Kind.QUOTE -> Quotes.today(look.texts)
+            Kind.QUOTE -> Quotes.today(look).let { if (it.by.isEmpty()) it.text else "${it.text}, ${it.by}" }
             Kind.ASK -> "Ask or write"
             else -> time(c, look)
         }

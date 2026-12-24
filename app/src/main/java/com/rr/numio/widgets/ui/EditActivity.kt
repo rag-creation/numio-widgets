@@ -182,7 +182,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                     if (look.usesShape) Pictures("Shape", look.shapes, look.drawnShape, minute, { look.copy(shape = it) }) { set(look.copy(shape = it)) }
                 }
                 tab == 1 || !more -> Column(side, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    if (look.usesFirst) Colours(if (look.kind == Kind.STAR) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
+                    if (look.usesFirst) Colours(if (look.kind == Kind.STAR || (look.kind == Kind.QUOTE && look.style in listOf("editorial", "card"))) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
                     if (look.usesSecond) Colours(if (look.kind == Kind.STAR) "Light" else "Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
                     if (look.canSeeThrough) {
                         Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),

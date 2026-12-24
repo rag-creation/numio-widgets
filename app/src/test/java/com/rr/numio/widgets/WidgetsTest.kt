@@ -232,23 +232,26 @@ class WidgetsTest {
     @Test fun quotesTakeTurns() {
         val zone = java.time.ZoneId.of("Asia/Dubai")
         val day = java.time.LocalDateTime.of(2026, 12, 24, 23, 59).atZone(zone).toInstant().toEpochMilli()
-        val two = listOf("one", " ", "two")
-        assertTrue(Quotes.today(two, day, zone) != Quotes.today(two, day + 60_000, zone))
-        assertEquals(Quotes.today(two, day, zone), Quotes.today(two, day - 80_000_000, zone))
-        assertEquals("Your words here", Quotes.today(listOf("", "  "), day, zone))
-        val look = Look.default(Kind.QUOTE, "note").copy(texts = listOf("Say \"hi\"\nto അമ്മ 💛", ""))
+        val two = Look.default(Kind.QUOTE).copy(texts = listOf("one", " ", "two"), authors = listOf("A", "", "B"))
+        val a = Quotes.today(two, day, zone); val b = Quotes.today(two, day + 60_000, zone)
+        assertEquals(setOf(Quote("one", "A"), Quote("two", "B")), setOf(a, b))
+        assertEquals(a, Quotes.today(two, day - 80_000_000, zone))
+        assertEquals("Your words here", Quotes.today(two.copy(texts = listOf("", "  ")), day, zone).text)
+        assertEquals("“Don’t” – she said…", Quotes.typeset(" \"Don't\"  - she said... "))
+        val look = two.copy(texts = listOf("Say \"hi\"\nto അമ്മ 💛", ""), authors = listOf("Me", ""))
         assertEquals(look, Look.fromJson(look.toJson()))
     }
 
-    /** Short, long, one very long word, Malayalam and emoji, in the sizes a launcher can give. */
+    /** Short, long, one very long word, Malayalam and emoji, with and without a name, in the sizes a launcher can give. */
     @Test fun drawQuotes() {
         val out = File("build/previews").apply { mkdirs() }
-        val words = listOf("own" to null, "short" to "Hi", "long" to "The river does not hurry, and still every evening it carries the whole sky home with it, one small wave after another",
-            "word" to "Thiruvananthapuram", "ml" to "നിലാവുള്ള രാത്രി പുഴ പാടുന്നു", "emoji" to "Chai ☕ first, then the world 🌍", "empty" to " ")
+        val long = "The river does not hurry, and still every evening it carries the whole sky home with it, one small wave after another, asking for nothing"
+        val words = listOf("own" to null, "short" to Quote("Hi"), "named" to Quote("Begin again", "Anna K."), "long" to Quote(long, "An old boatman with a long name"),
+            "word" to Quote("Incomprehensibilities"), "ml" to Quote("നിലാവുള്ള രാത്രി പുഴ പാടുന്നു", "അമ്മ"), "emoji" to Quote("Tea ☕ first, then the world 🌍"))
         for ((style, _) in Look.styles(Kind.QUOTE)) {
             val look = Look.default(Kind.QUOTE, style)
-            for ((name, text) in words) for ((w, h) in listOf(740 to 370, 370 to 370, 350 to 521, 740 to 236)) {
-                val l = if (text == null) look else look.copy(texts = listOf(text))
+            for ((name, q) in words) for ((w, h) in listOf(740 to 370, 370 to 370, 350 to 521, 740 to 236)) {
+                val l = if (q == null) look else look.copy(texts = listOf(q.text), authors = listOf(q.by))
                 val pic = WidgetUpdater.render(context, l, w, h)
                 File(out, "quote_${style}_${name}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }

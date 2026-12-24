@@ -62,6 +62,8 @@ data class Look(
     val yearly: Boolean = true,
     /** Quote only: your own words, one each day */
     val texts: List<String> = emptyList(),
+    /** Quote only: who said each of [texts], or nothing */
+    val authors: List<String> = emptyList(),
     /** Photo frame only: names of the copies in [Photos] */
     val photos: List<String> = emptyList(),
     /** Photo frame only: the next photo every hour instead of every day */
@@ -81,12 +83,12 @@ data class Look(
     // Which options make sense for this design (the editor hides the rest)
     val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo") &&
         !(kind == Kind.PHOTO && style in listOf("pixel", "clock"))
-    val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR || (kind == Kind.QUOTE && style in listOf("neon", "big"))
+    val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR || (kind == Kind.QUOTE && style in listOf("editorial", "big"))
     /** A Type clock or star mirrored in water. It is always straight on the wallpaper, so it has no card. */
     val isReflection get() = (kind == Kind.TYPE || kind == Kind.STAR) && layout == "water"
 
     /** These quotes and frames are a sign, a paper or a window themselves, so they need no background. */
-    private val paintsBoard get() = (kind == Kind.QUOTE && style in listOf("cinema", "note")) || (kind == Kind.PHOTO && style != "clock")
+    private val paintsBoard get() = (kind == Kind.QUOTE && style in listOf("swiss", "editorial", "card", "cinema")) || (kind == Kind.PHOTO && style != "clock")
 
     val canHideCard get() = when (kind) {
         Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
@@ -124,7 +126,7 @@ data class Look(
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
-        .put("photos", JSONArray(photos)).put("hourly", hourly).put("texts", JSONArray(texts)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
+        .put("photos", JSONArray(photos)).put("hourly", hourly).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
         .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
@@ -177,7 +179,8 @@ data class Look(
                 "stamp" to "Stamp", "film" to "Film", "torn" to "Torn", "pixel" to "Pixel", "clock" to "Photo clock", "shape" to "Shape"
             )
             Kind.QUOTE -> listOf(
-                "cinema" to "Cinema", "ransom" to "Ransom", "note" to "Sticky note", "big" to "Big type", "neon" to "Neon"
+                "swiss" to "Swiss", "editorial" to "Editorial", "cutout" to "Cut-out", "labels" to "Labels",
+                "card" to "Index card", "cinema" to "Cinema", "big" to "Big type"
             )
             Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
         }
@@ -188,17 +191,20 @@ data class Look(
                 kind == Kind.STAR -> STAR_RED
                 kind == Kind.PHOTO && style in listOf("stamp", "shape") -> CREAM
                 kind == Kind.PHOTO && style == "torn" -> 0xFFFF7A5C.toInt()
-                kind == Kind.QUOTE && style == "neon" -> 0xFFFF4438.toInt()
-                kind == Kind.QUOTE && style == "note" -> 0xFFFFE27A.toInt()
+                kind == Kind.QUOTE && style in listOf("swiss", "cutout", "cinema") -> STAR_RED
+                kind == Kind.QUOTE && style == "editorial" -> PAPER
+                kind == Kind.QUOTE && style == "labels" -> 0xFF1F3A8A.toInt()
+                kind == Kind.QUOTE && style == "card" -> 0xFFFFFDF6.toInt()
                 else -> AMBER
             },
             second = when {
                 kind == Kind.STAR -> STAR_LIGHT
-                kind == Kind.QUOTE && style == "neon" -> 0xFFFF4438.toInt()
+                kind == Kind.QUOTE && style == "editorial" -> STAR_RED
                 else -> CREAM
             },
-            texts = if (kind == Kind.QUOTE) listOf(Quotes.example(style)) else emptyList(),
-            back = if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
+            texts = if (kind == Kind.QUOTE) listOf(Quotes.example(style).text) else emptyList(),
+            authors = if (kind == Kind.QUOTE) listOf(Quotes.example(style).by) else emptyList(),
+            back = if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
         )
 
         /** Reads a saved look. Anything missing or unknown falls back to the default. */
@@ -228,6 +234,7 @@ data class Look(
                 photos = o.optJSONArray("photos")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.photos,
                 hourly = o.optBoolean("hourly", d.hourly),
                 texts = o.optJSONArray("texts")?.let { a -> List(a.length()) { a.optString(it) } } ?: d.texts,
+                authors = o.optJSONArray("authors")?.let { a -> List(a.length()) { a.optString(it) } } ?: emptyList(),
                 hours = o.optString("hours", d.hours),
                 apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
                 oneColour = o.optBoolean("oneColour", d.oneColour)

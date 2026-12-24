@@ -29,7 +29,7 @@
 - **Paper star** (2×2): the glowing Christmas star of Kerala, as Kerala star, Many points and Pixel star
 - **Countdown** (2×2): days until New Year, Christmas or your own day, as Fireworks, Pookalam, Flip board and Words
 - **Photo frame** (2×2): your photos as Stamp, Film, Torn, Pixel, Photo clock and Shape, a new one every day or hour
-- **Quote** (4×2): your own words as Cinema, Ransom, Sticky note, Big type and Neon, a new one each day if you add more
+- **Quote** (4×2): your own words with a name under it if you like, as Swiss, Editorial, Cut-out, Labels, Index card, Cinema and Big type, a new one each day if you add more
 - **Ask bar** (4×1): write something and send it to any app, or open your favourite apps. Your text is never saved.
 
 All but the Poster clock, the Quote and the Ask bar can shrink to 1×1.
@@ -66,8 +66,10 @@ Bundled in the app. Their licences are in the [licenses](licenses/) folder:
 - [Moirai One](https://fonts.google.com/specimen/Moirai+One) by Jiyeon Park (SIL OFL 1.1), Latin subset
 - [Chokokutai](https://fonts.google.com/specimen/Chokokutai) by Font Zone 108 (SIL OFL 1.1), Latin subset
 - [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) by CodeMan38 (SIL OFL 1.1)
-- [Tilt Neon](https://fonts.google.com/specimen/Tilt+Neon) by The Tilt Project Authors (SIL OFL 1.1), Latin subset
-- [Shrikhand](https://fonts.google.com/specimen/Shrikhand) by Jonny Pinhorn (SIL OFL 1.1), Latin subset
+- [Inter Tight](https://fonts.google.com/specimen/Inter+Tight) by The Inter Project Authors (SIL OFL 1.1), one weight, Latin subset
+- [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) by The Instrument Serif Project Authors (SIL OFL 1.1), Latin subset
+- [Courier Prime](https://fonts.google.com/specimen/Courier+Prime) by The Courier Prime Project Authors (SIL OFL 1.1), Bold, Latin subset
+- [B612 Mono](https://fonts.google.com/specimen/B612+Mono) by The B612 Project Authors (SIL OFL 1.1), Bold, Latin subset
 - [Kalam](https://fonts.google.com/specimen/Kalam) by Indian Type Foundry (SIL OFL 1.1), Bold, Latin subset
 
 ## 🎨 Drawings
