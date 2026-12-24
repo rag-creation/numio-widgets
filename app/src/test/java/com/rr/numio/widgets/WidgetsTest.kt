@@ -217,21 +217,42 @@ class WidgetsTest {
     }
 
     /** Pictures of the real screens, to look at. */
-    @Test @Config(sdk = [35], qualifiers = "w411dp-h914dp-xxhdpi") fun screens() {
+    @Test @Config(sdk = [35], qualifiers = "w411dp-h2400dp-xhdpi") fun screens() = screens(night = false)
+
+    @Test @Config(sdk = [35], qualifiers = "w411dp-h914dp-night-xhdpi") fun screensDark() = screens(night = true)
+
+    private fun screens(night: Boolean) {
         val out = File("build/previews").apply { mkdirs() }
         LookStore.save(context, 7, Look(Kind.ASK, "pill", first = 0xFFA8C8E8.toInt(), back = 0xFF131C2B.toInt(), apps = List(3) { context.packageName }))
         giveIcon()
-        fun <T : android.app.Activity> shot(name: String, type: Class<T>) {
+        fun shot(name: String, type: Class<out android.app.Activity>, new: Look? = null, tall: Int = 0) {
             val intent = Intent(context, type).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 7)
+            if (new != null) intent.putExtra(com.rr.numio.widgets.ui.EditActivity.NEW, new.toJson())
             val a = org.robolectric.Robolectric.buildActivity(type, intent).setup().get()
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            // The previews are drawn on other threads: give them time to arrive
+            repeat(60) { Thread.sleep(50); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50)) }
             val v = a.window.decorView
             val pic = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             Canvas(pic).apply { drawColor(0xFF24405E.toInt()); v.draw(this) }
             File(out, "screen_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            a.finish()
         }
-        shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)
-        shot("home", com.rr.numio.widgets.ui.MainActivity::class.java)
+        if (night) {
+            shot("home_dark", com.rr.numio.widgets.ui.MainActivity::class.java)
+            shot("edit_moon", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.MOON, "photo", card = false, glow = true, moonName = false))
+        } else {
+            shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)
+            shot("home", com.rr.numio.widgets.ui.MainActivity::class.java)
+            shot("edit_type", com.rr.numio.widgets.ui.EditActivity::class.java, com.rr.numio.widgets.ui.Showcase.all.first().look)
+        }
+    }
+
+    /** The wall in the app must show every design, and nothing twice. */
+    @Test fun wallShowsEveryDesign() {
+        val shown = com.rr.numio.widgets.ui.Showcase.all
+        for (kind in Kind.entries) for ((style, _) in Look.styles(kind))
+            assertTrue("$kind $style is missing", shown.any { it.look.kind == kind && it.look.style == style })
+        assertEquals(shown.size, shown.map { it.key }.toSet().size)
     }
 
     @Test fun askBarColoursStayVisible() {

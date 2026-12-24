@@ -1,14 +1,11 @@
 package com.rr.numio.widgets.ui
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
@@ -17,24 +14,41 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
@@ -46,7 +60,6 @@ import com.rr.numio.widgets.BuildConfig
 import com.rr.numio.widgets.Kind
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.LookStore
-import com.rr.numio.widgets.PinnedReceiver
 import com.rr.numio.widgets.R
 import com.rr.numio.widgets.WidgetUpdater
 
@@ -57,7 +70,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { WidgetsTheme { Home(resumes) } }
+        setContent {
+            WidgetsTheme {
+                var about by rememberSaveable { mutableStateOf(false) }
+                if (about) {
+                    BackHandler { about = false }
+                    About(onBack = { about = false })
+                } else Home(resumes, onAbout = { about = true })
+            }
+        }
     }
 
     override fun onResume() {
@@ -74,108 +95,109 @@ private fun placed(c: Context): List<Placed> = Kind.entries.flatMap { kind ->
 }
 
 @Composable
-private fun Home(resumes: Int) {
+private fun Home(resumes: Int, onAbout: () -> Unit) {
     val context = LocalContext.current
     val minute = rememberMinute()
     // Checked again each minute too, for a widget added while the app stays open
     val mine = remember(resumes, minute) { placed(context) }
+    var chosen by rememberSaveable { mutableIntStateOf(0) }
+    val group = Group.entries[chosen]
+    val wall = rememberLazyStaggeredGridState()
+    LaunchedEffect(chosen) { wall.scrollToItem(0) }
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 16.dp)
-    ) {
-        full {
-            Column(Modifier.padding(top = 20.dp)) {
-                Text("Widgets", fontSize = 32.sp, fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.semantics { heading() })
-                Text("Tap a design to put it on your home screen.",
-                    fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp)) {
+            Text("Widgets", fontFamily = Serif, fontSize = 38.sp, color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f).semantics { heading() })
+            IconButton(onClick = onAbout) {
+                Icon(painterResource(R.drawable.ic_info), "About", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        Tabs(Group.entries.map { it.label }, chosen, Modifier.padding(top = 8.dp, bottom = 12.dp)) { chosen = it }
 
-        if (mine.isNotEmpty()) {
-            full { Section("On your home screen", "Tap one to change it") }
-            items(mine, key = { "placed_${it.id}" }, span = { GridItemSpan(if (it.look.kind.wide) 2 else 1) }) { p ->
-                WidgetPreview(p.look, minute, "Edit ${name(p.look)}", Modifier.clickable {
-                    context.startActivity(
-                        Intent(context, EditActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, p.id)
-                    )
-                }, p.shape)
-            }
-        }
-
-        Kind.entries.forEach { kind ->
-            full { Section(kind.label, kind.size) }
-            items(gallery(kind), key = { "${kind}_${it.style}" }, span = { GridItemSpan(if (kind.wide) 2 else 1) }) { look ->
-                Column(Modifier.clickable { pin(context, look) }) {
-                    WidgetPreview(look, minute, "Add ${name(look)}")
-                    Text(name(look), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp))
+        LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Fixed(2),
+            state = wall,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp,
+                bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalItemSpacing = 16.dp,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            if (mine.isNotEmpty() && group == Group.ALL) item(key = "mine", span = StaggeredGridItemSpan.FullLine) { Mine(mine, minute) }
+            items(Showcase.of(group), key = { it.key },
+                span = { if (it.look.kind.wide) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }) { show ->
+                val name = Showcase.name(show.look)
+                Column(Modifier.clip(RoundedCornerShape(26.dp)).clickable(onClickLabel = "Choose") {
+                    context.startActivity(Intent(context, EditActivity::class.java).putExtra(EditActivity.NEW, show.look.toJson()))
+                }) {
+                    WidgetPreview(show.look, minute, name, Modifier.fillMaxWidth(), Shape(show.ratio), show.behind)
+                    Text(name, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 4.dp))
                 }
             }
         }
-
-        full { About() }
     }
 }
 
-private fun name(look: Look) = Look.styles(look.kind).first { it.first == look.style }.second
-
-private fun gallery(kind: Kind): List<Look> = Look.styles(kind).map { Look.default(kind, it.first) }
-
-private fun androidx.compose.foundation.lazy.grid.LazyGridScope.full(content: @Composable () -> Unit) =
-    item(span = { GridItemSpan(maxLineSpan) }) { content() }
+/** The widgets that are on the home screen now, in the shape they have there. */
+@Composable
+private fun Mine(mine: List<Placed>, minute: Long) {
+    val context = LocalContext.current
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 8.dp, topEnd = 34.dp, bottomEnd = 8.dp, bottomStart = 34.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = 16.dp)
+    ) {
+        Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("On your home screen", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f).semantics { heading() })
+            Text("Tap to change", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp).height(124.dp)
+        ) {
+            items(mine, key = { it.id }) { p ->
+                // Low and wide ones, like the Ask bar, are kept narrow enough to see the next one
+                val size = if (p.shape.ratio > 2f) Modifier.height((250 / p.shape.ratio).dp) else Modifier.height(124.dp)
+                WidgetPreview(p.look, minute, "Change ${Showcase.name(p.look)}",
+                    size.clip(RoundedCornerShape(26.dp)).clickable {
+                        context.startActivity(
+                            Intent(context, EditActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, p.id)
+                        )
+                    }, p.shape, pad = 6.dp)
+            }
+        }
+    }
+}
 
 @Composable
-private fun Section(title: String, note: String) {
-    Column(Modifier.padding(top = 16.dp)) {
-        Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.semantics { heading() })
-        Text(note, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun About(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().verticalScroll(rememberScrollState())) {
+        IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
+            Icon(painterResource(R.drawable.ic_back), "Back", tint = MaterialTheme.colorScheme.onBackground)
+        }
+        Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Image(
+                painterResource(if (isSystemInDarkTheme()) R.drawable.numio_wordmark_on_dark else R.drawable.numio_wordmark_on_light),
+                contentDescription = "Numio", modifier = Modifier.height(44.dp)
+            )
+            Text("Widgets by Numio", fontFamily = Serif, fontSize = 32.sp, color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() })
+            Fact("Private", "No internet, no ads, no tracking. What you type in the Ask bar is never saved.")
+            Fact("Light", "Widgets redraw once a minute and never wake the phone. If your phone puts this app to sleep, " +
+                "the clocks stop, so keep it out of your phone's list of sleeping apps.")
+            Fact("Open", "Free and open source, GPL-3.0. Moon filmed by RR.")
+            Text("Version ${BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 32.dp))
+        }
     }
 }
 
 @Composable
-private fun About() {
-    Column(Modifier.padding(top = 32.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Image(
-            painterResource(if (isSystemInDarkTheme()) R.drawable.numio_wordmark_on_dark else R.drawable.numio_wordmark_on_light),
-            contentDescription = "Numio", modifier = Modifier.height(28.dp)
-        )
-        Text("Widgets by Numio ${BuildConfig.VERSION_NAME}. No internet, no ads, no tracking.\nFree and open source, GPL-3.0. Moon photo by RR.",
-            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Fact(title: String, text: String) {
+    Column {
+        Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.tertiary)
+        Text(text, fontSize = 15.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 2.dp))
     }
-}
-
-/** Ask the launcher to place this design. */
-private fun pin(context: Context, look: Look) {
-    val manager = AppWidgetManager.getInstance(context)
-    if (!manager.isRequestPinAppWidgetSupported) {
-        Toast.makeText(context, "Hold an empty spot on your home screen, then pick Widgets", Toast.LENGTH_LONG).show()
-        return
-    }
-    LookStore.setPending(context, look)
-    val (w, h) = when (look.kind) {
-        Kind.POSTER -> 600 to 300
-        Kind.ASK -> 600 to 130
-        else -> 300 to 300
-    }
-    val extras = Bundle().apply {
-        putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW,
-            WidgetUpdater.views(context, look, w, h))
-    }
-    // Mutable: the launcher fills in the new widget's id
-    val placed = PendingIntent.getBroadcast(
-        context, 2,
-        Intent(context, PinnedReceiver::class.java).putExtra(PinnedReceiver.LOOK, look.toJson()),
-        PendingIntent.FLAG_UPDATE_CURRENT or
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-    )
-    manager.requestPinAppWidget(ComponentName(context, WidgetUpdater.provider(look.kind)), extras, placed)
 }

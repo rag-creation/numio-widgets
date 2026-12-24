@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rr.numio.widgets.Kind
 import com.rr.numio.widgets.Look
@@ -31,7 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** Stands in for a wallpaper, so designs without a background can be judged too. */
-private val WALLPAPER = Color(0xFF4A5A5E)
+val WALLPAPER = Color(0xFF4A5A5E)
 
 /** Counts minutes, so previews show the right time while the app is open. */
 @Composable
@@ -57,24 +58,33 @@ fun placedShape(context: Context, id: Int, kind: Kind): Shape {
     return Shape((w.toFloat() / h).coerceIn(0.5f, 5f), WidgetUpdater.isSmall(context, id, kind))
 }
 
-/** The same drawing code as the real widget, so the preview can't differ from it. */
+/** Looks drawn straight on the wallpaper need something behind them in the app; cards don't. */
+fun Look.standsAlone() = card && canHideCard && kind != Kind.ASK
+
+/**
+ * The same drawing code as the real widget, so the preview can't differ from it.
+ * [behind] stands in for a wallpaper. Without it, only the widget itself is shown.
+ */
 @Composable
-fun WidgetPreview(look: Look, minute: Long, description: String, modifier: Modifier = Modifier, shape: Shape = usualShape(look.kind)) {
+fun WidgetPreview(
+    look: Look, minute: Long, description: String?, modifier: Modifier = Modifier,
+    shape: Shape = usualShape(look.kind), behind: Color? = if (look.standsAlone()) null else WALLPAPER,
+    pad: Dp = 12.dp, size: Int = 420
+) {
     val ratio = shape.ratio
     val context = LocalContext.current
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(look, minute, shape) {
         picture = withContext(Dispatchers.Default) {
-            WidgetUpdater.render(context, look, if (ratio > 1f) 800 else 420, if (ratio > 1f) (800 / ratio).toInt() else (420 / ratio).toInt(), shape.small).asImageBitmap()
+            val w = if (ratio > 1.4f) size * 2 else size
+            WidgetUpdater.render(context, look, w, (w / ratio).toInt(), shape.small).asImageBitmap()
         }
     }
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
-            .aspectRatio(ratio)
-            .clip(RoundedCornerShape(20.dp))
-            .background(WALLPAPER)
-            .padding(12.dp)
+        modifier = modifier.aspectRatio(ratio).then(
+            if (behind != null) Modifier.clip(RoundedCornerShape(26.dp)).background(behind).padding(pad) else Modifier
+        )
     ) {
         picture?.let { Image(it, contentDescription = description, modifier = Modifier.fillMaxSize()) }
     }
