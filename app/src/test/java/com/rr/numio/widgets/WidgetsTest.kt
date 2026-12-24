@@ -229,6 +229,31 @@ class WidgetsTest {
             }
     }
 
+    @Test fun drawPhotoClocks() {
+        val out = File("build/previews").apply { mkdirs() }
+        // A stand-in for a photo of a person: bright, with a dark figure in the middle
+        val b = Bitmap.createBitmap(900, 1200, Bitmap.Config.ARGB_8888)
+        Canvas(b).apply {
+            drawColor(0xFFE8D9BE.toInt())
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.color = 0xFF2B4C7E.toInt(); drawOval(150f, 640f, 750f, 1500f, p)
+            p.color = 0xFF8A5A3C.toInt(); drawOval(310f, 250f, 590f, 640f, p)
+            p.color = 0xFF1C1410.toInt(); drawArc(290f, 200f, 610f, 620f, 180f, 180f, true, p)
+        }
+        val bytes = java.io.ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+        val name = Photos.add(context) { bytes.inputStream() }!!
+        val at = java.time.LocalDateTime.of(2026, 12, 24, 21, 18).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val thin = java.time.LocalDateTime.of(2026, 12, 24, 11, 11).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        for ((key, _) in com.rr.numio.widgets.draw.PhotoRenderer.CLOCKS) {
+            val look = Look.default(Kind.PHOTO, "clock").copy(layout = key, photos = listOf(name))
+            for ((n, l, t) in listOf(Triple("card", look, at), Triple("clear", look.copy(card = false), at), Triple("thin", look.copy(card = false), thin)))
+                for ((w, h) in listOf(350 to 521, 350 to 350, 740 to 300, 160 to 160)) {
+                    val pic = Now.at(t) { WidgetUpdater.render(context, l, w, h) }
+                    File(out, "pclock_${key}_${n}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+        }
+    }
+
     @Test fun quotesTakeTurns() {
         val zone = java.time.ZoneId.of("Asia/Dubai")
         val day = java.time.LocalDateTime.of(2026, 12, 24, 23, 59).atZone(zone).toInstant().toEpochMilli()

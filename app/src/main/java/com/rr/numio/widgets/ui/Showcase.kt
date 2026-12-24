@@ -3,6 +3,7 @@ package com.rr.numio.widgets.ui
 import androidx.compose.ui.graphics.Color
 import com.rr.numio.widgets.Kind
 import com.rr.numio.widgets.Look
+import com.rr.numio.widgets.draw.PhotoRenderer
 
 /** One widget on the wall in the app: how it looks there, and how tall it stands. */
 data class Show(val look: Look, val ratio: Float = 1f, val behind: Color? = null) {
@@ -41,6 +42,8 @@ object Showcase {
 
     private fun type(font: String, first: Int, second: Int, back: Int, layout: String = "stacked", shape: String = Look.SHAPE_FILL) =
         Look(Kind.TYPE, font, first = first, second = second, back = back, layout = layout, shape = shape)
+
+    private fun photoClock(layout: String) = Look.default(Kind.PHOTO, "clock").copy(layout = layout)
 
     private fun of(kind: Kind, style: String, first: Int, back: Int, shape: String = Look.SHAPE_FILL) =
         Look(kind, style, first = first, back = back, shape = shape)
@@ -99,6 +102,13 @@ object Showcase {
         Show(Look(Kind.POSTER, "marker"), 2f, Color(0xFF1F5A5E)),
         Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)),
         Show(Look.default(Kind.PHOTO, "clock").copy(back = CREAM)),
+        Show(photoClock("serif").copy(back = FOREST), TALL),
+        Show(photoClock("tiles").copy(first = CORAL)),
+        Show(photoClock("cut"), TALL, Color(MOONLIGHT)),
+        Show(photoClock("dial"), 1f, Color(BRICK)),
+        Show(photoClock("duo").copy(first = AMBER, back = NIGHT), TALL),
+        Show(photoClock("round").copy(back = LAVENDER)),
+        Show(photoClock("pixel").copy(back = INK)),
         Show(Look.default(Kind.PHOTO, "shape").copy(shape = Look.SHAPE_FLOWER), 1f, Color(PLUM)),
         Show(type("moirai", AMBER, CREAM, PLUM), 1f),
         Show(type("tall", INK, BRICK, AMBER, layout = "badge"), TALL),
@@ -129,13 +139,14 @@ object Showcase {
 
     val all: List<Show> = arrange(designs)
 
-    fun of(group: Group): List<Show> = if (group == Group.ALL) all else arrange(designs.filter { it.look.kind in group.kinds })
+    fun of(group: Group): List<Show> = if (group == Group.ALL) all else arrange(designs.filter { it.look.kind in group.kinds || (group == Group.CLOCKS && it.look.kind == Kind.PHOTO && it.look.style == "clock") })
 
     /** Short names under the pictures. Clocks go by their design alone. */
     fun name(look: Look): String {
         val style = Look.styles(look.kind).firstOrNull { it.first == look.style }?.second ?: ""
         return when {
             look.isReflection && look.kind == Kind.TYPE -> "Water reflection"
+            look.kind == Kind.PHOTO && look.style == "clock" -> "Photo clock, ${(PhotoRenderer.CLOCKS.firstOrNull { it.first == look.layout }?.second ?: "").lowercase()}"
             look.kind == Kind.YEAR -> "Year garden"
             look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.PHOTO, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
             else -> style

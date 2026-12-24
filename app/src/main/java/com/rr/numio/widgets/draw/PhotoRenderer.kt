@@ -277,30 +277,124 @@ object PhotoRenderer {
     }
 
     // ── Photo clock ─────────────────────────────────────────────────────────
-    private fun clock(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap) {
-        if (look.card) { board.drawCard(fill(look.backPaint)); board.fitInside(round = false) }
-        val hour = SimpleDateFormat(if (look.is24(context)) "HH" else "hh", Locale.ENGLISH).format(Now.date())
-        val minute = SimpleDateFormat("mm", Locale.ENGLISH).format(Now.date())
-        val pad = if (look.card) 22f else 6f
-        val w = board.w - 2 * pad; val h = board.h - 2 * pad; val gap = 9f
-        val rows = if (board.wide) listOf("$hour:$minute") else listOf(hour, minute)
-        val tall = (h - gap * (rows.size - 1)) / rows.size
-        val photoPaint = cover(photo, RectF(pad, pad, board.w - pad, board.h - pad))
-        val p = text(context, R.font.anton, 100f, WHITE, Paint.Align.LEFT)
-        rows.forEachIndexed { i, s ->
+    val CLOCKS = listOf(
+        "stacked" to "Block", "serif" to "Serif", "round" to "Round", "pixel" to "Pixel",
+        "duo" to "Half photo", "cut" to "Cut through", "tiles" to "Tiles", "dial" to "Dial"
+    )
+
+    /** The font of a clock, and how far its digits may be stretched before they look wrong. */
+    private fun face(layout: String): Pair<Int, Float> = when (layout) {
+        "serif", "duo" -> R.font.dmserif_display to 1.2f
+        "round" -> R.font.baloo2_extrabold to 1.15f
+        "pixel" -> R.font.press_start to 1f
+        else -> R.font.anton to 1.55f
+    }
+
+    /** The rows of digits as outlines, as big as fits in [box] and centred in it. */
+    private fun digits(context: Context, rows: List<String>, box: RectF, layout: String): List<Path> {
+        val (font, most) = face(layout)
+        val p = text(context, font, 100f, WHITE, Paint.Align.LEFT)
+        val gap = if (layout == "pixel") 16f else 9f
+        val tall = (box.height() - gap * (rows.size - 1)) / rows.size
+        val made = rows.map { s ->
             val path = Path(); p.getTextPath(s, 0, s.length, 0f, 0f, path)
             val b = RectF(); path.computeBounds(b, true)
+            var sy = tall / b.height()
             // The number 1 is narrow: don't stretch it out of shape
-            val sy = tall / b.height(); val sx = min(w / b.width(), sy * 1.55f)
-            path.transform(Matrix().apply {
-                postTranslate(-b.centerX(), -b.top); postScale(sx, sy)
-                postTranslate(board.w / 2f, pad + i * (tall + gap))
-            })
-            if (look.needsShadow) { c.save(); c.translate(1f, 3f); c.drawPath(path, soft(140, 4f)); c.restore() }
-            c.drawPath(path, photoPaint)
-            // A thin light edge keeps the digits readable where the photo is dark
-            c.drawPath(path, fill(faint(if (look.card) inkOn(look.back) else WHITE, 130)).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f })
+            val sx = min(box.width() / b.width(), sy * most)
+            sy = min(sy, sx * most)
+            path.transform(Matrix().apply { postTranslate(-b.centerX(), -b.top); postScale(sx, sy) })
+            path to b.height() * sy
         }
+        var y = box.centerY() - (made.sumOf { it.second.toDouble() }.toFloat() + gap * (rows.size - 1)) / 2f
+        return made.map { (path, h) -> path.offset(box.centerX(), y); y += h + gap; path }
+    }
+
+    private fun clock(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap) {
+        val hour = SimpleDateFormat(if (look.is24(context)) "HH" else "hh", Locale.ENGLISH).format(Now.date())
+        val minute = SimpleDateFormat("mm", Locale.ENGLISH).format(Now.date())
+        when (look.layout) {
+            "cut" -> return cut(context, c, board, photo, hour, minute)
+            "tiles" -> return tiles(context, c, board, look, photo, hour + minute)
+            "dial" -> return dial(c, board, look, photo)
+        }
+        if (look.card) { board.drawCard(fill(look.backPaint)); board.fitInside(round = false) }
+        val pad = if (look.card) 22f else 6f
+        val box = RectF(pad, pad, board.w - pad, board.h - pad)
+        val duo = look.layout == "duo"
+        val across = board.wide && !duo
+        val paths = if (board.wide && duo) {
+            // Hours on the left, minutes on the right
+            val mid = board.w / 2f
+            digits(context, listOf(hour), RectF(box.left, box.top, mid - 8f, box.bottom), look.layout) +
+                digits(context, listOf(minute), RectF(mid + 8f, box.top, box.right, box.bottom), look.layout)
+        } else digits(context, if (across) listOf("$hour:$minute") else listOf(hour, minute), box, look.layout)
+        // Half photo: the photo belongs to the hours alone
+        val area = if (duo) RectF().also { paths[0].computeBounds(it, true) } else box
+        val picture = cover(photo, area)
+        val edge = if (look.card) inkOn(look.back) else WHITE
+        paths.forEachIndexed { i, path ->
+            if (look.needsShadow) { c.save(); c.translate(1f, 3f); c.drawPath(path, soft(140, 4f)); c.restore() }
+            if (duo && i == 1) c.drawPath(path, fill(if (look.card) seenOn(look.first, look.back) else look.first))
+            else {
+                c.drawPath(path, picture)
+                // A thin light edge keeps the digits readable where the photo is dark
+                c.drawPath(path, fill(faint(edge, 130)).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f })
+            }
+        }
+    }
+
+    /** The whole photo, with the time cut out of it: the wallpaper shows through the digits. */
+    private fun cut(context: Context, c: Canvas, board: Board, photo: Bitmap, hour: String, minute: String) {
+        c.drawRoundRect(board.card, Board.CORNER, Board.CORNER, cover(photo, board.card))
+        val box = RectF(26f, 26f, board.w - 26f, board.h - 26f)
+        val hole = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) }
+        for (path in digits(context, if (board.wide) listOf("$hour:$minute") else listOf(hour, minute), box, "cut")) {
+            c.drawPath(path, hole)
+            c.drawPath(path, fill(0x8CFFFFFF.toInt()).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f })
+        }
+    }
+
+    /** Four tiles: a digit on the photo, or the photo in a digit, taking turns. */
+    private fun tiles(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, time: String) {
+        val columns = if (board.wide) 4 else 2; val rows = 4 / columns
+        val gap = 9f
+        val w = (board.w - 4f - gap * (columns - 1)) / columns; val h = (board.h - 4f - gap * (rows - 1)) / rows
+        val picture = cover(photo, board.card)
+        for (i in 0..3) {
+            val col = i % columns; val row = i / columns
+            val tile = RectF(2f + col * (w + gap), 2f + row * (h + gap), 2f + col * (w + gap) + w, 2f + row * (h + gap) + h)
+            val onPhoto = (col + row) % 2 == 0
+            c.drawRoundRect(tile, 30f, 30f, if (onPhoto) picture else fill(look.first))
+            val inside = RectF(tile).apply { inset(w * 0.2f, h * 0.15f) }
+            val digit = digits(context, listOf(time[i].toString()), inside, "stacked")[0]
+            if (onPhoto) {
+                c.save(); c.translate(0f, 2f); c.drawPath(digit, soft(110, 5f)); c.restore()
+                c.drawPath(digit, fill(Look.CREAM))
+            } else c.drawPath(digit, picture)
+        }
+    }
+
+    /** A round photo with hands. */
+    private fun dial(c: Canvas, board: Board, look: Look, photo: Bitmap) {
+        val x = board.w / 2f; val y = board.h / 2f; val r = 147f
+        c.drawCircle(x, y, r, cover(photo, RectF(x - r, y - r, x + r, y + r)))
+        c.drawCircle(x, y, r, fill(0x2E000000))          // so the marks and hands stand out
+        val now = Now.calendar()
+        val minute = now.get(java.util.Calendar.MINUTE)
+        val hour = now.get(java.util.Calendar.HOUR) + minute / 60f
+        fun hand(turn: Float, long: Float, thick: Float, color: Int) {
+            val p = fill(color).apply { strokeWidth = thick; strokeCap = Paint.Cap.ROUND; setShadowLayer(5f, 0f, 2f, 0x80000000.toInt()) }
+            c.save(); c.rotate(turn, x, y); c.drawLine(x, y, x, y - long, p); c.restore()
+        }
+        for (k in 0 until 12) {
+            c.save(); c.rotate(30f * k, x, y)
+            c.drawLine(x, y - r + 12f, x, y - r + if (k % 3 == 0) 32f else 21f, fill(Look.CREAM).apply { strokeWidth = if (k % 3 == 0) 6f else 3f; strokeCap = Paint.Cap.ROUND })
+            c.restore()
+        }
+        hand(hour * 30f, 66f, 13f, Look.CREAM)
+        hand(minute * 6f, 102f, 8f, look.first)
+        c.drawCircle(x, y, 11f, fill(look.first)); c.drawCircle(x, y, 4f, fill(inkOn(look.first)))
     }
 
     /** Shown until photos are chosen: the real moon, filmed by RR, near, far and very near. */
