@@ -33,7 +33,7 @@ class WidgetsTest {
 
     @Test fun looksSurviveSaving() {
         val look = Look(Kind.TYPE, "tall", first = 0xFF123456.toInt(), second = -1, back = 5, card = false, seeThrough = true,
-            layout = "badge", outline = true, shape = Look.SHAPE_LEAF, south = true, hours = Look.HOURS_24)
+            layout = "badge", outline = true, shape = Look.SHAPE_LEAF, south = true, moonName = false, glow = true, cool = true, hours = Look.HOURS_24)
         assertEquals(look, Look.fromJson(look.toJson()))
         assertNull(Look.fromJson("rubbish"))
         assertNull(Look.fromJson(null))
@@ -126,6 +126,17 @@ class WidgetsTest {
             val pic = MoonRenderer.render(context, 200, 200, Look.default(Kind.MOON, style), false, 1723053600000L + d * 86_400_000L)
             File(out, "phase_${style}_${10 + d}.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+        // Straight on a wallpaper, with and without glow and name
+        val sky = Look(Kind.MOON, "photo", card = false, glow = true, cool = true, moonName = false)
+        for ((name, look) in listOf("sky" to sky, "warm" to sky.copy(cool = false), "named" to sky.copy(moonName = true),
+            "plain" to sky.copy(glow = false), "drawn" to sky.copy(style = "drawn"), "dots" to sky.copy(style = "dots")))
+            for (d in listOf(4, 8, 15, 22)) for ((w, h) in listOf(350 to 521, 350 to 236)) {
+                val pic = MoonRenderer.render(context, w, h, look, false, 1723053600000L + (d - 4) * 86_400_000L)
+                File(out, "glow_${name}_${h}_${10 + d}.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                // The light must fade out before the edge, or the widget would look like a box
+                if (h == 521) for (y in 0 until h step 5)
+                    assertTrue("$name reaches the edge", (pic.getPixel(0, y) ushr 24) < 8 && (pic.getPixel(w - 1, y) ushr 24) < 8)
+            }
         val day = Calendar.getInstance()
         for (n in listOf(1, 8, 180, 365, 366)) {
             day.set(2028, 0, 1, 12, 0); day.set(Calendar.DAY_OF_YEAR, n)

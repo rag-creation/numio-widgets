@@ -5,15 +5,22 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.Moon
 import com.rr.numio.widgets.Now
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -38,29 +45,34 @@ object MoonRenderer {
         val c = board.canvas
         if (look.card) {
             board.drawCard(fill(look.backPaint))
-            board.fitInside(round = small)
+            board.fitInside(round = small || !look.moonName)
         }
         val ink = if (look.card) inkOn(look.back) else Look.CREAM
         val phase = Moon.phase(now)
-        val named = !small
+        val named = !small && look.moonName
+        val glow = look.canGlow && look.glow
         val tall = board.h > 380f
 
         c.save()
         when {
-            board.wide -> c.translate(148f, 150f)
+            board.wide && named -> c.translate(148f, 150f)
             named -> c.translate(board.w / 2f, board.h / 2f - if (tall) 36f else 24f)
             else -> c.translate(board.w / 2f, board.h / 2f)
         }
-        if (!named || board.wide) c.scale(1.28f, 1.28f) else if (tall) c.scale(1.2f, 1.2f)
+        if (glow) {
+            if (named) c.scale(0.9f, 0.9f)       // the light needs room to fade out
+            else c.scale(0.86f, 0.86f)
+            shine(c, look, phase, reach = 1.9f)
+        } else if (!named || board.wide) c.scale(1.28f, 1.28f) else if (tall) c.scale(1.2f, 1.2f)
         c.save()
         if (look.south) c.rotate(180f)
         when (look.style) {
             "drawn" -> drawn(c, phase, look.first)
             "dots" -> dots(c, phase, look.first, ink)
-            else -> photo(context, c, phase)
+            else -> photo(context, c, phase, look)
         }
         c.restore()
-        if (look.style == "drawn") sparkles(c, ink, right = !board.wide)
+        if (look.style == "drawn") sparkles(c, ink, right = !(board.wide && named))
         c.restore()
 
         if (named) names(context, board, phase, ink, look.needsShadow)
@@ -113,19 +125,46 @@ object MoonRenderer {
         }
     }
 
+    /** Soft light around the moon that is gone before the edge of the widget. */
+    private fun shine(c: Canvas, look: Look, phase: Double, reach: Float) {
+        val strength = Moon.percentLit(phase) / 100f
+        val color = when {
+            look.style != "photo" -> look.first
+            look.cool -> 0xFFB9D2F2.toInt()
+            else -> 0xFFF3E6CC.toInt()
+        }
+        val stops = FloatArray(12) { it / 11f }
+        val colors = IntArray(12) { i ->
+            val r = stops[i] * reach                                  // 1 = edge of the moon
+            val out = ((r - 0.96f) / (reach - 0.96f)).coerceIn(0f, 1f)
+            val light = (0.42f * exp(-5.5f * out) + 0.16f * (1f - out)) * (1f - out) * strength
+            faint(color, (light * 255).toInt())
+        }
+        c.drawCircle(0f, 0f, R * reach, Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
+            shader = RadialGradient(0f, 0f, R * reach, colors, stops, Shader.TileMode.CLAMP)
+        })
+    }
+
     // ── Photo ───────────────────────────────────────────────────────────────
-    private fun photo(context: Context, c: Canvas, phase: Double) {
+    private fun photo(context: Context, c: Canvas, phase: Double, look: Look) {
         val picture = synchronized(this) {
             photo ?: BitmapFactory.decodeResource(context.resources, com.rr.numio.widgets.R.drawable.moon_photo,
                 BitmapFactory.Options().apply { inScaled = false }).also { photo = it }
         }
-        c.drawBitmap(picture, null, RectF(-R, -R, R, R), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        if (look.cool) paint.colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setScale(0.90f, 1.02f, 1.13f, 1f) })
+        val box = RectF(-R - 1f, -R - 1f, R + 1f, R + 1f)
+        c.saveLayer(box, null)
+        c.drawBitmap(picture, null, RectF(-R, -R, R, R), paint)
         c.save()
         c.clipPath(Path().apply { addCircle(0f, 0f, R, Path.Direction.CW) })
         // A little of the dark side still shows, like earthshine
         c.drawPath(part(phase, R + 1f, lit = false), fill(0xE00B0B0E.toInt()).apply {
             maskFilter = BlurMaskFilter(2.5f, BlurMaskFilter.Blur.NORMAL)
+            // On the wallpaper the dark side is cut away, so the sky shows there as in real life
+            if (!look.card) xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
         })
+        c.restore()
         c.restore()
     }
 

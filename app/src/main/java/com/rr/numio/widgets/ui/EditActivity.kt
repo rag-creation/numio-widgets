@@ -147,6 +147,9 @@ private fun Editor(start: Look, shape: Shape, onBack: () -> Unit, onSave: (Look)
                 Choice("Shape", look.shapes, look.drawnShape) { set(look.copy(shape = it)) }
             }
             if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }
+            if (look.kind == Kind.MOON) Toggle("Show the phase name", look.moonName) { set(look.copy(moonName = it)) }
+            if (look.canGlow) Toggle("Glow", look.glow) { set(look.copy(glow = it)) }
+            if (look.canBeCool) Toggle("Cool light", look.cool) { set(look.copy(cool = it)) }
             if (look.usesHemisphere) {
                 Choice("Seen from", listOf("north" to "Northern half", "south" to "Southern half"), if (look.south) "south" else "north") {
                     set(look.copy(south = it == "south"))

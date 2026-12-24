@@ -37,6 +37,12 @@ data class Look(
     val shape: String = SHAPE_FILL,
     /** Moon only: how it looks from the southern half of the world */
     val south: Boolean = false,
+    /** Moon only: write the phase under it */
+    val moonName: Boolean = true,
+    /** Moon only, without a background: light around it, as strong as the phase */
+    val glow: Boolean = false,
+    /** Moon photo only: slightly blue, for night wallpapers */
+    val cool: Boolean = false,
     val hours: String = HOURS_PHONE
 ) {
     fun is24(context: Context): Boolean = when (hours) {
@@ -66,6 +72,8 @@ data class Look(
     /** Light shadows help when the wallpaper is visible behind the text. */
     val needsShadow get() = !card || seeThrough
     val usesShape get() = canSeeThrough && (card || fillsBoard || style in listOf("words", "quiet"))
+    val canGlow get() = kind == Kind.MOON && !card
+    val canBeCool get() = kind == Kind.MOON && style == "photo"
     val usesHemisphere get() = kind == Kind.MOON
 
     /** Drawn right up to the edges, so a flower or circle would cut it off. */
@@ -83,7 +91,7 @@ data class Look(
     fun toJson(): String = JSONObject()
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
-        .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("hours", hours)
+        .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("hours", hours)
         .toString()
 
     companion object {
@@ -149,6 +157,9 @@ data class Look(
                 outline = o.optBoolean("outline", d.outline),
                 shape = o.optString("shape", if (o.optBoolean("square")) SHAPE_SQUARE else d.shape),
                 south = o.optBoolean("south", d.south),
+                moonName = o.optBoolean("moonName", d.moonName),
+                glow = o.optBoolean("glow", d.glow),
+                cool = o.optBoolean("cool", d.cool),
                 hours = o.optString("hours", d.hours)
             )
         }.getOrNull()
