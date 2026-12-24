@@ -1,0 +1,420 @@
+package com.rr.numio.widgets
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.BatteryManager
+import com.rr.numio.widgets.draw.ClockRenderer
+import com.rr.numio.widgets.draw.DayRenderer
+import com.rr.numio.widgets.draw.MoonRenderer
+import com.rr.numio.widgets.draw.Words
+import com.rr.numio.widgets.ui.parseHex
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.Calendar
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35])
+class WidgetsTest {
+
+    private val context get() = RuntimeEnvironment.getApplication()
+
+    @Test fun looksSurviveSaving() {
+        val look = Look(Kind.TYPE, "tall", first = 0xFF123456.toInt(), second = -1, back = 5, card = false, seeThrough = true,
+            layout = "badge", outline = true, shape = Look.SHAPE_LEAF, south = true, moonName = false, glow = true, cool = true, apps = listOf("a.b", "c.d"), oneColour = false, hours = Look.HOURS_24)
+        assertEquals(look, Look.fromJson(look.toJson()))
+        assertNull(Look.fromJson("rubbish"))
+        assertNull(Look.fromJson(null))
+        // A design that no longer exists falls back instead of crashing
+        assertEquals("sketch", Look.fromJson("""{"kind":"POSTER","style":"gone"}""")?.style)
+    }
+
+    @Test fun eachWidgetKeepsItsOwnLook() {
+        val a = Look(Kind.POSTER, "bloom"); val b = Look(Kind.POSTER, "sadhya")
+        LookStore.save(context, 1, a); LookStore.save(context, 2, b)
+        LookStore.save(context, 1, a.copy(first = 7))
+        assertEquals(b, LookStore.get(context, 2))
+        // New ids that overlap the old ones must not mix the looks up
+        LookStore.move(context, intArrayOf(1, 2), intArrayOf(2, 3))
+        assertNull(LookStore.get(context, 1))
+        assertEquals("bloom", LookStore.get(context, 2)?.style)
+        assertEquals("sadhya", LookStore.get(context, 3)?.style)
+        LookStore.remove(context, intArrayOf(2))
+        assertNull(LookStore.get(context, 2))
+    }
+
+    @Test fun batteryLevel() {
+        fun i(level: Int, scale: Int, status: Int) = Intent().putExtra(BatteryManager.EXTRA_LEVEL, level)
+            .putExtra(BatteryManager.EXTRA_SCALE, scale).putExtra(BatteryManager.EXTRA_STATUS, status)
+        assertEquals(Battery(50, true), Battery.from(i(100, 200, BatteryManager.BATTERY_STATUS_CHARGING)))
+        assertTrue(Battery.from(i(15, 100, BatteryManager.BATTERY_STATUS_DISCHARGING)).low)
+        assertEquals(Battery(null, false), Battery.from(null))
+    }
+
+    @Test fun timeInWords() {
+        assertEquals(listOf("forty", "seven"), Words.number(47))
+        assertEquals(listOf("o'clock"), Words.minutes(0))
+        assertEquals(listOf("oh five"), Words.minutes(5))
+        for (n in 0..99) assertTrue(Words.number(n).all { it.isNotBlank() })
+    }
+
+    /** Every minute of the day must draw, in both clock styles and all sizes. */
+    @Test fun clocksDrawAllDay() {
+        val day = Calendar.getInstance()
+        for ((style, _) in Look.styles(Kind.CLOCK)) for (hours in listOf(Look.HOURS_12, Look.HOURS_24)) {
+            for (m in 0 until 24 * 60 step 37) {
+                day.set(2026, 8, 30, m / 60, m % 60)
+                ClockRenderer.render(context, 60, 90, Look(Kind.CLOCK, style, hours = hours), m % 2 == 0, day)
+            }
+        }
+    }
+
+    /** The widest and trickiest times, to look at. */
+    @Test fun drawTrickyTimes() {
+        val out = File("build/previews").apply { mkdirs() }
+        val at = Calendar.getInstance()
+        for ((style, _) in Look.styles(Kind.CLOCK)) for ((h, m) in listOf(22 to 57, 7 to 0, 12 to 8)) {
+            at.set(2026, 8, 30, h, m)
+            val hours = if (h == 22) Look.HOURS_24 else Look.HOURS_12
+            val back = if (h == 7) Look.CREAM else Look.DARK
+            val pic = ClockRenderer.render(context, 350, 521, Look(Kind.CLOCK, style, first = if (h == 7) 0xFF4C7DFF.toInt() else Look.AMBER, back = back, hours = hours), false, at)
+            val square = ClockRenderer.render(context, 300, 300, Look(Kind.CLOCK, style, hours = hours), false, at)
+            File(out, "tricky_${style}_${h}_square.png").outputStream().use { square.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(out, "tricky_${style}_$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    @Test fun moonMatchesKnownDates() {
+        fun at(y: Int, mo: Int, d: Int, h: Int, mi: Int) = java.time.LocalDateTime.of(y, mo, d, h, mi)
+            .toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+        // New moons at solar eclipses, full moons at lunar eclipses, times in UTC
+        for (t in listOf(at(2024, 4, 8, 18, 21), at(2026, 8, 12, 17, 37), at(2017, 8, 21, 18, 30))) {
+            val p = Moon.phase(t)
+            assertTrue("new moon, was $p", minOf(p, 1 - p) < 0.003)
+            assertEquals("New moon", Moon.name(p))
+        }
+        for (t in listOf(at(2023, 10, 28, 20, 24), at(2025, 3, 14, 6, 55), at(2025, 9, 7, 18, 9))) {
+            val p = Moon.phase(t)
+            assertTrue("full moon, was $p", kotlin.math.abs(p - 0.5) < 0.003)
+            assertEquals(100, Moon.percentLit(p))
+        }
+        assertEquals("Waxing crescent", Moon.name(Moon.phase(at(2024, 4, 12, 18, 0))))
+    }
+
+    @Test fun oldSquareSettingStillWorks() {
+        assertEquals(Look.SHAPE_SQUARE, Look.fromJson("""{"kind":"TYPE","style":"tall","square":true}""")?.shape)
+        // A flower can't hold the tank, so it is drawn as a normal card
+        assertEquals(Look.SHAPE_FILL, Look(Kind.BATTERY, "tank", shape = Look.SHAPE_FLOWER).drawnShape)
+    }
+
+    @Test fun countsDownCorrectly() {
+        val zone = java.time.ZoneId.of("Asia/Dubai")
+        val year = Look.default(Kind.COUNTDOWN)
+        fun at(look: Look, time: String) = Countdown.of(look, java.time.LocalDateTime.parse(time).atZone(zone).toInstant().toEpochMilli(), zone)
+        fun said(look: Look, time: String) = at(look, time).let { "${it.number} ${it.unit} ${it.rest}" }
+        assertEquals("8 days to New Year", said(year, "2026-12-24T18:56:30"))
+        assertEquals("2 days to New Year", said(year, "2026-12-30T23:59:59"))
+        assertEquals("24:00 hours to New Year", said(year, "2026-12-31T00:00:00"))
+        assertEquals("1:00 hours to New Year", said(year, "2026-12-31T23:00:00"))
+        assertEquals("59 minutes to New Year", said(year, "2026-12-31T23:01:00"))
+        assertEquals("1 minute to New Year", said(year, "2026-12-31T23:59:40"))
+        assertEquals("Happy New Year 2027", at(year, "2027-01-01T00:00:00").also { assertTrue(it.isToday) }.greeting)
+        assertEquals("364 days to New Year", said(year, "2027-01-02T09:00:00"))
+        // A day of your own: every year, or only once
+        val own = year.copy(day = "2024-02-29", title = "Leap")
+        assertEquals("28 days to Leap", said(own, "2027-01-31T10:00:00"))
+        assertEquals("1 day since Leap", said(own.copy(day = "2027-02-28", yearly = false), "2027-03-01T10:00:00"))
+        assertEquals("Leap", at(own, "2028-02-29T10:00:00").also { assertTrue(it.isToday) }.greeting)
+        // A damaged date must not crash the widget
+        at(year.copy(day = "nonsense"), "2027-01-01T00:00:00")
+        assertEquals(own, Look.fromJson(own.toJson()))
+    }
+
+    @Test fun drawCountdowns() {
+        val out = File("build/previews").apply { mkdirs() }
+        val zone = java.time.ZoneId.systemDefault()
+        val times = listOf("far" to "2026-09-01T10:00", "week" to "2026-12-24T19:00", "hours" to "2026-12-31T06:26", "last" to "2026-12-31T23:18", "today" to "2027-01-01T08:00")
+        for ((style, _) in Look.styles(Kind.COUNTDOWN)) for ((name, time) in times) {
+            val look = Look.default(Kind.COUNTDOWN, style)
+            val left = Countdown.of(look, java.time.LocalDateTime.parse(time).atZone(zone).toInstant().toEpochMilli(), zone)
+            for ((w, h) in listOf(350 to 521, 350 to 350, 700 to 300, 160 to 160)) {
+                val pic = com.rr.numio.widgets.draw.CountdownRenderer.render(context, w, h, look, w == 160, left)
+                File(out, "count_${style}_${name}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            // Your own words in other languages, on the wallpaper and in a flower
+            val own = left.copy(title = "അമ്മയുടെ പിറന്നാൾ", greeting = "അമ്മയുടെ പിറന്നാൾ")
+            for ((n, l) in listOf(look.copy(card = false), look.copy(shape = Look.SHAPE_FLOWER)).withIndex()) {
+                val pic = com.rr.numio.widgets.draw.CountdownRenderer.render(context, 350, 350, l, false, own)
+                File(out, "count_${style}_${name}_own$n.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
+    }
+
+    @Test fun drawStars() {
+        val out = File("build/previews").apply { mkdirs() }
+        val star = Look.default(Kind.STAR)
+        for ((style, _) in Look.styles(Kind.STAR)) {
+            val s = star.copy(style = style)
+            for ((name, look) in listOf("card" to s, "sky" to s.copy(card = false), "plain" to s.copy(card = false, time = false),
+                "water" to s.copy(card = false, layout = "water"), "flower" to s.copy(shape = Look.SHAPE_FLOWER)))
+                for ((w, h) in listOf(350 to 521, 350 to 350, 700 to 300, 160 to 160)) {
+                    val pic = WidgetUpdater.render(context, look, w, h, small = w == 160)
+                    File(out, "star_${style}_${name}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            // Any minute, and any colour, must draw
+            for (m in 0..59 step 7) Now.at(1798113600000L + m * 60_000L) { WidgetUpdater.render(context, s.copy(first = -1), 90, 120) }
+        }
+        assertEquals(star.copy(time = false, layout = "water"), Look.fromJson(star.copy(time = false, layout = "water").toJson()))
+    }
+
+    /** Every phase, and the garden through a leap year, must draw. */
+    @Test fun drawMoonAndGardenThroughTime() {
+        val out = File("build/previews").apply { mkdirs() }
+        for ((style, _) in Look.styles(Kind.MOON)) for (d in 0 until 30 step 3) {
+            val pic = MoonRenderer.render(context, 200, 200, Look.default(Kind.MOON, style), false, 1723053600000L + d * 86_400_000L)
+            File(out, "phase_${style}_${10 + d}.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        // Straight on a wallpaper, with and without glow and name
+        val sky = Look(Kind.MOON, "photo", card = false, glow = true, cool = true, moonName = false)
+        for ((name, look) in listOf("sky" to sky, "warm" to sky.copy(cool = false), "named" to sky.copy(moonName = true),
+            "plain" to sky.copy(glow = false), "drawn" to sky.copy(style = "drawn"), "dots" to sky.copy(style = "dots")))
+            for (d in listOf(4, 8, 15, 22)) for ((w, h) in listOf(350 to 521, 350 to 236)) {
+                val pic = MoonRenderer.render(context, w, h, look, false, 1723053600000L + (d - 4) * 86_400_000L)
+                File(out, "glow_${name}_${h}_${10 + d}.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                // The light must fade out before the edge, or the widget would look like a box
+                if (h == 521) for (y in 0 until h step 5)
+                    assertTrue("$name reaches the edge", (pic.getPixel(0, y) ushr 24) < 8 && (pic.getPixel(w - 1, y) ushr 24) < 8)
+            }
+        val day = Calendar.getInstance()
+        for (n in listOf(1, 8, 180, 365, 366)) {
+            day.set(2028, 0, 1, 12, 0); day.set(Calendar.DAY_OF_YEAR, n)
+            val pic = DayRenderer.render(context, 200, 200, Look.default(Kind.YEAR), false, day)
+            File(out, "phase_year_${1000 + n}.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    @Test fun wakesJustBeforeEachMinute() {
+        val m = 1_000_000L * Minute.LENGTH
+        // In the middle of a minute: two seconds before the next one
+        assertEquals(m + 58_000, Minute.wakeAt(m + 20_000, null))
+        // Woken early: prepare the coming minute and wake again for the one after
+        assertEquals(m + 60_000, Minute.soon(m + 58_010))
+        assertEquals(m + 118_000, Minute.wakeAt(m + 58_010, m + 60_000))
+        // Woken late, or by unlocking the phone: just draw now
+        assertNull(Minute.soon(m + 300))
+        assertNull(Minute.soon(m + 30_000))
+        assertEquals(m + 58_000, Minute.wakeAt(m + 300, null))
+        // A widget saved in the last second must not miss the change
+        assertEquals(m + 60_000, Minute.wakeAt(m + 59_500, null))
+        // Whatever happens, the next wake-up is in the future and never skips a minute
+        for (s in 0 until 60_000 step 137) {
+            val now = m + s
+            assertTrue(Minute.wakeAt(now, null) in (now + 1)..(m + 60_000))
+            Minute.soon(now)?.let { assertTrue(Minute.wakeAt(now, it) in (it + 1)..(it + Minute.LENGTH)) }
+        }
+    }
+
+    @Test fun drawsTheMinuteItIsToldTo() {
+        val look = Look(Kind.TYPE, "tall", hours = Look.HOURS_24)
+        val t = 1_798_000_020_000L
+        fun at(time: Long) = Now.at(time) { WidgetUpdater.render(context, look, 200, 200) }
+        assertTrue(at(t).sameAs(at(t + 1_000)))
+        assertFalse(at(t).sameAs(at(t + Minute.LENGTH)))
+        // and is back to the real time afterwards
+        assertTrue(kotlin.math.abs(Now.millis() - System.currentTimeMillis()) < 1_000)
+    }
+
+    private fun giveIcon() = org.robolectric.Shadows.shadowOf(context.packageManager)
+        .setApplicationIcon(context.packageName, context.getDrawable(R.mipmap.ic_launcher))
+
+    /** This app stands in for the user's apps: it is the only one with an icon in the test. */
+    @Test fun askBar() {
+        val out = File("build/previews").apply { mkdirs() }
+        val me = context.packageName
+        assertEquals(emptyList<String>(), Apps.installed(context, listOf("not.on.this.phone")))
+        assertEquals(Apps.MOST, Apps.installed(context, List(6) { me }).size)
+        giveIcon()
+        val blue = Look(Kind.ASK, "pill", first = 0xFFA8C8E8.toInt(), back = 0xFF131C2B.toInt())
+        for ((style, _) in Look.styles(Kind.ASK)) for (n in listOf(0, 3, 4)) for ((name, look) in listOf(
+            "solid" to blue, "see" to blue.copy(seeThrough = true), "none" to blue.copy(card = false), "normal" to blue.copy(oneColour = false))) {
+            val pic = WidgetUpdater.render(context, look.copy(style = style, apps = List(n) { me }), 750, 236)
+            File(out, "ask_${style}_${n}_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        // Without a readable icon there is a letter, with one the icon is drawn
+        org.robolectric.Shadows.shadowOf(context.packageManager).setApplicationIcon(me, null)
+        val letter = WidgetUpdater.render(context, blue.copy(apps = List(3) { me }), 750, 236)
+        File(out, "ask_letter.png").outputStream().use { letter.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        giveIcon()
+        assertFalse(letter.sameAs(WidgetUpdater.render(context, blue.copy(apps = List(3) { me }), 750, 236)))
+        val narrow = WidgetUpdater.render(context, blue.copy(apps = List(4) { me }), 480, 120)
+        File(out, "ask_narrow.png").outputStream().use { narrow.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        for ((style, _) in Look.styles(Kind.ASK)) {
+            val pick = WidgetUpdater.render(context, Look(Kind.ASK, style, apps = List(3) { me }), 600, 130)
+            File(out, "pick_ASK_$style.png").outputStream().use { pick.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        // The tap areas must sit where the icons are drawn
+        assertEquals(0.125f, com.rr.numio.widgets.draw.AskRenderer.CELL)
+        assertEquals(0.02f, com.rr.numio.widgets.draw.AskRenderer.END)
+        val root = WidgetUpdater.views(context, blue, 750, 236).apply(context, android.widget.FrameLayout(context))
+        listOf(R.id.ask_app_1, R.id.ask_app_2).forEach { root.findViewById<android.view.View>(it).visibility = android.view.View.VISIBLE }
+        root.measure(android.view.View.MeasureSpec.makeMeasureSpec(1000, android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(200, android.view.View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, 1000, 200)
+        assertEquals(730, root.findViewById<android.view.View>(R.id.ask_app_1).left)
+        assertEquals(980, root.findViewById<android.view.View>(R.id.ask_app_2).right)
+    }
+
+    /** Pictures of the real screens, to look at. */
+    @Test @Config(sdk = [35], qualifiers = "w411dp-h2400dp-xhdpi") fun screens() = screens(night = false)
+
+    @Test @Config(sdk = [35], qualifiers = "w411dp-h914dp-night-xhdpi") fun screensDark() = screens(night = true)
+
+    private fun screens(night: Boolean) {
+        val out = File("build/previews").apply { mkdirs() }
+        LookStore.save(context, 7, Look(Kind.ASK, "pill", first = 0xFFA8C8E8.toInt(), back = 0xFF131C2B.toInt(), apps = List(3) { context.packageName }))
+        giveIcon()
+        fun shot(name: String, type: Class<out android.app.Activity>, new: Look? = null, wait: Int = 60) {
+            val intent = Intent(context, type).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 7)
+            if (new != null) intent.putExtra(com.rr.numio.widgets.ui.EditActivity.NEW, new.toJson())
+            val a = org.robolectric.Robolectric.buildActivity(type, intent).setup().get()
+            // The previews are drawn on other threads: give them time to arrive
+            repeat(wait) { Thread.sleep(50); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50)) }
+            val v = a.window.decorView
+            val pic = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+            Canvas(pic).apply { drawColor(0xFF24405E.toInt()); v.draw(this) }
+            File(out, "screen_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            a.finish()
+        }
+        @Suppress("DEPRECATION")
+        context.sendStickyBroadcast(Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_LEVEL, 73)
+            .putExtra(BatteryManager.EXTRA_SCALE, 100).putExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_DISCHARGING))
+        if (night) {
+            shot("home_dark", com.rr.numio.widgets.ui.MainActivity::class.java)
+            shot("edit_countdown", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN, "pookalam").copy(day = "2027-08-25", title = "Onam"))
+            shot("edit_star", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR))
+            shot("edit_moon", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.MOON, "photo", card = false, glow = true, moonName = false))
+        } else {
+            shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)
+            shot("home", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 300)
+            shot("edit_type", com.rr.numio.widgets.ui.EditActivity::class.java, com.rr.numio.widgets.ui.Showcase.all.first { it.look.style == "pixel" && it.look.kind == Kind.TYPE }.look, wait = 200)
+        }
+    }
+
+    /** The wall in the app must show every design, and nothing twice. */
+    @Test fun wallShowsEveryDesign() {
+        val shown = com.rr.numio.widgets.ui.Showcase.all
+        for (kind in Kind.entries) for ((style, _) in Look.styles(kind))
+            assertTrue("$kind $style is missing", shown.any { it.look.kind == kind && it.look.style == style })
+        assertEquals(shown.size, shown.map { it.key }.toSet().size)
+    }
+
+    @Test fun askBarColoursStayVisible() {
+        val ink = 0xFF191815.toInt()
+        assertEquals(Look.CREAM, com.rr.numio.widgets.draw.seenOn(ink, Look.DARK))      // black on black
+        assertEquals(ink, com.rr.numio.widgets.draw.seenOn(Look.CREAM, -1))             // cream on white
+        assertEquals(Look.AMBER, com.rr.numio.widgets.draw.seenOn(Look.AMBER, Look.DARK))
+        giveIcon()
+        val out = File("build/previews").apply { mkdirs() }
+        for ((style, _) in Look.styles(Kind.ASK)) {
+            val pic = WidgetUpdater.render(context, Look(Kind.ASK, style, first = ink, back = Look.DARK, apps = List(4) { context.packageName }), 750, 236)
+            File(out, "ask_dark_$style.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    /** Text on a badge or pill must be readable in every colour that can be picked, black included. */
+    @Test fun textOnColourIsReadable() {
+        val out = File("build/previews").apply { mkdirs() }
+        val looks = listOf(
+            Look(Kind.TYPE, "tall", second = 0xFF7A2E2A.toInt(), back = Look.AMBER, layout = "badge"),
+            Look(Kind.POSTER, "bold"), Look(Kind.DATE, "pill")
+        )
+        for (base in looks) for ((n, colour) in listOf(0xFF191815, 0xFF1F3A8A, 0xFF7A2E2A, 0xFFFFC21A, 0xFFFFFFFF).withIndex()) {
+            val first = colour.toInt()
+            val pic = WidgetUpdater.render(context, base.copy(first = first), if (base.kind == Kind.POSTER) 600 else 300, 300)
+            File(out, "readable_${base.kind}_$n.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            // Along the rows of the badge or pill: enough of the colour, and text that stands out from it
+            var clear = 0
+            for (y in 0 until pic.height) {
+                val row = (0 until pic.width).map { pic.getPixel(it, y) }
+                if (row.count { it == first } < pic.width / 8) continue
+                val from = row.indexOf(first); val to = row.lastIndexOf(first)
+                clear += row.subList(from, to + 1).count {
+                    it ushr 24 == 255 && androidx.core.graphics.ColorUtils.calculateContrast(it, first or (255 shl 24)) > 4
+                }
+            }
+            assertTrue("${base.kind} in colour $n: $clear", clear > 300)
+        }
+    }
+
+    @Test fun colourCodes() {
+        assertEquals(0xFFFFC21A.toInt(), parseHex("#ffc21a"))
+        assertNull(parseHex("FFC21"))
+        assertNull(parseHex("-12345"))
+    }
+
+    @Test fun neverAsksForInternet() {
+        val asked = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+            .requestedPermissions.orEmpty().toList()
+        assertFalse(asked.contains(Manifest.permission.INTERNET))
+        assertFalse(asked.contains(Manifest.permission.ACCESS_NETWORK_STATE))
+    }
+
+    /** Draws every design into app/build/previews, to look at after a build. */
+    @Test fun drawEveryDesign() {
+        val out = File("build/previews").apply { mkdirs() }
+        fun save(name: String, look: Look, b: Battery = Battery(73, false), w: Int = if (look.kind == Kind.POSTER) 800 else 400, h: Int = 400, small: Boolean = false) {
+            val picture = WidgetUpdater.render(context, look, w, h, small, b)
+            val page = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            Canvas(page).apply { drawColor(0xFF4A5A5E.toInt()); drawBitmap(picture, 0f, 0f, null) }
+            // Something was really drawn, not only the empty page
+            val seen = HashSet<Int>()
+            for (x in 0 until w step 3) for (y in 0 until h step 3) seen += page.getPixel(x, y)
+            assertTrue("$name looks empty", seen.size > 2)
+            File(out, "$name.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        for (kind in Kind.entries) for ((style, _) in Look.styles(kind)) {
+            val look = Look.default(kind, style)
+            val pick = WidgetUpdater.render(context, look, 300, 300, battery = Battery(73, false))
+            File(out, "pick_${kind}_$style.png").outputStream().use { pick.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            if (look.canSeeThrough) for ((shape, _) in look.shapes.drop(2)) save("shape_${shape}_${kind}_$style", look.copy(shape = shape))
+            save("${kind}_$style", look)
+            if (look.canHideCard) save("${kind}_${style}_clear", look.copy(card = false), Battery(47, true))
+        }
+        for (layout in listOf("side", "badge")) save("TYPE_layout_$layout", Look(Kind.TYPE, "joti", layout = layout))
+        // The tall and wide shapes launchers really give
+        for (kind in Kind.entries - Kind.POSTER - Kind.ASK) for ((style, _) in Look.styles(kind)) {
+            save("tall_${kind}_$style", Look.default(kind, style), Battery(33, true), 400, 595)
+            save("none_${kind}_$style", Look.default(kind, style).copy(card = false), Battery(33, false), 350, 521)
+            save("see_${kind}_$style", Look.default(kind, style).copy(seeThrough = true), Battery(33, false), 350, 521)
+            save("wide_none_${kind}_$style", Look.default(kind, style).copy(card = false), Battery(33, true), 350, 236)
+            save("wide_${kind}_$style", Look.default(kind, style), Battery(33, true), 800, 250)
+            // 2×1 and 1×1, at their real size on a phone
+            save("half_${kind}_$style", Look.default(kind, style), Battery(33, false), 350, 236)
+            save("one_${kind}_$style", Look.default(kind, style), Battery(33, false), 150, 236, small = true)
+            save("one_full_${kind}_$style", Look.default(kind, style).copy(card = false), Battery(100, true), 150, 236, small = true)
+        }
+        save("tall_square", Look(Kind.BATTERY, "tank", shape = Look.SHAPE_SQUARE), Battery(33, false), 400, 595)
+        // The clock and its reflection, to lay over a wallpaper
+        for (font in listOf("pixel", "choko", "tall", "serif")) for (layout in listOf("stacked", "water")) {
+            val pic = WidgetUpdater.render(context, Look(Kind.TYPE, font, first = 0xFFC0392B.toInt(), second = -1, card = false, layout = layout), 540, 520)
+            File(out, "water_${font}_$layout.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        save("water_wide", Look(Kind.TYPE, "pixel", layout = "water"), w = 700, h = 300)
+        save("BATTERY_tank_low", Look(Kind.BATTERY, "tank"), Battery(12, false))
+        save("BATTERY_tank_full", Look(Kind.BATTERY, "tank", back = Look.CREAM), Battery(100, true))
+        save("BATTERY_petals_full", Look(Kind.BATTERY, "petals", back = Look.CREAM), Battery(100, true))
+        save("BATTERY_dots_unknown", Look(Kind.BATTERY, "dots"), Battery(null, false))
+    }
+}

@@ -1,0 +1,203 @@
+package com.rr.numio.widgets
+
+import android.content.Context
+import android.text.format.DateFormat
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** The widgets the launcher knows about. */
+enum class Kind(val label: String, val size: String) {
+    POSTER("Poster clock", "4×2"),
+    TYPE("Type clock", "2×2"),
+    CLOCK("Shape clock", "2×2"),
+    BATTERY("Battery", "2×2"),
+    MOON("Moon", "2×2"),
+    YEAR("Year garden", "2×2"),
+    DATE("Date", "2×2"),
+    STAR("Paper star", "2×2"),
+    COUNTDOWN("Countdown", "2×2"),
+    ASK("Ask bar", "4×1");
+
+    /** Takes a whole row in the app */
+    val wide get() = this == POSTER || this == ASK
+}
+
+/**
+ * Everything one placed widget needs to draw itself.
+ * Each widget on the home screen has its own Look, so two of the same kind can be different.
+ */
+data class Look(
+    val kind: Kind,
+    /** Type: the font. The others: the design. */
+    val style: String,
+    val first: Int = AMBER,
+    val second: Int = CREAM,
+    val back: Int = DARK,
+    /** false = no background, straight on the wallpaper */
+    val card: Boolean = true,
+    /** The background colour lets the wallpaper show through */
+    val seeThrough: Boolean = false,
+    /** Type clock only */
+    val layout: String = "stacked",
+    val outline: Boolean = false,
+    /** All but Poster and Date: one of the SHAPE_ values */
+    val shape: String = SHAPE_FILL,
+    /** Moon only: how it looks from the southern half of the world */
+    val south: Boolean = false,
+    /** Moon only: write the phase under it */
+    val moonName: Boolean = true,
+    /** Moon only, without a background: light around it, as strong as the phase */
+    val glow: Boolean = false,
+    /** Moon photo only: slightly blue, for night wallpapers */
+    val cool: Boolean = false,
+    /** Star only: write the time under it */
+    val time: Boolean = true,
+    /** Countdown only: New Year, Christmas or a date like 2027-04-15 */
+    val day: String = Countdown.NEW_YEAR,
+    /** Countdown only: the name of your own day */
+    val title: String = "",
+    /** Countdown only: your own day comes back every year */
+    val yearly: Boolean = true,
+    val hours: String = HOURS_PHONE,
+    /** Ask bar only: package names of the picked apps, in order */
+    val apps: List<String> = emptyList(),
+    /** Ask bar only: use the one-colour version of app icons where there is one */
+    val oneColour: Boolean = true
+) {
+    fun is24(context: Context): Boolean = when (hours) {
+        HOURS_12 -> false
+        HOURS_24 -> true
+        else -> DateFormat.is24HourFormat(context)
+    }
+
+    // Which options make sense for this design (the editor hides the rest)
+    val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo")
+    val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR
+    /** A Type clock or star mirrored in water. It is always straight on the wallpaper, so it has no card. */
+    val isReflection get() = (kind == Kind.TYPE || kind == Kind.STAR) && layout == "water"
+
+    val canHideCard get() = when (kind) {
+        Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
+        Kind.DATE -> false
+        Kind.TYPE, Kind.STAR -> !isReflection
+        else -> true
+    }
+    val canSeeThrough get() = kind != Kind.POSTER && kind != Kind.DATE && !isReflection
+    val usesBack get() = canSeeThrough && card
+
+    /** The background as it is painted. [back] itself stays solid, for choosing readable text. */
+    val backPaint get() = if (seeThrough) (back and 0xFFFFFF) or (0x80 shl 24) else back
+
+    /** Light shadows help when the wallpaper is visible behind the text. */
+    val needsShadow get() = !card || seeThrough
+    val usesShape get() = kind != Kind.ASK && canSeeThrough && (card || fillsBoard || style in listOf("words", "quiet"))
+    val canGlow get() = kind == Kind.MOON && !card
+    val canBeCool get() = kind == Kind.MOON && style == "photo"
+    val usesHemisphere get() = kind == Kind.MOON
+
+    /** Drawn right up to the edges, so a flower or circle would cut it off. */
+    private val fillsBoard get() = kind == Kind.YEAR ||
+        (kind == Kind.BATTERY && style in listOf("tank", "dots")) ||
+        (kind == Kind.CLOCK && style in listOf("split", "giant"))
+
+    /** The card shapes this design can have. */
+    val shapes get() = if (isReflection) SHAPES.take(1) else if (card && !fillsBoard) SHAPES else SHAPES.take(2)
+
+    /** The shape to draw: one that doesn't suit this design becomes "fill". */
+    val drawnShape get() = if (shapes.any { it.first == shape }) shape else SHAPE_FILL
+    val usesHours get() = kind in listOf(Kind.POSTER, Kind.TYPE, Kind.CLOCK) || (kind == Kind.STAR && time && !isReflection)
+
+    fun toJson(): String = JSONObject()
+        .put("v", 1).put("kind", kind.name).put("style", style)
+        .put("first", first).put("second", second).put("back", back)
+        .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
+        .put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
+        .put("apps", JSONArray(apps)).put("oneColour", oneColour)
+        .toString()
+
+    companion object {
+        const val AMBER = 0xFFFFC21A.toInt()
+        const val CREAM = 0xFFF1EEE6.toInt()
+        const val DARK = 0xFF1D1D25.toInt()
+
+        const val PAPER = 0xFFFBF3E2.toInt()
+        const val FOREST = 0xFF24452F.toInt()
+
+        const val NIGHT = 0xFF14213A.toInt()
+        const val STAR_RED = 0xFFE0342B.toInt()
+        const val STAR_LIGHT = 0xFFFFD66B.toInt()
+
+        const val SHAPE_FILL = "fill"
+        const val SHAPE_SQUARE = "square"
+        const val SHAPE_CIRCLE = "circle"
+        const val SHAPE_FLOWER = "flower"
+        const val SHAPE_LEAF = "leaf"
+        val SHAPES = listOf(
+            SHAPE_FILL to "Fill the space", SHAPE_SQUARE to "Square",
+            SHAPE_CIRCLE to "Circle", SHAPE_FLOWER to "Flower", SHAPE_LEAF to "Leaf"
+        )
+
+        const val HOURS_PHONE = "phone"
+        const val HOURS_12 = "12"
+        const val HOURS_24 = "24"
+
+        /** key to label */
+        fun styles(kind: Kind): List<Pair<String, String>> = when (kind) {
+            Kind.POSTER -> listOf(
+                "sketch" to "Sketch", "bubble" to "Bubble", "bloom" to "Bloom",
+                "sadhya" to "Sadhya", "marker" to "Marker", "bold" to "Bold"
+            )
+            Kind.TYPE -> com.rr.numio.widgets.draw.TypeFonts.fonts.map { it.first to it.second }
+            Kind.CLOCK -> listOf(
+                "dial" to "Dial", "split" to "Split", "giant" to "Giant",
+                "words" to "Words", "orbit" to "Orbit", "quiet" to "Quiet"
+            )
+            Kind.BATTERY -> listOf(
+                "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words"
+            )
+            Kind.MOON -> listOf("photo" to "Photo", "drawn" to "Drawn", "dots" to "Dots")
+            Kind.YEAR -> listOf("garden" to "Garden")
+            Kind.DATE -> listOf("tearoff" to "Tear-off", "pill" to "Pill")
+            Kind.STAR -> listOf("paper" to "Kerala star", "burst" to "Many points", "pixel" to "Pixel star")
+            Kind.COUNTDOWN -> listOf("fireworks" to "Fireworks", "pookalam" to "Pookalam", "flip" to "Flip board", "words" to "Words")
+            Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
+        }
+
+        fun default(kind: Kind, style: String = styles(kind).first().first) = Look(
+            kind, style,
+            first = if (kind == Kind.STAR) STAR_RED else AMBER,
+            second = if (kind == Kind.STAR) STAR_LIGHT else CREAM,
+            back = if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
+        )
+
+        /** Reads a saved look. Anything missing or unknown falls back to the default. */
+        fun fromJson(text: String?): Look? = runCatching {
+            val o = JSONObject(text ?: return null)
+            val kind = Kind.valueOf(o.getString("kind"))
+            val d = default(kind)
+            Look(
+                kind = kind,
+                style = o.optString("style").takeIf { s -> styles(kind).any { it.first == s } } ?: d.style,
+                first = o.optInt("first", d.first),
+                second = o.optInt("second", d.second),
+                back = o.optInt("back", d.back),
+                card = o.optBoolean("card", d.card),
+                seeThrough = o.optBoolean("see", d.seeThrough),
+                layout = o.optString("layout", d.layout),
+                outline = o.optBoolean("outline", d.outline),
+                shape = o.optString("shape", if (o.optBoolean("square")) SHAPE_SQUARE else d.shape),
+                south = o.optBoolean("south", d.south),
+                moonName = o.optBoolean("moonName", d.moonName),
+                glow = o.optBoolean("glow", d.glow),
+                cool = o.optBoolean("cool", d.cool),
+                time = o.optBoolean("time", d.time),
+                day = o.optString("day", d.day),
+                title = o.optString("title", d.title),
+                yearly = o.optBoolean("yearly", d.yearly),
+                hours = o.optString("hours", d.hours),
+                apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
+                oneColour = o.optBoolean("oneColour", d.oneColour)
+            )
+        }.getOrNull()
+    }
+}

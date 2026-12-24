@@ -1,1 +1,81 @@
-# numio-widgets
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/icon.png" width="128" alt="Widgets by Numio icon" />
+</p>
+
+<h1 align="center">Widgets by Numio</h1>
+
+<p align="center">
+  Home screen widgets with character, for Android.<br/>
+  No ads. No tracking. No internet permission.
+</p>
+
+<p align="center">🌐 Part of <a href="https://getnumio.org">Numio</a></p>
+
+> Early test version. Not released yet.
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="320" alt="A home screen at night with a glowing paper star, the moon, a pixel clock, a battery ring and the Ask bar" />
+</p>
+
+## ✨ Widgets
+
+- **Poster clock** (4×2): Sketch, Bubble, Bloom, Sadhya, Marker and Bold
+- **Type clock** (2×2): 9 fonts, 4 layouts (one is a water reflection), two colours
+- **Shape clock** (2×2): Dial, Split, Giant, Words, Orbit and Quiet
+- **Battery** (2×2): Tank, Hundred dots, Petals, Ring and Words
+- **Moon** (2×2): Photo, Drawn and Dots
+- **Year garden** (2×2): one more flower opens every week
+- **Date** (2×2): Tear-off and Pill
+- **Paper star** (2×2): the glowing Christmas star of Kerala, as Kerala star, Many points and Pixel star
+- **Countdown** (2×2): days until New Year, Christmas or your own day, as Fireworks, Pookalam, Flip board and Words
+- **Ask bar** (4×1): write something and send it to any app, or open your favourite apps. Your text is never saved.
+
+All but the Poster clock and the Ask bar can shrink to 1×1.
+
+Every widget on your home screen has its own design, colours and background.
+Tap a widget to change it.
+
+## 🔒 Permissions
+
+Only exact alarms, used to redraw the widgets once a minute. It never wakes the phone.
+
+## 📱 Requirements
+
+Android 8.0 (API 26) or higher
+
+## 🔤 Fonts
+
+Bundled in the app. Their licences are in the [licenses](licenses/) folder:
+
+- [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) by Font Diner (Apache License 2.0)
+- [Bangers](https://fonts.google.com/specimen/Bangers) by Vernon Adams (SIL OFL 1.1)
+- [Baloo 2](https://fonts.google.com/specimen/Baloo+2) by Ek Type (SIL OFL 1.1), ExtraBold, Latin subset
+- [Fraunces](https://fonts.google.com/specimen/Fraunces) by Undercase Type (SIL OFL 1.1), Bold, Latin subset
+- [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond) by Christian Thalmann (SIL OFL 1.1), Bold, Latin subset
+- [DM Serif Display](https://fonts.google.com/specimen/DM+Serif+Display) by Colophon Foundry (SIL OFL 1.1), Latin subset
+- [Anton](https://fonts.google.com/specimen/Anton) by Vernon Adams (SIL OFL 1.1), Latin subset
+- [Rubik Mono One](https://fonts.google.com/specimen/Rubik+Mono+One) by Hubert and Fischer (SIL OFL 1.1), Latin subset
+- [Bungee](https://fonts.google.com/specimen/Bungee) by David Jonathan Ross (SIL OFL 1.1), Latin subset
+- [Pirata One](https://fonts.google.com/specimen/Pirata+One) by Rodrigo Fuenzalida and Nicolas Massi (SIL OFL 1.1)
+- [Joti One](https://fonts.google.com/specimen/Joti+One) by Eduardo Tunni (SIL OFL 1.1)
+- [Moirai One](https://fonts.google.com/specimen/Moirai+One) by Jiyeon Park (SIL OFL 1.1), Latin subset
+- [Chokokutai](https://fonts.google.com/specimen/Chokokutai) by Font Zone 108 (SIL OFL 1.1), Latin subset
+- [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) by CodeMan38 (SIL OFL 1.1)
+
+## 🎨 Drawings
+
+The Poster and Type clocks come from [Clock by Numio](https://github.com/rag-creation/numio-clock).
+The Sketch digits and letters are hand-drawn by RR.
+The moon photo was filmed by RR. The moon's phase is worked out on the phone, with formulas from
+Jean Meeus, *Astronomical Algorithms*.
+The wallpaper in the screenshot was made with ChatGPT. It is not part of the app.
+The back arrow is based on [Feather](https://github.com/feathericons/feather) by Cole Bemis, MIT licence
+([licenses/MIT-Feather.txt](licenses/MIT-Feather.txt)).
+
+## 📄 License
+
+GPL-3.0, see [LICENSE](LICENSE)
+
+## 💛 About
+
+Built by RR with help from Claude.
