@@ -108,7 +108,6 @@ object Showcase {
         Show(photoClock("dial"), 1f, Color(BRICK)),
         Show(photoClock("duo").copy(first = AMBER, back = NIGHT), TALL),
         Show(photoClock("round").copy(back = LAVENDER)),
-        Show(photoClock("pixel").copy(back = INK)),
         Show(Look.default(Kind.PHOTO, "shape").copy(shape = Look.SHAPE_FLOWER), 1f, Color(PLUM)),
         Show(type("moirai", AMBER, CREAM, PLUM), 1f),
         Show(type("tall", INK, BRICK, AMBER, layout = "badge"), TALL),

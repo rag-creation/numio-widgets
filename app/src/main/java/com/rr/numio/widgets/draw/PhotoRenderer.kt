@@ -278,7 +278,7 @@ object PhotoRenderer {
 
     // ── Photo clock ─────────────────────────────────────────────────────────
     val CLOCKS = listOf(
-        "stacked" to "Block", "serif" to "Serif", "round" to "Round", "pixel" to "Pixel",
+        "stacked" to "Block", "serif" to "Serif", "round" to "Round",
         "duo" to "Half photo", "cut" to "Cut through", "tiles" to "Tiles", "dial" to "Dial"
     )
 
@@ -286,7 +286,6 @@ object PhotoRenderer {
     private fun face(layout: String): Pair<Int, Float> = when (layout) {
         "serif", "duo" -> R.font.dmserif_display to 1.2f
         "round" -> R.font.baloo2_extrabold to 1.15f
-        "pixel" -> R.font.press_start to 1f
         else -> R.font.anton to 1.55f
     }
 
@@ -294,7 +293,7 @@ object PhotoRenderer {
     private fun digits(context: Context, rows: List<String>, box: RectF, layout: String): List<Path> {
         val (font, most) = face(layout)
         val p = text(context, font, 100f, WHITE, Paint.Align.LEFT)
-        val gap = if (layout == "pixel") 16f else 9f
+        val gap = 9f
         val tall = (box.height() - gap * (rows.size - 1)) / rows.size
         val made = rows.map { s ->
             val path = Path(); p.getTextPath(s, 0, s.length, 0f, 0f, path)
