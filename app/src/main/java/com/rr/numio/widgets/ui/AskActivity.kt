@@ -141,6 +141,9 @@ private fun AskBox(
                     val icon = remember(app) { Apps.icon(context, app)?.toBitmap(144, 144)?.asImageBitmap() }
                     Send(name, ink, Modifier.weight(1f), onClick = { onSend(app, text) }) {
                         if (icon != null) Image(icon, null, Modifier.size(46.dp).clip(CircleShape))
+                        else Box(contentAlignment = Alignment.Center, modifier = Modifier.size(46.dp).clip(CircleShape).background(accent)) {
+                            Text(name.take(1).uppercase(), color = back, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
                 Send("More", ink, Modifier.weight(1f), enabled = text.isNotBlank(), onClick = { onSend(null, text) }) {

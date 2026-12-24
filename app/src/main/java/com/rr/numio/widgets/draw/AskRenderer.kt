@@ -37,8 +37,10 @@ object AskRenderer {
 
         // Pill: dark bar, coloured icons. Leaf: coloured bar, dark icons.
         val barColor = if (leaf) look.first else look.back
-        if (look.card) c.drawPath(shape(bar, leaf), fill(if (look.seeThrough) faint(barColor, 0x80) else barColor))
+        if (look.card) c.drawPath(shape(bar, leaf), fill(if (look.seeThrough) faint(barColor, if (leaf) 0xB8 else 0x80) else barColor))
         val ink = if (look.card) inkOn(barColor) else Look.CREAM
+        // A dark shadow under dark letters only blurs them
+        val shadow = look.needsShadow && ink == Look.CREAM
         val iconBack = if (leaf && look.card) look.back else look.first
 
         val apps = Apps.installed(context, look.apps)
@@ -54,8 +56,8 @@ object AskRenderer {
         // The pen and the words, as many as fit before the icons
         val pen = tall * 0.36f
         val x = bar.left + tall * 0.36f
-        pen(c, x, bar.centerY() - pen / 2, pen, if (leaf && look.card) ink else look.first, look.needsShadow)
-        val p = text(context, R.font.baloo2_extrabold, tall * 0.31f, ink, Paint.Align.LEFT, look.needsShadow)
+        pen(c, x, bar.centerY() - pen / 2, pen, if (leaf && look.card) ink else look.first, shadow)
+        val p = text(context, R.font.baloo2_extrabold, tall * 0.31f, ink, Paint.Align.LEFT, shadow)
         val start = x + pen + tall * 0.16f
         val room = firstX - start - tall * 0.08f
         listOf("Ask or write", "Ask").firstOrNull { p.measureText(it) <= room }?.let {
@@ -73,7 +75,14 @@ object AskRenderer {
 
     /** The app's own icon from this phone: its one-colour version if it has one, otherwise the normal one. */
     private fun icon(context: Context, c: Canvas, id: String, r: RectF, back: Int, leaf: Boolean, oneColour: Boolean) {
-        val d = Apps.icon(context, id) ?: return
+        val d = Apps.icon(context, id)
+        if (d == null) {
+            // No readable icon: the first letter of the app's name
+            c.drawPath(shape(r, leaf), fill(back))
+            val p = text(context, R.font.baloo2_extrabold, r.height() * 0.55f, inkOn(back), Paint.Align.CENTER)
+            c.drawText(Apps.name(context, id).take(1).uppercase(), r.centerX(), r.centerY() - (p.ascent() + p.descent()) / 2f, p)
+            return
+        }
         val mono = if (oneColour && Build.VERSION.SDK_INT >= 33) (d as? AdaptiveIconDrawable)?.monochrome else null
         c.save()
         c.clipPath(shape(r, leaf))

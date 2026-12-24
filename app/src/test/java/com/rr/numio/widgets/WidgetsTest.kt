@@ -176,18 +176,28 @@ class WidgetsTest {
         assertTrue(kotlin.math.abs(Now.millis() - System.currentTimeMillis()) < 1_000)
     }
 
+    private fun giveIcon() = org.robolectric.Shadows.shadowOf(context.packageManager)
+        .setApplicationIcon(context.packageName, context.getDrawable(R.mipmap.ic_launcher))
+
     /** This app stands in for the user's apps: it is the only one with an icon in the test. */
     @Test fun askBar() {
         val out = File("build/previews").apply { mkdirs() }
         val me = context.packageName
         assertEquals(emptyList<String>(), Apps.installed(context, listOf("not.on.this.phone")))
         assertEquals(Apps.MOST, Apps.installed(context, List(6) { me }).size)
+        giveIcon()
         val blue = Look(Kind.ASK, "pill", first = 0xFFA8C8E8.toInt(), back = 0xFF131C2B.toInt())
         for ((style, _) in Look.styles(Kind.ASK)) for (n in listOf(0, 3, 4)) for ((name, look) in listOf(
             "solid" to blue, "see" to blue.copy(seeThrough = true), "none" to blue.copy(card = false), "normal" to blue.copy(oneColour = false))) {
             val pic = WidgetUpdater.render(context, look.copy(style = style, apps = List(n) { me }), 750, 236)
             File(out, "ask_${style}_${n}_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+        // Without a readable icon there is a letter, with one the icon is drawn
+        org.robolectric.Shadows.shadowOf(context.packageManager).setApplicationIcon(me, null)
+        val letter = WidgetUpdater.render(context, blue.copy(apps = List(3) { me }), 750, 236)
+        File(out, "ask_letter.png").outputStream().use { letter.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        giveIcon()
+        assertFalse(letter.sameAs(WidgetUpdater.render(context, blue.copy(apps = List(3) { me }), 750, 236)))
         val narrow = WidgetUpdater.render(context, blue.copy(apps = List(4) { me }), 480, 120)
         File(out, "ask_narrow.png").outputStream().use { narrow.compress(Bitmap.CompressFormat.PNG, 100, it) }
         for ((style, _) in Look.styles(Kind.ASK)) {
@@ -210,6 +220,7 @@ class WidgetsTest {
     @Test @Config(sdk = [35], qualifiers = "w411dp-h914dp-xxhdpi") fun screens() {
         val out = File("build/previews").apply { mkdirs() }
         LookStore.save(context, 7, Look(Kind.ASK, "pill", first = 0xFFA8C8E8.toInt(), back = 0xFF131C2B.toInt(), apps = List(3) { context.packageName }))
+        giveIcon()
         fun <T : android.app.Activity> shot(name: String, type: Class<T>) {
             val intent = Intent(context, type).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 7)
             val a = org.robolectric.Robolectric.buildActivity(type, intent).setup().get()
