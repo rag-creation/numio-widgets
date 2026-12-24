@@ -93,7 +93,7 @@ class EditActivity : ComponentActivity() {
 
 private val COLOURS = listOf(
     0xFFFFC21A to "Amber", 0xFFFF7A5C to "Coral", 0xFFF2A7BE to "Pink", 0xFFB9A3F0 to "Lavender",
-    0xFF4C7DFF to "Cobalt", 0xFF6FD3D6 to "Teal", 0xFF7FB069 to "Leaf green",
+    0xFF4C7DFF to "Cobalt", 0xFFA8C8E8 to "Moonlight", 0xFF6FD3D6 to "Teal", 0xFF7FB069 to "Leaf green",
     0xFFF1EEE6 to "Cream", 0xFFFFFFFF to "White", 0xFF191815 to "Ink"
 )
 private val BACKS = listOf(
@@ -130,6 +130,7 @@ private fun Editor(start: Look, shape: Shape, onBack: () -> Unit, onSave: (Look)
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)
         ) {
+            if (look.kind == Kind.ASK) AppChoice(look.apps) { set(look.copy(apps = it)) }
             if (Look.styles(look.kind).size > 1) Choice(if (look.kind == Kind.TYPE) "Font" else "Design", Look.styles(look.kind), look.style) { set(look.copy(style = it)) }
             if (look.kind == Kind.TYPE) {
                 Choice("Layout", TypeFonts.layouts, look.layout) { set(look.copy(layout = it)) }
@@ -147,6 +148,7 @@ private fun Editor(start: Look, shape: Shape, onBack: () -> Unit, onSave: (Look)
                 Choice("Shape", look.shapes, look.drawnShape) { set(look.copy(shape = it)) }
             }
             if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }
+            if (look.kind == Kind.ASK) Toggle("One-colour icons", look.oneColour) { set(look.copy(oneColour = it)) }
             if (look.kind == Kind.MOON) Toggle("Show the phase name", look.moonName) { set(look.copy(moonName = it)) }
             if (look.canGlow) Toggle("Glow", look.glow) { set(look.copy(glow = it)) }
             if (look.canBeCool) Toggle("Cool light", look.cool) { set(look.copy(cool = it)) }

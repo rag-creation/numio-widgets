@@ -49,12 +49,12 @@ fun rememberMinute(): Long {
 /** Width ÷ height, and whether it is about one cell small. */
 data class Shape(val ratio: Float, val small: Boolean = false)
 
-private fun usualShape(kind: Kind) = Shape(if (kind == Kind.POSTER) 2f else 1f)
+private fun usualShape(kind: Kind) = Shape(if (kind == Kind.POSTER) 2f else if (kind == Kind.ASK) 4f else 1f)
 
 /** The shape of a placed widget, so its preview has the shape it has on the home screen. */
 fun placedShape(context: Context, id: Int, kind: Kind): Shape {
     val (w, h) = WidgetUpdater.pixels(context, id, kind)
-    return Shape((w.toFloat() / h).coerceIn(0.5f, 4f), WidgetUpdater.isSmall(context, id, kind))
+    return Shape((w.toFloat() / h).coerceIn(0.5f, 5f), WidgetUpdater.isSmall(context, id, kind))
 }
 
 /** The same drawing code as the real widget, so the preview can't differ from it. */

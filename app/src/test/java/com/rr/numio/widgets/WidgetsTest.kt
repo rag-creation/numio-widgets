@@ -33,7 +33,7 @@ class WidgetsTest {
 
     @Test fun looksSurviveSaving() {
         val look = Look(Kind.TYPE, "tall", first = 0xFF123456.toInt(), second = -1, back = 5, card = false, seeThrough = true,
-            layout = "badge", outline = true, shape = Look.SHAPE_LEAF, south = true, moonName = false, glow = true, cool = true, hours = Look.HOURS_24)
+            layout = "badge", outline = true, shape = Look.SHAPE_LEAF, south = true, moonName = false, glow = true, cool = true, apps = listOf("a.b", "c.d"), oneColour = false, hours = Look.HOURS_24)
         assertEquals(look, Look.fromJson(look.toJson()))
         assertNull(Look.fromJson("rubbish"))
         assertNull(Look.fromJson(null))
@@ -176,6 +176,53 @@ class WidgetsTest {
         assertTrue(kotlin.math.abs(Now.millis() - System.currentTimeMillis()) < 1_000)
     }
 
+    /** This app stands in for the user's apps: it is the only one with an icon in the test. */
+    @Test fun askBar() {
+        val out = File("build/previews").apply { mkdirs() }
+        val me = context.packageName
+        assertEquals(emptyList<String>(), Apps.installed(context, listOf("not.on.this.phone")))
+        assertEquals(Apps.MOST, Apps.installed(context, List(6) { me }).size)
+        val blue = Look(Kind.ASK, "pill", first = 0xFFA8C8E8.toInt(), back = 0xFF131C2B.toInt())
+        for ((style, _) in Look.styles(Kind.ASK)) for (n in listOf(0, 3, 4)) for ((name, look) in listOf(
+            "solid" to blue, "see" to blue.copy(seeThrough = true), "none" to blue.copy(card = false), "normal" to blue.copy(oneColour = false))) {
+            val pic = WidgetUpdater.render(context, look.copy(style = style, apps = List(n) { me }), 750, 236)
+            File(out, "ask_${style}_${n}_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val narrow = WidgetUpdater.render(context, blue.copy(apps = List(4) { me }), 480, 120)
+        File(out, "ask_narrow.png").outputStream().use { narrow.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        for ((style, _) in Look.styles(Kind.ASK)) {
+            val pick = WidgetUpdater.render(context, Look(Kind.ASK, style, apps = List(3) { me }), 600, 130)
+            File(out, "pick_ASK_$style.png").outputStream().use { pick.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        // The tap areas must sit where the icons are drawn
+        assertEquals(0.125f, com.rr.numio.widgets.draw.AskRenderer.CELL)
+        assertEquals(0.02f, com.rr.numio.widgets.draw.AskRenderer.END)
+        val root = WidgetUpdater.views(context, blue, 750, 236).apply(context, android.widget.FrameLayout(context))
+        listOf(R.id.ask_app_1, R.id.ask_app_2).forEach { root.findViewById<android.view.View>(it).visibility = android.view.View.VISIBLE }
+        root.measure(android.view.View.MeasureSpec.makeMeasureSpec(1000, android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(200, android.view.View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, 1000, 200)
+        assertEquals(730, root.findViewById<android.view.View>(R.id.ask_app_1).left)
+        assertEquals(980, root.findViewById<android.view.View>(R.id.ask_app_2).right)
+    }
+
+    /** Pictures of the real screens, to look at. */
+    @Test @Config(sdk = [35], qualifiers = "w411dp-h914dp-xxhdpi") fun screens() {
+        val out = File("build/previews").apply { mkdirs() }
+        LookStore.save(context, 7, Look(Kind.ASK, "pill", first = 0xFFA8C8E8.toInt(), back = 0xFF131C2B.toInt(), apps = List(3) { context.packageName }))
+        fun <T : android.app.Activity> shot(name: String, type: Class<T>) {
+            val intent = Intent(context, type).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 7)
+            val a = org.robolectric.Robolectric.buildActivity(type, intent).setup().get()
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            val v = a.window.decorView
+            val pic = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+            Canvas(pic).apply { drawColor(0xFF24405E.toInt()); v.draw(this) }
+            File(out, "screen_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)
+        shot("home", com.rr.numio.widgets.ui.MainActivity::class.java)
+    }
+
     @Test fun colourCodes() {
         assertEquals(0xFFFFC21A.toInt(), parseHex("#ffc21a"))
         assertNull(parseHex("FFC21"))
@@ -212,7 +259,7 @@ class WidgetsTest {
         }
         for (layout in listOf("side", "badge")) save("TYPE_layout_$layout", Look(Kind.TYPE, "joti", layout = layout))
         // The tall and wide shapes launchers really give
-        for (kind in Kind.entries - Kind.POSTER) for ((style, _) in Look.styles(kind)) {
+        for (kind in Kind.entries - Kind.POSTER - Kind.ASK) for ((style, _) in Look.styles(kind)) {
             save("tall_${kind}_$style", Look.default(kind, style), Battery(33, true), 400, 595)
             save("none_${kind}_$style", Look.default(kind, style).copy(card = false), Battery(33, false), 350, 521)
             save("see_${kind}_$style", Look.default(kind, style).copy(seeThrough = true), Battery(33, false), 350, 521)

@@ -5,6 +5,18 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
+    <!-- For the Ask bar: see which apps can be opened and which take shared text. Not a permission. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -32,6 +44,17 @@
             </intent-filter>
         </activity>
 
+        <!-- The typing box of the Ask bar -->
+        <activity
+            android:name=".ui.AskActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Widgets.Over"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
+
         <receiver android:name=".PosterWidget" android:exported="false" android:label="@string/widget_poster">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -53,6 +76,13 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock" />
         </receiver>
 
+
+        <receiver android:name=".AskWidget" android:exported="false" android:label="@string/widget_ask">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ask" />
+        </receiver>
 
         <receiver android:name=".BatteryWidget" android:exported="false" android:label="@string/widget_battery">
             <intent-filter>

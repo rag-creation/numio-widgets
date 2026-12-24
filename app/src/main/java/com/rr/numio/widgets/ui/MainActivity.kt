@@ -101,7 +101,7 @@ private fun Home(resumes: Int) {
 
         if (mine.isNotEmpty()) {
             full { Section("On your home screen", "Tap one to change it") }
-            items(mine, key = { "placed_${it.id}" }, span = { GridItemSpan(if (it.look.kind == Kind.POSTER) 2 else 1) }) { p ->
+            items(mine, key = { "placed_${it.id}" }, span = { GridItemSpan(if (it.look.kind.wide) 2 else 1) }) { p ->
                 WidgetPreview(p.look, minute, "Edit ${name(p.look)}", Modifier.clickable {
                     context.startActivity(
                         Intent(context, EditActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, p.id)
@@ -112,7 +112,7 @@ private fun Home(resumes: Int) {
 
         Kind.entries.forEach { kind ->
             full { Section(kind.label, kind.size) }
-            items(gallery(kind), key = { "${kind}_${it.style}" }, span = { GridItemSpan(if (kind == Kind.POSTER) 2 else 1) }) { look ->
+            items(gallery(kind), key = { "${kind}_${it.style}" }, span = { GridItemSpan(if (kind.wide) 2 else 1) }) { look ->
                 Column(Modifier.clickable { pin(context, look) }) {
                     WidgetPreview(look, minute, "Add ${name(look)}")
                     Text(name(look), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -161,10 +161,14 @@ private fun pin(context: Context, look: Look) {
         return
     }
     LookStore.setPending(context, look)
-    val wide = look.kind == Kind.POSTER
+    val (w, h) = when (look.kind) {
+        Kind.POSTER -> 600 to 300
+        Kind.ASK -> 600 to 130
+        else -> 300 to 300
+    }
     val extras = Bundle().apply {
         putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW,
-            WidgetUpdater.views(context, look, if (wide) 600 else 300, 300))
+            WidgetUpdater.views(context, look, w, h))
     }
     // Mutable: the launcher fills in the new widget's id
     val placed = PendingIntent.getBroadcast(

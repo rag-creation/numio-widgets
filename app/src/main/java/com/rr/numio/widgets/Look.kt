@@ -2,6 +2,7 @@ package com.rr.numio.widgets
 
 import android.content.Context
 import android.text.format.DateFormat
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** The widgets the launcher knows about. */
@@ -12,7 +13,11 @@ enum class Kind(val label: String, val size: String) {
     BATTERY("Battery", "2×2"),
     MOON("Moon", "2×2"),
     YEAR("Year garden", "2×2"),
-    DATE("Date", "2×2")
+    DATE("Date", "2×2"),
+    ASK("Ask bar", "4×1");
+
+    /** Takes a whole row in the app */
+    val wide get() = this == POSTER || this == ASK
 }
 
 /**
@@ -43,7 +48,11 @@ data class Look(
     val glow: Boolean = false,
     /** Moon photo only: slightly blue, for night wallpapers */
     val cool: Boolean = false,
-    val hours: String = HOURS_PHONE
+    val hours: String = HOURS_PHONE,
+    /** Ask bar only: package names of the picked apps, in order */
+    val apps: List<String> = emptyList(),
+    /** Ask bar only: use the one-colour version of app icons where there is one */
+    val oneColour: Boolean = true
 ) {
     fun is24(context: Context): Boolean = when (hours) {
         HOURS_12 -> false
@@ -71,7 +80,7 @@ data class Look(
 
     /** Light shadows help when the wallpaper is visible behind the text. */
     val needsShadow get() = !card || seeThrough
-    val usesShape get() = canSeeThrough && (card || fillsBoard || style in listOf("words", "quiet"))
+    val usesShape get() = kind != Kind.ASK && canSeeThrough && (card || fillsBoard || style in listOf("words", "quiet"))
     val canGlow get() = kind == Kind.MOON && !card
     val canBeCool get() = kind == Kind.MOON && style == "photo"
     val usesHemisphere get() = kind == Kind.MOON
@@ -92,6 +101,7 @@ data class Look(
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("hours", hours)
+        .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
     companion object {
@@ -133,6 +143,7 @@ data class Look(
             Kind.MOON -> listOf("photo" to "Photo", "drawn" to "Drawn", "dots" to "Dots")
             Kind.YEAR -> listOf("garden" to "Garden")
             Kind.DATE -> listOf("tearoff" to "Tear-off", "pill" to "Pill")
+            Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
         }
 
         fun default(kind: Kind, style: String = styles(kind).first().first) = Look(
@@ -160,7 +171,9 @@ data class Look(
                 moonName = o.optBoolean("moonName", d.moonName),
                 glow = o.optBoolean("glow", d.glow),
                 cool = o.optBoolean("cool", d.cool),
-                hours = o.optString("hours", d.hours)
+                hours = o.optString("hours", d.hours),
+                apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
+                oneColour = o.optBoolean("oneColour", d.oneColour)
             )
         }.getOrNull()
     }

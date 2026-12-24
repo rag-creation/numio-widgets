@@ -9,13 +9,16 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
+import android.view.View
 import android.widget.RemoteViews
+import com.rr.numio.widgets.draw.AskRenderer
 import com.rr.numio.widgets.draw.BatteryRenderer
 import com.rr.numio.widgets.draw.ClockRenderer
 import com.rr.numio.widgets.draw.DayRenderer
 import com.rr.numio.widgets.draw.MoonRenderer
 import com.rr.numio.widgets.draw.PosterRenderer
 import com.rr.numio.widgets.draw.TypeClockRenderer
+import com.rr.numio.widgets.ui.AskActivity
 import com.rr.numio.widgets.ui.EditActivity
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -34,6 +37,7 @@ object WidgetUpdater {
         Kind.MOON -> MoonWidget::class.java
         Kind.YEAR -> YearWidget::class.java
         Kind.DATE -> DateWidget::class.java
+        Kind.ASK -> AskWidget::class.java
     }
 
     fun ids(c: Context, kind: Kind): IntArray =
@@ -93,14 +97,15 @@ object WidgetUpdater {
 
     private fun draw(c: Context, tick: Boolean): List<Drawn> = Kind.entries.flatMap { kind ->
         ids(c, kind).toList().mapNotNull { id ->
-            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE
+            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK
             val hour = if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
             if (tick && slow && drawnFor[id] == hour) null
             else try {
                 val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
                 val (w, h) = pixels(c, id, kind)
                 val views = views(c, look, w, h, isSmall(c, id, kind))
-                views.setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
+                if (look.kind == Kind.ASK) askTaps(c, views, id, look)
+                else views.setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
                 Drawn(id, views, hour)
             } catch (e: Exception) {
                 Log.w("NumioWidgets", "Could not draw widget $id", e)
@@ -110,7 +115,7 @@ object WidgetUpdater {
     }
 
     fun views(c: Context, look: Look, w: Int, h: Int, small: Boolean = false) =
-        RemoteViews(c.packageName, R.layout.widget_picture).apply {
+        RemoteViews(c.packageName, if (look.kind == Kind.ASK) R.layout.widget_ask else R.layout.widget_picture).apply {
             setImageViewBitmap(R.id.widget_image, render(c, look, w, h, small))
             setContentDescription(R.id.widget_image, describe(c, look))
         }
@@ -123,6 +128,7 @@ object WidgetUpdater {
             Kind.BATTERY -> BatteryRenderer.render(c, w, h, look, battery, small)
             Kind.MOON -> MoonRenderer.render(c, w, h, look, small)
             Kind.YEAR, Kind.DATE -> DayRenderer.render(c, w, h, look, small)
+            Kind.ASK -> AskRenderer.render(c, w, h, look)
         }
 
     /** For TalkBack. */
@@ -135,6 +141,7 @@ object WidgetUpdater {
                 "Day $day of ${it.getActualMaximum(java.util.Calendar.DAY_OF_YEAR)}"
             }
             Kind.DATE -> SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Now.date())
+            Kind.ASK -> "Ask or write"
             else -> SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault())
                 .format(Now.date())
         }
@@ -142,8 +149,8 @@ object WidgetUpdater {
     /** Widget size in dp (portrait: MIN_WIDTH × MAX_HEIGHT). */
     private fun dp(c: Context, id: Int, kind: Kind): Pair<Int, Int> {
         val o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id)
-        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: if (kind == Kind.POSTER) 260 else 140
-        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: 140
+        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: if (kind.wide) 260 else 140
+        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: if (kind == Kind.ASK) 60 else 140
         return w to h
     }
 
@@ -152,7 +159,7 @@ object WidgetUpdater {
 
     /** Widget size in pixels, capped so the picture stays small in memory. */
     fun pixels(c: Context, id: Int, kind: Kind): Pair<Int, Int> {
-        val wide = kind == Kind.POSTER
+        val wide = kind.wide
         val (wDp, hDp) = dp(c, id, kind)
         val d = c.resources.displayMetrics.density
         val down = minOf(1f, 1100f / (wDp * d), (if (wide) 700f else 1100f) / (hDp * d))
@@ -177,6 +184,26 @@ object WidgetUpdater {
             alarms.setExact(AlarmManager.RTC, at, tick)
         } catch (e: SecurityException) {
             alarms.set(AlarmManager.RTC, at, tick)
+        }
+    }
+
+    /** The bar opens the typing box; each icon opens its app. */
+    private fun askTaps(c: Context, views: RemoteViews, id: Int, look: Look) {
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val ask = Intent(c, AskActivity::class.java)
+            .setData(Uri.parse("numio-ask:$id"))
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(c, id, ask, flags))
+        val apps = Apps.installed(c, look.apps)
+        // Used from the right end, so the areas line up with the drawn icons
+        listOf(R.id.ask_app_1, R.id.ask_app_2, R.id.ask_app_3, R.id.ask_app_4).forEachIndexed { i, slot ->
+            val open = apps.getOrNull(i)?.let { Apps.open(c, it) }
+            views.setViewVisibility(slot, if (open == null) View.GONE else View.VISIBLE)
+            if (open != null) {
+                views.setOnClickPendingIntent(slot, PendingIntent.getActivity(c, id * 10 + i, open, flags))
+                views.setContentDescription(slot, "Open ${Apps.name(c, apps[i])}")
+            }
         }
     }
 

@@ -4,4 +4,9 @@
     <style name="Theme.Widgets" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/page</item>
     </style>
+    <!-- The Ask box floats over the home screen -->
+    <style name="Theme.Widgets.Over" parent="Theme.Widgets">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+    </style>
 </resources>

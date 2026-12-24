@@ -22,8 +22,9 @@
 - **Moon** (2×2): Photo, Drawn and Dots
 - **Year garden** (2×2): one more flower opens every week
 - **Date** (2×2): Tear-off and Pill
+- **Ask bar** (4×1): write something and send it to any app, or open your favourite apps. Your text is never saved.
 
-All but the Poster clock can shrink to 1×1.
+All but the Poster clock and the Ask bar can shrink to 1×1.
 
 Every widget on your home screen has its own design, colours and background.
 Tap a widget to change it.
