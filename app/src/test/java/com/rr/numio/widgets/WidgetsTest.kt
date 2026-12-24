@@ -119,6 +119,49 @@ class WidgetsTest {
         assertEquals(Look.SHAPE_FILL, Look(Kind.BATTERY, "tank", shape = Look.SHAPE_FLOWER).drawnShape)
     }
 
+    @Test fun countsDownCorrectly() {
+        val zone = java.time.ZoneId.of("Asia/Dubai")
+        val year = Look.default(Kind.COUNTDOWN)
+        fun at(look: Look, time: String) = Countdown.of(look, java.time.LocalDateTime.parse(time).atZone(zone).toInstant().toEpochMilli(), zone)
+        fun said(look: Look, time: String) = at(look, time).let { "${it.number} ${it.unit} ${it.rest}" }
+        assertEquals("7 days to New Year", said(year, "2026-12-24T18:56:30"))
+        assertEquals("2 days to New Year", said(year, "2026-12-30T23:59:59"))
+        assertEquals("24:00 hours to New Year", said(year, "2026-12-31T00:00:00"))
+        assertEquals("1:00 hours to New Year", said(year, "2026-12-31T23:00:00"))
+        assertEquals("59 minutes to New Year", said(year, "2026-12-31T23:01:00"))
+        assertEquals("1 minute to New Year", said(year, "2026-12-31T23:59:40"))
+        assertEquals("Happy New Year 2027", at(year, "2027-01-01T00:00:00").also { assertTrue(it.isToday) }.greeting)
+        assertEquals("364 days to New Year", said(year, "2027-01-02T09:00:00"))
+        // A day of your own: every year, or only once
+        val own = year.copy(day = "2024-02-29", title = "Leap")
+        assertEquals("28 days to Leap", said(own, "2027-01-31T10:00:00"))
+        assertEquals("1 day since Leap", said(own.copy(day = "2027-02-28", yearly = false), "2027-03-01T10:00:00"))
+        assertEquals("Leap", at(own, "2028-02-29T10:00:00").also { assertTrue(it.isToday) }.greeting)
+        // A damaged date must not crash the widget
+        at(year.copy(day = "nonsense"), "2027-01-01T00:00:00")
+        assertEquals(own, Look.fromJson(own.toJson()))
+    }
+
+    @Test fun drawCountdowns() {
+        val out = File("build/previews").apply { mkdirs() }
+        val zone = java.time.ZoneId.systemDefault()
+        val times = listOf("far" to "2026-09-01T10:00", "week" to "2026-12-24T19:00", "hours" to "2026-12-31T06:26", "last" to "2026-12-31T23:18", "today" to "2027-01-01T08:00")
+        for ((style, _) in Look.styles(Kind.COUNTDOWN)) for ((name, time) in times) {
+            val look = Look.default(Kind.COUNTDOWN, style)
+            val left = Countdown.of(look, java.time.LocalDateTime.parse(time).atZone(zone).toInstant().toEpochMilli(), zone)
+            for ((w, h) in listOf(350 to 521, 350 to 350, 700 to 300, 160 to 160)) {
+                val pic = com.rr.numio.widgets.draw.CountdownRenderer.render(context, w, h, look, w == 160, left)
+                File(out, "count_${style}_${name}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            // Your own words in other languages, on the wallpaper and in a flower
+            val own = left.copy(title = "അമ്മയുടെ പിറന്നാൾ", greeting = "അമ്മയുടെ പിറന്നാൾ")
+            for ((n, l) in listOf(look.copy(card = false), look.copy(shape = Look.SHAPE_FLOWER)).withIndex()) {
+                val pic = com.rr.numio.widgets.draw.CountdownRenderer.render(context, 350, 350, l, false, own)
+                File(out, "count_${style}_${name}_own$n.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
+    }
+
     @Test fun drawStars() {
         val out = File("build/previews").apply { mkdirs() }
         val star = Look.default(Kind.STAR)
@@ -259,6 +302,8 @@ class WidgetsTest {
             .putExtra(BatteryManager.EXTRA_SCALE, 100).putExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_DISCHARGING))
         if (night) {
             shot("home_dark", com.rr.numio.widgets.ui.MainActivity::class.java)
+            shot("edit_countdown", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN, "pookalam").copy(day = "2027-08-25", title = "Onam"))
+            shot("edit_star", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR))
             shot("edit_moon", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.MOON, "photo", card = false, glow = true, moonName = false))
         } else {
             shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)

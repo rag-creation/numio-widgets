@@ -23,6 +23,7 @@
 - **Year garden** (2×2): one more flower opens every week
 - **Date** (2×2): Tear-off and Pill
 - **Paper star** (2×2): the glowing Christmas star of Kerala, as Kerala star, Many points and Pixel star
+- **Countdown** (2×2): days until New Year, Christmas or your own day, as Fireworks, Pookalam, Flip board and Words
 - **Ask bar** (4×1): write something and send it to any app, or open your favourite apps. Your text is never saved.
 
 All but the Poster clock and the Ask bar can shrink to 1×1.

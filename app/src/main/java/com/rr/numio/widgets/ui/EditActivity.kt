@@ -165,6 +165,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
             when {
                 tab == 0 -> {
                     if (look.kind == Kind.ASK) Box(side) { AppChoice(look.apps) { set(look.copy(apps = it)) } }
+                    if (look.kind == Kind.COUNTDOWN) Column(side) { DayChoice(look) { set(it) } }
                     val styles = Look.styles(look.kind)
                     if (styles.size > 1) Pictures(if (look.kind == Kind.TYPE) "Font" else "Design", styles, look.style, minute,
                         { look.copy(style = it, layout = if (look.isReflection) "stacked" else look.layout) }) { set(look.copy(style = it)) }

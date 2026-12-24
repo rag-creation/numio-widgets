@@ -15,6 +15,7 @@ enum class Kind(val label: String, val size: String) {
     YEAR("Year garden", "2×2"),
     DATE("Date", "2×2"),
     STAR("Paper star", "2×2"),
+    COUNTDOWN("Countdown", "2×2"),
     ASK("Ask bar", "4×1");
 
     /** Takes a whole row in the app */
@@ -51,6 +52,12 @@ data class Look(
     val cool: Boolean = false,
     /** Star only: write the time under it */
     val time: Boolean = true,
+    /** Countdown only: New Year, Christmas or a date like 2027-04-15 */
+    val day: String = Countdown.NEW_YEAR,
+    /** Countdown only: the name of your own day */
+    val title: String = "",
+    /** Countdown only: your own day comes back every year */
+    val yearly: Boolean = true,
     val hours: String = HOURS_PHONE,
     /** Ask bar only: package names of the picked apps, in order */
     val apps: List<String> = emptyList(),
@@ -103,7 +110,8 @@ data class Look(
     fun toJson(): String = JSONObject()
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
-        .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time).put("hours", hours)
+        .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
+        .put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
         .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
@@ -151,6 +159,7 @@ data class Look(
             Kind.YEAR -> listOf("garden" to "Garden")
             Kind.DATE -> listOf("tearoff" to "Tear-off", "pill" to "Pill")
             Kind.STAR -> listOf("paper" to "Kerala star", "burst" to "Many points", "pixel" to "Pixel star")
+            Kind.COUNTDOWN -> listOf("fireworks" to "Fireworks", "pookalam" to "Pookalam", "flip" to "Flip board", "words" to "Words")
             Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
         }
 
@@ -158,7 +167,7 @@ data class Look(
             kind, style,
             first = if (kind == Kind.STAR) STAR_RED else AMBER,
             second = if (kind == Kind.STAR) STAR_LIGHT else CREAM,
-            back = if (kind == Kind.STAR) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
+            back = if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
         )
 
         /** Reads a saved look. Anything missing or unknown falls back to the default. */
@@ -182,6 +191,9 @@ data class Look(
                 glow = o.optBoolean("glow", d.glow),
                 cool = o.optBoolean("cool", d.cool),
                 time = o.optBoolean("time", d.time),
+                day = o.optString("day", d.day),
+                title = o.optString("title", d.title),
+                yearly = o.optBoolean("yearly", d.yearly),
                 hours = o.optString("hours", d.hours),
                 apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
                 oneColour = o.optBoolean("oneColour", d.oneColour)

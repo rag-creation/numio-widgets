@@ -36,6 +36,7 @@ class MoonWidget : NumioWidget()
 class YearWidget : NumioWidget()
 class DateWidget : NumioWidget()
 class StarWidget : NumioWidget()
+class CountdownWidget : NumioWidget()
 class AskWidget : NumioWidget()
 
 /** Every minute, and when the clock or time zone changes. */

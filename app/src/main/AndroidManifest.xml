@@ -119,6 +119,13 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_star" />
         </receiver>
 
+        <receiver android:name=".CountdownWidget" android:exported="false" android:label="@string/widget_countdown">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_countdown" />
+        </receiver>
+
         <receiver android:name=".TickReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIME_SET" />

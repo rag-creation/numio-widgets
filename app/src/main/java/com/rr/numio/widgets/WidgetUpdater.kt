@@ -14,6 +14,7 @@ import android.widget.RemoteViews
 import com.rr.numio.widgets.draw.AskRenderer
 import com.rr.numio.widgets.draw.BatteryRenderer
 import com.rr.numio.widgets.draw.ClockRenderer
+import com.rr.numio.widgets.draw.CountdownRenderer
 import com.rr.numio.widgets.draw.DayRenderer
 import com.rr.numio.widgets.draw.MoonRenderer
 import com.rr.numio.widgets.draw.PosterRenderer
@@ -39,6 +40,7 @@ object WidgetUpdater {
         Kind.YEAR -> YearWidget::class.java
         Kind.DATE -> DateWidget::class.java
         Kind.STAR -> StarWidget::class.java
+        Kind.COUNTDOWN -> CountdownWidget::class.java
         Kind.ASK -> AskWidget::class.java
     }
 
@@ -99,11 +101,13 @@ object WidgetUpdater {
 
     private fun draw(c: Context, tick: Boolean): List<Drawn> = Kind.entries.flatMap { kind ->
         ids(c, kind).toList().mapNotNull { id ->
-            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK
+            val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
+            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK ||
+                // On its last day a countdown shows hours and minutes
+                (kind == Kind.COUNTDOWN && !Countdown.of(look).isLastDay)
             val hour = if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
             if (tick && slow && drawnFor[id] == hour) null
             else try {
-                val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
                 val (w, h) = pixels(c, id, kind)
                 val views = views(c, look, w, h, isSmall(c, id, kind))
                 if (look.kind == Kind.ASK) askTaps(c, views, id, look)
@@ -131,6 +135,7 @@ object WidgetUpdater {
             Kind.MOON -> MoonRenderer.render(c, w, h, look, small)
             Kind.YEAR, Kind.DATE -> DayRenderer.render(c, w, h, look, small)
             Kind.STAR -> StarRenderer.render(c, w, h, look, small)
+            Kind.COUNTDOWN -> CountdownRenderer.render(c, w, h, look, small)
             Kind.ASK -> AskRenderer.render(c, w, h, look)
         }
 
@@ -144,6 +149,7 @@ object WidgetUpdater {
                 "Day $day of ${it.getActualMaximum(java.util.Calendar.DAY_OF_YEAR)}"
             }
             Kind.DATE -> SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Now.date())
+            Kind.COUNTDOWN -> Countdown.of(look).let { if (it.isToday) it.greeting else "${it.number} ${it.unit} ${it.rest}" }
             Kind.ASK -> "Ask or write"
             else -> SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault())
                 .format(Now.date())

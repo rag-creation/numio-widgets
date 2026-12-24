@@ -16,6 +16,8 @@
     <string name="widget_date_about">Today\'s date on a calendar page or a pill</string>
     <string name="widget_star">Paper star</string>
     <string name="widget_star_about">A glowing paper star from Kerala, with the time</string>
+    <string name="widget_countdown">Countdown</string>
+    <string name="widget_countdown_about">Days until New Year, Christmas or your own day</string>
     <string name="widget_ask">Ask bar</string>
     <string name="widget_ask_about">Write something and send it to any app, or open your favourite apps</string>
 </resources>

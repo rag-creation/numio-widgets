@@ -15,7 +15,7 @@ enum class Group(val label: String, vararg val kinds: Kind) {
     CLOCKS("Clocks", Kind.POSTER, Kind.TYPE, Kind.CLOCK),
     BATTERY("Battery", Kind.BATTERY),
     SKY("Moon and days", Kind.MOON, Kind.YEAR, Kind.DATE),
-    FESTIVE("Festive", Kind.STAR),
+    FESTIVE("Festive", Kind.STAR, Kind.COUNTDOWN),
     ASK("Ask bar", Kind.ASK)
 }
 
@@ -48,6 +48,10 @@ object Showcase {
         Show(Look.default(Kind.STAR), TALL),
         Show(Look.default(Kind.STAR, "burst").copy(first = AMBER, second = 0xFFFFF1C0.toInt(), back = BRICK, time = false)),
         Show(Look.default(Kind.STAR, "pixel").copy(back = INK), TALL),
+        Show(Look.default(Kind.COUNTDOWN, "pookalam").copy(back = FOREST)),
+        Show(Look.default(Kind.COUNTDOWN, "fireworks"), TALL),
+        Show(Look.default(Kind.COUNTDOWN, "flip").copy(first = INK, back = CREAM)),
+        Show(Look.default(Kind.COUNTDOWN, "words").copy(first = BRICK, back = PINK), TALL),
         Show(type("pixel", CORAL, WHITE, NIGHT), TALL),
         Show(of(Kind.MOON, "photo", AMBER, NIGHT, Look.SHAPE_CIRCLE)),
         Show(of(Kind.BATTERY, "petals", PINK, PLUM)),
@@ -118,7 +122,7 @@ object Showcase {
         return when {
             look.isReflection && look.kind == Kind.TYPE -> "Water reflection"
             look.kind == Kind.YEAR -> "Year garden"
-            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
+            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
             else -> style
         }
     }
