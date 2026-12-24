@@ -19,10 +19,10 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 
 /**
@@ -60,7 +60,8 @@ object StarRenderer {
 
         c.save()
         c.translate(cx, 0f)
-        c.rotate(3f * sin(minute * 1.9f))                      // hangs from the top edge
+        // Hangs from the top edge. Turned pixels would look broken, so that one stays straight.
+        if (look.style != "pixel") c.rotate(3f * sin(minute * 1.9f))
         cord(c, cy - (FAR - 2f) * size)
         c.translate(0f, cy)
         c.scale(size, size)
@@ -116,7 +117,7 @@ object StarRenderer {
         val stops = FloatArray(40) { it / 39f }
         val colors = IntArray(40) { i ->
             val t = stops[i]
-            faint(color, (255 * light * (0.62f * exp(-4.2f * t) + 0.12f * (1f - t)) * (1f - t)).toInt().coerceIn(0, 255))
+            faint(color, (150 * light * (1f - t).pow(1.5f)).toInt().coerceIn(0, 255))
         }
         c.drawCircle(0f, 0f, reach, Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
             shader = RadialGradient(0f, 0f, reach, colors, stops, Shader.TileMode.CLAMP)
@@ -197,11 +198,11 @@ object StarRenderer {
                 val strength = power * (1f - d / (reach * 0.98f))
                 val step = floor(strength * 5f + if ((gx + gy) and 1 == 0) 0f else 0.5f) / 5f
                 if (step <= 0f) continue
-                faint(light, (77 * step * step).toInt())
+                faint(light, (120 * step * step).toInt())
             }
             tiny.setPixel(gx + half, gy + half, color)
         }
         val edge = n * cell / 2f
-        c.drawBitmap(tiny, null, RectF(-edge, -edge, edge, edge), Paint())
+        c.drawBitmap(tiny, null, RectF(-edge, -edge, edge, edge), Paint().apply { isFilterBitmap = false; isAntiAlias = false })
     }
 }
