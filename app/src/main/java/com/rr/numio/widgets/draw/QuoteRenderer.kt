@@ -108,7 +108,7 @@ object QuoteRenderer {
     }
 
     /** The name under or beside the quote: small, but never too small to read. */
-    private fun byline(context: Context, by: String, color: Int, w: Float, size: Float = 17f, align: Paint.Align = Paint.Align.LEFT) =
+    private fun byline(context: Context, by: String, color: Int, w: Float, size: Float = 19f, align: Paint.Align = Paint.Align.LEFT) =
         text(context, R.font.inter_tight, size, color, align).also { fitWidth(it, by, w) }
 
     private fun ground(c: Canvas, board: Board, color: Int) = c.drawRoundRect(board.card, Board.CORNER, Board.CORNER, fill(color))
@@ -124,7 +124,7 @@ object QuoteRenderer {
         val foot = if (named && !board.wide) 34f else 0f
         val p = text(context, R.font.inter_tight, 100f, ink, Paint.Align.LEFT).apply { letterSpacing = -0.035f }
         val x = pad + column
-        val lines = fit(p, quote.text, board.w - pad - x, board.h - 2 * pad - foot, 0.98f, if (board.h > 380f) 92f else 84f)
+        val lines = fit(p, quote.text, board.w - pad - x, board.h - 2 * pad - foot, 0.98f, if (board.wide) 98f else 88f)
         val step = p.textSize * 0.98f
         val caps = p.textSize * 0.73f
         lines.forEachIndexed { i, s -> c.drawText(s, x - p.textSize * 0.04f, pad + caps + i * step, p) }
@@ -267,7 +267,7 @@ object QuoteRenderer {
         if (named) {
             // The name on a smaller tape in the opposite colour
             val other = if (inkOn(look.first) == INK) INK else Look.CREAM
-            val q = Paint(p).apply { textSize = (p.textSize * 0.62f).coerceIn(11f, 26f); color = inkOn(other) }
+            val q = Paint(p).apply { textSize = (p.textSize * 0.66f).coerceIn(11f, 26f); color = inkOn(other) }
             val s = quote.by.uppercase(Locale.getDefault())
             fitWidth(q, s, board.w - 2 * pad - 2 * end * q.textSize - 14f)
             strip(s, q, other, pad + rnd.nextFloat() * 12f)
@@ -293,7 +293,7 @@ object QuoteRenderer {
         val blue = fill(rule).apply { strokeWidth = 1.3f }
         while (y < r.bottom - 5f) { c.drawLine(r.left, y, r.right, y, blue); y += pitch }
         c.drawRect(r.left, head - 1f, r.right, head + 1f, fill(red))
-        lines.forEachIndexed { i, s -> c.drawText(s, pad, head + pitch * (i + 1) - p.textSize * 0.14f, p) }
+        lines.forEachIndexed { i, s -> c.drawText(s, pad, head + pitch * (i + 1) - p.textSize * 0.05f, p) }
         // The heading: whose words, and the day
         val small = text(context, R.font.courier_prime, 19f, ink, Paint.Align.RIGHT)
         val day = SimpleDateFormat("d MMM", Locale.getDefault()).format(Now.date())
