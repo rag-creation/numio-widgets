@@ -57,7 +57,7 @@ object PhotoRenderer {
         val film = look.style == "film"
         val behind = look.style == "clock" && look.layout == "behind"
         val names = Photos.now(look, if (film) 3 else 1)
-        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1)?.let { b -> if (behind) b else Photos.onWhite(b) } } ?: if (behind) Example.moon(context) else Example.draw(context, (if (look.layout == "depth") 0 else EXAMPLES[look.style] ?: 0) + i) }
+        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1)?.let { b -> if (behind) b else Photos.onWhite(b) } } ?: if (behind) Example.moon(context) else Example.draw(context, (if (look.layout == "depth") 3 else EXAMPLES[look.style] ?: 0) + i) }
         when (look.style) {
             "stamp" -> stamp(context, c, board, look, pictures[0], small)
             "film" -> film(context, c, board, look, pictures)
@@ -532,13 +532,13 @@ object PhotoRenderer {
         c.drawCircle(x, y, 11f, fill(look.first)); c.drawCircle(x, y, 4f, fill(inkOn(look.first)))
     }
 
-    /** Shown until photos are chosen: the real moon, filmed by RR, near, far and very near. */
+    /** Shown until photos are chosen: the real moon, filmed by RR, near, far, very near, and with room for a clock. */
     private object Example {
-        private val made = arrayOfNulls<Bitmap>(3)
+        private val made = arrayOfNulls<Bitmap>(4)
 
-        /** The moon in the first example, as what stands in front */
+        /** The moon in the last example, as what stands in front */
         fun front(context: Context): Bitmap = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888).also {
-            Canvas(it).drawBitmap(moon(context), null, RectF(65f, 65f, 535f, 535f), Paint(Paint.FILTER_BITMAP_FLAG))
+            Canvas(it).drawBitmap(moon(context), null, RectF(155f, 200f, 445f, 490f), Paint(Paint.FILTER_BITMAP_FLAG))
         }
 
         /** The moon alone, without the sky around it */
@@ -546,13 +546,13 @@ object PhotoRenderer {
             BitmapFactory.decodeResource(context.resources, R.drawable.moon_photo, BitmapFactory.Options().apply { inScaled = false })
 
         @Synchronized
-        fun draw(context: Context, i: Int): Bitmap = made[i % 3] ?: paint(context, i % 3).also { made[i % 3] = it }
+        fun draw(context: Context, i: Int): Bitmap = made[i % 4] ?: paint(context, i % 4).also { made[i % 4] = it }
 
         private fun paint(context: Context, i: Int): Bitmap {
             val moon = moon(context)
             val b = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888)
             val c = Canvas(b).apply { drawColor(0xFF08090C.toInt()) }
-            val (x, y, r) = listOf(Triple(300f, 300f, 235f), Triple(225f, 385f, 110f), Triple(430f, 430f, 520f))[i]
+            val (x, y, r) = listOf(Triple(300f, 300f, 235f), Triple(225f, 385f, 110f), Triple(430f, 430f, 520f), Triple(300f, 345f, 145f))[i]
             c.drawBitmap(moon, null, RectF(x - r, y - r, x + r, y + r), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
             return b
         }

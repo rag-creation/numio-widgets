@@ -276,6 +276,48 @@ class WidgetsTest {
         LookStore.remove(context, intArrayOf(78))
     }
 
+    /** Rubs over the photo like a finger would, presses Done, and gets the shape back. */
+    @Test @Config(sdk = [35], qualifiers = "w411dp-h914dp-night-xhdpi") fun paintingScreenWorks() {
+        val out = File("build/previews").apply { mkdirs() }
+        val b = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888)
+        Canvas(b).apply {
+            drawColor(0xFFCF6A74.toInt()); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.color = 0xFFE0C04A.toInt(); for (y in 0..7) drawRect(0f, y * 100f, 600f, y * 100f + 30f, p)
+            p.color = 0xFF2B4C7E.toInt(); drawOval(150f, 420f, 450f, 1000f, p)
+            p.color = 0xFF8A5A3C.toInt(); drawOval(215f, 220f, 385f, 460f, p)
+        }
+        val bytes = java.io.ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
+        val photo = Photos.add(context) { bytes.inputStream() }!!
+        var got: String? = "nothing yet"
+        val a = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+        a.setContent { com.rr.numio.widgets.ui.WidgetsTheme { com.rr.numio.widgets.ui.FrontPainter(photo, null, onBack = { got = "back" }) { got = it } } }
+        fun wait(n: Int = 40) = repeat(n) { Thread.sleep(40); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(40)) }
+        val v = a.window.decorView
+        fun shot(name: String) { val pic = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(pic)); File(out, "screen_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        var clock = android.os.SystemClock.uptimeMillis()
+        fun touch(action: Int, x: Float, y: Float, down: Long) { clock += 12; android.view.MotionEvent.obtain(down, clock, action, x, y, 0).let { v.dispatchTouchEvent(it); it.recycle() } }
+        fun drag(vararg at: Pair<Float, Float>, lift: Boolean = true) {
+            val down = clock
+            touch(android.view.MotionEvent.ACTION_DOWN, at[0].first, at[0].second, down)
+            for (i in 1 until at.size) for (s in 1..8) touch(android.view.MotionEvent.ACTION_MOVE,
+                at[i - 1].first + (at[i].first - at[i - 1].first) * s / 8f, at[i - 1].second + (at[i].second - at[i - 1].second) * s / 8f, down)
+            if (lift) touch(android.view.MotionEvent.ACTION_UP, at.last().first, at.last().second, down)
+        }
+        wait()
+        val x = v.width / 2f; val y = v.height * 0.46f; val u = v.width / 600f
+        drag(x to y - 60 * u, x to y + 60 * u, x - 60 * u to y + 170 * u, x - 90 * u to y + 330 * u, x + 90 * u to y + 330 * u, x + 60 * u to y + 170 * u, x to y + 200 * u, x to y + 330 * u)
+        wait(100)
+        shot("paint")
+        assertEquals("nothing yet", got)
+        drag(v.width - 100f to 70f)
+        wait()
+        val mask = Photos.load(context, got ?: "", 5000)
+        assertTrue("got $got", mask != null)
+        fun solid(px: Int, py: Int) = mask!!.getPixel(px * mask.width / 600, py * mask.height / 800) ushr 24
+        assertTrue("face ${solid(300, 330)}, body ${solid(300, 650)}, sky ${solid(60, 80)}", solid(300, 330) > 200 && solid(300, 650) > 200 && solid(60, 80) < 50)
+        a.finish()
+    }
+
     /** A person without a background keeps the see-through parts; a normal PNG becomes a normal photo. */
     @Test fun cutOutsStayCutOut() {
         val out = File("build/previews").apply { mkdirs() }
