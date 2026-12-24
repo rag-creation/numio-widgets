@@ -75,6 +75,15 @@ object Photos {
         return Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also { Canvas(it).apply { drawColor(-1); drawBitmap(b, 0f, 0f, null) } }
     }
 
+    /** Saves what stands in front of a photo: a picture that is only solid there. */
+    fun addFront(c: Context, mask: Bitmap): String? = runCatching {
+        val name = "${UUID.randomUUID()}.front.png"
+        val part = File(folder(c), "$name.part")
+        part.outputStream().use { check(mask.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        check(part.renameTo(File(folder(c), name)))
+        name
+    }.getOrNull()
+
     private fun sample(long: Int, wanted: Int): Int {
         var n = 1
         while (long / (n * 2) >= wanted) n *= 2

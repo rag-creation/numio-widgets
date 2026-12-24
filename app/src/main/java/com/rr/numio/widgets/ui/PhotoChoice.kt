@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +32,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rr.numio.widgets.Countdown
@@ -41,7 +45,7 @@ import kotlinx.coroutines.withContext
 
 /** The photos of a frame, chosen with Android's own picker, which needs no permission. */
 @Composable
-internal fun PhotoChoice(look: Look, onChange: (Look) -> Unit) {
+internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val newest by rememberUpdatedState(look)
@@ -63,6 +67,7 @@ internal fun PhotoChoice(look: Look, onChange: (Look) -> Unit) {
             }
         }
     }
+    val inside = look.style == "clock" && look.layout == "depth"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Title("Your photos")
         if (look.photos.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -70,10 +75,10 @@ internal fun PhotoChoice(look: Look, onChange: (Look) -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     var small by remember(name) { mutableStateOf<Bitmap?>(null) }
                     LaunchedEffect(name) { small = withContext(Dispatchers.IO) { Photos.load(context, name, 160) } }
-                    val size = Modifier.size(72.dp).clip(LeafShape)
+                    val size = Modifier.size(72.dp).clip(LeafShape).then(if (inside) Modifier.clickable(onClickLabel = "Paint what is in front") { onPaint(name) } else Modifier)
                     small?.let { Image(it.asImageBitmap(), "Your photo", size, contentScale = ContentScale.Crop) } ?: Column(size) {}
                     Text("Remove", fontSize = 12.sp, color = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.clickable { onChange(look.copy(photos = look.photos - name)) })
+                        modifier = Modifier.clickable { onChange(look.copy(photos = look.photos - name, fronts = look.fronts - name)) })
                 }
             }
         }
@@ -82,6 +87,16 @@ internal fun PhotoChoice(look: Look, onChange: (Look) -> Unit) {
         }) { Text(if (look.photos.isEmpty()) "Choose photos" else "Add more", color = MaterialTheme.colorScheme.onBackground) }
         Text(note ?: "The app sees only the photos you choose, and they stay on your phone.", fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (inside && look.photos.isNotEmpty()) {
+            val next = look.photos.firstOrNull { it !in look.fronts }
+            Button(onClick = { onPaint(next ?: Photos.now(look).first()) }, shape = LeafShape) {
+                Text(if (next != null) "Paint what's in front" else "Change what's in front")
+            }
+            if (look.photos.size > 1) Text("Each photo needs its own. Tap one of your photos to paint it.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Sized("Clock size", look.size, 0.3f..1f) { onChange(look.copy(size = it)) }
+            Sized("Up and down", look.place, 0f..1f) { onChange(look.copy(place = it)) }
+            Toggle("Hours over minutes", look.twoRows) { onChange(look.copy(twoRows = it)) }
+        }
         if (look.style == "clock" && look.layout == "behind" && look.photos.none { Photos.isCutOut(it) }) Text(
             "To stand in front of the clock, use a photo without its background. In many gallery apps you can hold your finger " +
                 "on the person and save only them as a new picture. Then choose that picture here.",
@@ -94,4 +109,10 @@ internal fun PhotoChoice(look: Look, onChange: (Look) -> Unit) {
             label = { Text(if (look.style == "stamp") "Words on the stamp" else "Words under the photo") }, modifier = Modifier.fillMaxWidth()
         )
     }
+}
+
+@Composable
+private fun Sized(title: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) = Column {
+    Title(title)
+    Slider(value, onChange, valueRange = range, modifier = Modifier.semantics { contentDescription = title })
 }

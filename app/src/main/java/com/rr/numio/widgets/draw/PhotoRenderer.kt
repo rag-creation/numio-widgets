@@ -57,7 +57,7 @@ object PhotoRenderer {
         val film = look.style == "film"
         val behind = look.style == "clock" && look.layout == "behind"
         val names = Photos.now(look, if (film) 3 else 1)
-        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1)?.let { b -> if (behind) b else Photos.onWhite(b) } } ?: if (behind) Example.moon(context) else Example.draw(context, (EXAMPLES[look.style] ?: 0) + i) }
+        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1)?.let { b -> if (behind) b else Photos.onWhite(b) } } ?: if (behind) Example.moon(context) else Example.draw(context, (if (look.layout == "depth") 0 else EXAMPLES[look.style] ?: 0) + i) }
         when (look.style) {
             "stamp" -> stamp(context, c, board, look, pictures[0], small)
             "film" -> film(context, c, board, look, pictures)
@@ -280,7 +280,7 @@ object PhotoRenderer {
     }
 
     // ── Photo clock ─────────────────────────────────────────────────────────
-    val CLOCKS = listOf("stacked" to "Digits", "behind" to "Behind me", "duo" to "Half photo", "cut" to "Cut through", "tiles" to "Tiles", "dial" to "Dial")
+    val CLOCKS = listOf("stacked" to "Digits", "depth" to "Behind me", "behind" to "Cut-out photo", "duo" to "Half photo", "cut" to "Cut through", "tiles" to "Tiles", "dial" to "Dial")
 
     val FONTS = listOf(
         "tall" to "Tall", "serif" to "Serif", "round" to "Round", "plain" to "Plain", "wide" to "Wide",
@@ -385,6 +385,7 @@ object PhotoRenderer {
             "cut" -> return cut(context, c, board, look, photo, hour, minute)
             "tiles" -> return tiles(context, c, board, look, photo, hour + minute)
             "dial" -> return dial(c, board, look, photo)
+            "depth" -> return depth(context, c, board, look, photo, hour, minute)
             "behind" -> return behind(context, c, board, look, photo, "$hour:$minute")
         }
         if (look.card) { board.drawCard(fill(look.backPaint)); board.fitInside(round = false) }
@@ -422,6 +423,33 @@ object PhotoRenderer {
             c.drawPath(path, hole)
             c.drawPath(path, fill(0x8CFFFFFF.toInt()).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f })
         }
+    }
+
+    /** The clock inside the photo: behind what was rubbed in, and in front of everything else. */
+    private fun depth(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, hour: String, minute: String) {
+        val name = Photos.now(look).firstOrNull()
+        val front = if (name == null) Example.front(context) else look.fronts[name]?.let { Photos.load(context, it, 500) }
+        val all = board.card
+        c.saveLayer(null, null)
+        c.drawRect(all, cover(photo, all))
+        val w = (board.w - 28f) * look.size
+        val tall = if (look.twoRows) board.h * 0.86f * look.size else board.h * if (board.wide) 0.8f else 0.5f
+        val paths = digits(context, if (look.twoRows) listOf(hour, minute) else listOf("$hour:$minute"), RectF((board.w - w) / 2f, 0f, (board.w + w) / 2f, tall), look.font)
+        val b = RectF(); val one = RectF()
+        paths.forEachIndexed { i, p -> p.computeBounds(one, true); if (i == 0) b.set(one) else b.union(one) }
+        val y = 20f + (board.h - 40f - b.height()).coerceAtLeast(0f) * look.place - b.top
+        val color = fill(look.first)
+        paths.forEach { it.offset(0f, y); c.drawPath(it, color) }
+        if (front != null) {
+            c.saveLayer(null, null)
+            c.drawRect(all, cover(photo, all))
+            c.drawRect(all, cover(front, all).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+            c.restore()
+        }
+        // Rounded at the very end, so every edge is smooth
+        c.drawPath(Path().apply { fillType = Path.FillType.INVERSE_WINDING; addRoundRect(all, Board.CORNER, Board.CORNER, Path.Direction.CW) },
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
+        c.restore()
     }
 
     /** The time at the back, and the photo standing in front of it. Best with a person cut out of the background. */
@@ -507,6 +535,11 @@ object PhotoRenderer {
     /** Shown until photos are chosen: the real moon, filmed by RR, near, far and very near. */
     private object Example {
         private val made = arrayOfNulls<Bitmap>(3)
+
+        /** The moon in the first example, as what stands in front */
+        fun front(context: Context): Bitmap = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).drawBitmap(moon(context), null, RectF(65f, 65f, 535f, 535f), Paint(Paint.FILTER_BITMAP_FLAG))
+        }
 
         /** The moon alone, without the sky around it */
         fun moon(context: Context): Bitmap =

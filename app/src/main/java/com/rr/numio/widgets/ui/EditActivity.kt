@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -125,6 +126,16 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
     var behind by rememberSaveable { mutableIntStateOf(0) }
     val look = Look.fromJson(json) ?: start
     val minute = rememberMinute()
+    var painting by rememberSaveable { mutableStateOf<String?>(null) }
+    painting?.let { name ->
+        BackHandler { painting = null }
+        FrontPainter(name, look.fronts[name], onBack = { painting = null }) { front ->
+            val now = Look.fromJson(json) ?: look
+            set(now.copy(fronts = if (front == null) now.fronts - name else now.fronts + (name to front)))
+            painting = null
+        }
+        return
+    }
     // While typing, the preview makes room for the keyboard
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     fun set(l: Look) { json = l.toJson() }
@@ -173,7 +184,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                 tab == 0 -> {
                     if (look.kind == Kind.ASK) Box(side) { AppChoice(look.apps) { set(look.copy(apps = it)) } }
                     if (look.kind == Kind.COUNTDOWN) Column(side) { DayChoice(look) { set(it) } }
-                    if (look.kind == Kind.PHOTO) Column(side) { PhotoChoice(look) { set(it) } }
+                    if (look.kind == Kind.PHOTO) Column(side) { PhotoChoice(look, onPaint = { painting = it }) { set(it) } }
                     if (look.kind == Kind.QUOTE) Column(side) { WordsChoice(look) { set(it) } }
                     val styles = Look.styles(look.kind)
                     if (styles.size > 1) Pictures(if (look.kind == Kind.TYPE) "Font" else "Design", styles, look.style, minute,

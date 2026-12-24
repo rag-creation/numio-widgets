@@ -229,6 +229,53 @@ class WidgetsTest {
             }
     }
 
+    /** A rough rub over a blob on a busy background must give its real shape. */
+    @Test fun findsTheEdge() {
+        val out = File("build/previews").apply { mkdirs() }
+        val w = 480; val h = 360; val rnd = kotlin.random.Random(3)
+        val truth = BooleanArray(w * h) { val x = it % w; val y = it / w
+            (x - 240) * (x - 240) / 6400f + (y - 130) * (y - 130) / 4900f < 1 || (y > 170 && kotlin.math.abs(x - 240) < 60 + (y - 170) * 0.5f) }
+        val rgb = IntArray(w * h) { i -> val x = i % w; val y = i / w; val n = rnd.nextInt(-14, 15)
+            fun c(r: Int, g: Int, b: Int) = (255 shl 24) or ((r + n).coerceIn(0, 255) shl 16) or ((g + n).coerceIn(0, 255) shl 8) or (b + n).coerceIn(0, 255)
+            if (truth[i]) (if (y < 165) c(190, 130, 95) else if ((x / 16 + y / 16) % 2 == 0) c(40, 55, 95) else c(90, 100, 120))
+            else if (y / 40 % 3 == 0) c(215, 190, 70) else c(205, 95, 105) }
+        val rub = BooleanArray(w * h) { val x = it % w; val y = it / w
+            (x - 246) * (x - 246) + (y - 136) * (y - 136) < 68 * 68 || (y > 160 && kotlin.math.abs(x - 235) < 66 + (y - 170) * 0.42f) }
+        val none = BooleanArray(w * h)
+        val began = System.nanoTime()
+        val a = FrontFinder(w, h, rgb).find(rub, none, none)
+        println("Edge found in ${(System.nanoTime() - began) / 1_000_000} ms")
+        fun match(f: (Int) -> Boolean): Float { var both = 0; var any = 0; for (i in truth.indices) { if (truth[i] && f(i)) both++; if (truth[i] || f(i)) any++ }; return both / any.toFloat() }
+        val rough = match { rub[it] }; val found = match { a[it] > 0.5f }
+        assertTrue("rub $rough, found $found", found > 0.96f && found > rough + 0.05f)
+        val pic = Bitmap.createBitmap(IntArray(w * h) { if (a[it] > 0.5f) rgb[it] else 0xFF78C88C.toInt() }, w, h, Bitmap.Config.ARGB_8888)
+        File(out, "edge.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        // Rubbing out wins, nothing rubbed gives nothing, and rubbing everything is fine too
+        val back = BooleanArray(w * h) { it % w < 240 }
+        val half = FrontFinder(w, h, rgb).find(rub, none, back)
+        assertTrue(half.indices.none { back[it] && half[it] > 0f })
+        assertTrue(FrontFinder(w, h, rgb).find(none, none, none).all { it == 0f })
+        FrontFinder(w, h, rgb).find(BooleanArray(w * h) { true }, none, none)
+        FrontFinder(1, 1, intArrayOf(5)).find(booleanArrayOf(true), booleanArrayOf(true), booleanArrayOf(false))
+
+        // And the clock really goes behind it
+        val png = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(rgb, w, h, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
+        val photo = Photos.add(context) { png.inputStream() }!!
+        val front = Photos.addFront(context, Bitmap.createBitmap(IntArray(w * h) { (a[it] * 255).toInt() shl 24 }, w, h, Bitmap.Config.ARGB_8888))!!
+        val look = Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = listOf(photo), fronts = mapOf(photo to front), first = Look.CREAM)
+        assertEquals(look, Look.fromJson(look.toJson()))
+        for ((n, l) in listOf("one" to look, "two" to look.copy(twoRows = true, place = 0.5f, font = "round"), "low" to look.copy(place = 1f, size = 0.5f), "none" to look.copy(fronts = emptyMap()), "moon" to look.copy(photos = emptyList())))
+            for ((pw, ph) in listOf(350 to 521, 350 to 350, 740 to 370, 160 to 160)) {
+                val p = WidgetUpdater.render(context, l, pw, ph)
+                File(out, "depth_${n}_${pw}x$ph.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        LookStore.save(context, 78, look)
+        Photos.tidy(context, System.currentTimeMillis() + 2 * 86_400_000L)
+        assertTrue(Photos.load(context, front, 100) != null)
+        LookStore.remove(context, intArrayOf(78))
+    }
+
     /** A person without a background keeps the see-through parts; a normal PNG becomes a normal photo. */
     @Test fun cutOutsStayCutOut() {
         val out = File("build/previews").apply { mkdirs() }
@@ -471,6 +518,7 @@ class WidgetsTest {
             val mine = context.resources.openRawResource(R.drawable.moon_photo).readBytes()
             val names = List(3) { Photos.add(context) { mine.inputStream() }!! }
             shot("edit_photo", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "stamp").copy(photos = names, title = "Full moon"))
+            shot("edit_depth", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = names.take(1)))
             shot("edit_star", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR))
             shot("edit_moon", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.MOON, "photo", card = false, glow = true, moonName = false))
         } else {
