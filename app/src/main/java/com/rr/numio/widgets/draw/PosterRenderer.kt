@@ -20,7 +20,6 @@ import java.util.Locale
 object PosterRenderer {
 
     private const val WHITE = 0xFFFFFFFF.toInt()
-    private const val DARK = 0xFF111111.toInt()
     private const val MUTED = 0xCCB0B0B0.toInt()
     private const val SHADOW = 0x99000000.toInt()
 
@@ -166,7 +165,7 @@ object PosterRenderer {
 
         val hourPaint = paint(boldFont, accent, size).apply { letterSpacing = 0.02f }
         val restPaint = paint(boldFont, WHITE, size).apply { letterSpacing = 0.02f }
-        val pillPaint = paint(boldFont, seenOn(DARK, accent), size * 0.20f, shadow = false).apply { letterSpacing = 0.08f }
+        val pillPaint = paint(boldFont, inkOn(accent), size * 0.20f, shadow = false).apply { letterSpacing = 0.08f }
 
         val pillH = size * 0.34f
         val blockH = size * 0.80f + size * 0.10f + pillH
