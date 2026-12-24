@@ -85,7 +85,7 @@ data class Look(
 
     // Which options make sense for this design (the editor hides the rest)
     val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo") &&
-        !(kind == Kind.PHOTO && (style == "pixel" || (style == "clock" && (layout == "cut" || (layout !in listOf("duo", "tiles", "dial") && pattern in listOf("plain", "blinds"))))))
+        !(kind == Kind.PHOTO && (style == "pixel" || (style == "clock" && (layout == "cut" || (layout !in listOf("duo", "tiles", "dial", "behind") && pattern in listOf("plain", "blinds"))))))
     val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR || (kind == Kind.QUOTE && style in listOf("editorial", "big"))
     /** A Type clock or star mirrored in water. It is always straight on the wallpaper, so it has no card. */
     val isReflection get() = (kind == Kind.TYPE || kind == Kind.STAR) && layout == "water"

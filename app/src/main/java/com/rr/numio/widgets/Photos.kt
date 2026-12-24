@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
+import android.graphics.Rect
 import android.media.ExifInterface
 import java.io.File
 import java.io.InputStream
@@ -21,6 +22,7 @@ import kotlin.math.max
 object Photos {
     const val MOST = 12
     const val LONG_SIDE = 1400
+    private const val CUT_OUT = ".cut.png"
 
     private fun folder(c: Context) = File(c.noBackupFilesDir, "photos").apply { mkdirs() }
 
@@ -37,16 +39,41 @@ object Photos {
         val down = minOf(1f, LONG_SIDE.toFloat() / max(picture.width, picture.height))
         turn.preScale(down, down)
         val turned = Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, turn, true)
-        // On white, or see-through parts would turn black
-        val done = Bitmap.createBitmap(turned.width, turned.height, Bitmap.Config.ARGB_8888)
-        Canvas(done).apply { drawColor(-1); drawBitmap(turned, 0f, 0f, null) }
-        val name = "${UUID.randomUUID()}.jpg"
+        // A cut-out keeps its see-through parts, without the empty space around it
+        val cut = if (turned.hasAlpha()) subject(turned) else null
+        val done = if (cut != null) Bitmap.createBitmap(turned, cut.left, cut.top, cut.width(), cut.height()) else turned
+        val name = UUID.randomUUID().toString() + if (cut != null) CUT_OUT else ".jpg"
         // Written beside it first, so a half-saved photo is never used
         val part = File(folder(c), "$name.part")
-        part.outputStream().use { check(done.compress(Bitmap.CompressFormat.JPEG, 90, it)) }
+        part.outputStream().use { check(done.compress(if (cut != null) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 90, it)) }
         check(part.renameTo(File(folder(c), name)))
         name
     }.getOrNull()
+
+    /** Where the picture is, if a good part around it is see-through; otherwise null. */
+    private fun subject(b: Bitmap): Rect? {
+        val row = IntArray(b.width)
+        val box = Rect(b.width, b.height, 0, 0); var clear = 0
+        for (y in 0 until b.height) {
+            b.getPixels(row, 0, b.width, 0, y, b.width, 1)
+            for (x in row.indices) if (row[x] ushr 24 < 40) clear++ else {
+                if (x < box.left) box.left = x
+                if (x >= box.right) box.right = x + 1
+                if (y < box.top) box.top = y
+                box.bottom = y + 1
+            }
+        }
+        return box.takeIf { clear > b.width * b.height / 50 && it.width() > 8 && it.height() > 8 }
+    }
+
+    /** True for a photo whose background was removed before it was picked. */
+    fun isCutOut(name: String) = name.endsWith(CUT_OUT)
+
+    /** Puts a cut-out on white, for frames that need a whole picture. */
+    fun onWhite(b: Bitmap): Bitmap {
+        if (!b.hasAlpha()) return b
+        return Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also { Canvas(it).apply { drawColor(-1); drawBitmap(b, 0f, 0f, null) } }
+    }
 
     private fun sample(long: Int, wanted: Int): Int {
         var n = 1

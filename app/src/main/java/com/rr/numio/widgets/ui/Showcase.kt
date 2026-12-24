@@ -108,6 +108,7 @@ object Showcase {
         Show(photoClock("tiles", "block").copy(first = CORAL)),
         Show(photoClock(font = "wide", pattern = "stripes").copy(first = LAVENDER, back = INK)),
         Show(photoClock("cut"), TALL, Color(MOONLIGHT)),
+        Show(photoClock("behind").copy(first = AMBER, back = NIGHT)),
         Show(photoClock("dial"), 1f, Color(BRICK)),
         Show(photoClock("duo", "joti").copy(first = AMBER, back = NIGHT), TALL),
         Show(Look.default(Kind.PHOTO, "shape").copy(shape = Look.SHAPE_FLOWER), 1f, Color(PLUM)),

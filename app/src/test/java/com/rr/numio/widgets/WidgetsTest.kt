@@ -229,6 +229,33 @@ class WidgetsTest {
             }
     }
 
+    /** A person without a background keeps the see-through parts; a normal PNG becomes a normal photo. */
+    @Test fun cutOutsStayCutOut() {
+        val out = File("build/previews").apply { mkdirs() }
+        fun png(b: Bitmap) = java.io.ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val b = Bitmap.createBitmap(900, 1200, Bitmap.Config.ARGB_8888)
+        Canvas(b).apply {
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.color = 0xFF2B4C7E.toInt(); drawOval(150f, 640f, 750f, 1500f, p)
+            p.color = 0xFF8A5A3C.toInt(); drawOval(310f, 250f, 590f, 680f, p)
+            p.color = 0xFF1C1410.toInt(); drawArc(290f, 200f, 610f, 620f, 180f, 180f, true, p)
+        }
+        val name = Photos.add(context) { png(b).inputStream() }!!
+        assertTrue(Photos.isCutOut(name))
+        val copy = Photos.load(context, name, 5000)!!
+        assertTrue(copy.hasAlpha() && copy.getPixel(2, 2) ushr 24 == 0)
+        assertEquals(600, copy.width, 4)                    // the empty space around it is gone
+        assertEquals(-1, Photos.onWhite(copy).getPixel(2, 2))
+        val plain = Photos.add(context) { png(Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF336699.toInt()) }).inputStream() }!!
+        assertFalse(Photos.isCutOut(plain))
+        val look = Look.default(Kind.PHOTO, "clock").copy(layout = "behind", photos = listOf(name))
+        for ((n, l) in listOf("clear" to look.copy(card = false, first = Look.CREAM), "card" to look.copy(font = "serif"), "whole" to look.copy(card = false, photos = listOf(plain)), "moon" to look.copy(photos = emptyList())))
+            for ((w, h) in listOf(350 to 521, 350 to 350, 740 to 300, 160 to 160)) {
+                val pic = WidgetUpdater.render(context, l, w, h)
+                File(out, "behind_${n}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+    }
+
     @Test fun drawPhotoClocks() {
         val out = File("build/previews").apply { mkdirs() }
         // A stand-in for a photo of a person: bright, with a dark figure in the middle

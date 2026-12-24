@@ -82,6 +82,10 @@ internal fun PhotoChoice(look: Look, onChange: (Look) -> Unit) {
         }) { Text(if (look.photos.isEmpty()) "Choose photos" else "Add more", color = MaterialTheme.colorScheme.onBackground) }
         Text(note ?: "The app sees only the photos you choose, and they stay on your phone.", fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (look.style == "clock" && look.layout == "behind" && look.photos.none { Photos.isCutOut(it) }) Text(
+            "To stand in front of the clock, use a photo without its background. In many gallery apps you can hold your finger " +
+                "on the person and save only them as a new picture. Then choose that picture here.",
+            fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
         if (look.photos.size > 1) Choice("Next photo", listOf("day" to "Every day", "hour" to "Every hour"), if (look.hourly) "hour" else "day") {
             onChange(look.copy(hourly = it == "hour"))
         }

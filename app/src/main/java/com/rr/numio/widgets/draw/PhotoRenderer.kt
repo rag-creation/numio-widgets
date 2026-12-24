@@ -55,8 +55,9 @@ object PhotoRenderer {
         val c = board.canvas
         val pixels = max(board.bitmap.width, board.bitmap.height)
         val film = look.style == "film"
+        val behind = look.style == "clock" && look.layout == "behind"
         val names = Photos.now(look, if (film) 3 else 1)
-        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1) } ?: Example.draw(context, (EXAMPLES[look.style] ?: 0) + i) }
+        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1)?.let { b -> if (behind) b else Photos.onWhite(b) } } ?: if (behind) Example.moon(context) else Example.draw(context, (EXAMPLES[look.style] ?: 0) + i) }
         when (look.style) {
             "stamp" -> stamp(context, c, board, look, pictures[0], small)
             "film" -> film(context, c, board, look, pictures)
@@ -279,7 +280,7 @@ object PhotoRenderer {
     }
 
     // ── Photo clock ─────────────────────────────────────────────────────────
-    val CLOCKS = listOf("stacked" to "Digits", "duo" to "Half photo", "cut" to "Cut through", "tiles" to "Tiles", "dial" to "Dial")
+    val CLOCKS = listOf("stacked" to "Digits", "behind" to "Behind me", "duo" to "Half photo", "cut" to "Cut through", "tiles" to "Tiles", "dial" to "Dial")
 
     val FONTS = listOf(
         "tall" to "Tall", "serif" to "Serif", "round" to "Round", "plain" to "Plain", "wide" to "Wide",
@@ -384,6 +385,7 @@ object PhotoRenderer {
             "cut" -> return cut(context, c, board, look, photo, hour, minute)
             "tiles" -> return tiles(context, c, board, look, photo, hour + minute)
             "dial" -> return dial(c, board, look, photo)
+            "behind" -> return behind(context, c, board, look, photo, "$hour:$minute")
         }
         if (look.card) { board.drawCard(fill(look.backPaint)); board.fitInside(round = false) }
         val pad = if (look.card) 22f else 6f
@@ -420,6 +422,43 @@ object PhotoRenderer {
             c.drawPath(path, hole)
             c.drawPath(path, fill(0x8CFFFFFF.toInt()).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f })
         }
+    }
+
+    /** The time at the back, and the photo standing in front of it. Best with a person cut out of the background. */
+    private fun behind(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, time: String) {
+        c.save()
+        if (look.card) { board.drawCard(fill(look.backPaint)); c.clipPath(board.cardPath()) }
+        val pad = if (look.card) 24f else 6f
+        val box = RectF(pad, pad, board.w - pad, pad + (board.h - 2 * pad) * if (board.wide) 0.74f else 0.55f)
+        val digits = digits(context, listOf(time), box, look.font)[0]
+        val b = RectF().also { digits.computeBounds(it, true) }
+        digits.offset(0f, box.top - b.top); b.offset(0f, box.top - b.top)
+        if (look.needsShadow) { c.save(); c.translate(1f, 3f); c.drawPath(digits, soft(120, 4f)); c.restore() }
+        c.drawPath(digits, fill(if (look.card) seenOn(look.first, look.back) else look.first))
+
+        // Tall enough to cover the lower part of the digits, but never so much that they can't be read
+        val floor = if (look.card) board.h else board.h - 2f
+        val top = b.bottom - b.height() * 0.42f
+        val smooth = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        if (photo.hasAlpha()) {
+            val s = min((floor - top) / photo.height, board.w * 0.94f / photo.width)
+            val w = photo.width * s; val h = photo.height * s
+            val at = RectF(board.w / 2f - w / 2f, floor - h, board.w / 2f + w / 2f, floor)
+            // A soft shade on the digits, so the photo really stands in front
+            val small = Bitmap.createScaledBitmap(photo, (w / 3f).roundToInt().coerceAtLeast(1), (h / 3f).roundToInt().coerceAtLeast(1), true)
+            val shade = Bitmap.createBitmap(small.width + 16, small.height + 16, Bitmap.Config.ARGB_8888)
+            Canvas(shade).drawBitmap(small.extractAlpha(), 8f, 8f, soft(150, 3.5f))
+            c.save(); c.clipPath(digits)
+            c.drawBitmap(shade, null, RectF(at.left - 24f, at.top - 22f, at.right + 24f, at.bottom + 26f), smooth)
+            c.restore()
+            c.drawBitmap(photo, null, at, smooth)
+        } else {
+            val side = if (board.wide) board.w * 0.31f else board.w * 0.15f
+            val at = RectF(side, top, board.w - side, floor - if (look.card) pad else 4f)
+            c.save(); c.translate(0f, 4f); c.drawRoundRect(at, 24f, 24f, soft(130, 7f)); c.restore()
+            c.drawRoundRect(at, 24f, 24f, cover(photo, at))
+        }
+        c.restore()
     }
 
     /** Four tiles: a digit on the photo, or the photo in a digit, taking turns. */
@@ -468,11 +507,15 @@ object PhotoRenderer {
     private object Example {
         private val made = arrayOfNulls<Bitmap>(3)
 
+        /** The moon alone, without the sky around it */
+        fun moon(context: Context): Bitmap =
+            BitmapFactory.decodeResource(context.resources, R.drawable.moon_photo, BitmapFactory.Options().apply { inScaled = false })
+
         @Synchronized
         fun draw(context: Context, i: Int): Bitmap = made[i % 3] ?: paint(context, i % 3).also { made[i % 3] = it }
 
         private fun paint(context: Context, i: Int): Bitmap {
-            val moon = BitmapFactory.decodeResource(context.resources, R.drawable.moon_photo, BitmapFactory.Options().apply { inScaled = false })
+            val moon = moon(context)
             val b = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888)
             val c = Canvas(b).apply { drawColor(0xFF08090C.toInt()) }
             val (x, y, r) = listOf(Triple(300f, 300f, 235f), Triple(225f, 385f, 110f), Triple(430f, 430f, 520f))[i]
