@@ -251,9 +251,14 @@ object PhotoRenderer {
         val px = IntArray(nw * nh)
         tiny.getPixels(px, 0, nw, 0, 0, nw, nh)
         val levels = 7
-        fun step(v: Int, d: Float): Int {
-            val lively = ((v - 128) * 1.16f + 128).coerceIn(0f, 255f) / 255f * levels
-            return ((lively + d).toInt().coerceIn(0, levels) * 255f / levels).roundToInt()
+        // Only the brightness goes in steps. Stepping red, green and blue apart puts coloured specks on greys.
+        fun step(color: Int, d: Float): Int {
+            val r = color shr 16 and 255; val g = color shr 8 and 255; val b = color and 255
+            val grey = 0.3f * r + 0.59f * g + 0.11f * b
+            val lively = ((grey - 128f) * 1.16f + 128f).coerceIn(0f, 255f) / 255f * levels
+            val k = (lively + d).toInt().coerceIn(0, levels) * 255f / levels / grey.coerceAtLeast(1f)
+            fun part(v: Int) = (v * k).roundToInt().coerceIn(0, 255)
+            return BLACK or (part(r) shl 16) or (part(g) shl 8) or part(b)
         }
         val corner = 7
         for (y in 0 until nh) for (x in 0 until nw) {
@@ -262,8 +267,7 @@ object PhotoRenderer {
             val out = dx < corner && dy < corner && (corner - dx - 0.5f) * (corner - dx - 0.5f) + (corner - dy - 0.5f) * (corner - dy - 0.5f) > corner * corner
             val i = y * nw + x
             val d = 0.12f + DITHER[(y % 4) * 4 + x % 4] / 16f * 0.8f
-            val p = px[i]
-            px[i] = if (out) 0 else BLACK or (step(p shr 16 and 255, d) shl 16) or (step(p shr 8 and 255, d) shl 8) or step(p and 255, d)
+            px[i] = if (out) 0 else step(px[i], d)
         }
         val done = Bitmap.createBitmap(px, nw, nh, Bitmap.Config.ARGB_8888)
         c.drawBitmap(done, Rect(0, 0, nw, nh), RectF(0f, 0f, board.w, board.h), Paint().apply { isFilterBitmap = false; isAntiAlias = false })
@@ -307,7 +311,7 @@ object PhotoRenderer {
             val moon = BitmapFactory.decodeResource(context.resources, R.drawable.moon_photo, BitmapFactory.Options().apply { inScaled = false })
             val b = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888)
             val c = Canvas(b).apply { drawColor(0xFF08090C.toInt()) }
-            val (x, y, r) = listOf(Triple(300f, 300f, 235f), Triple(390f, 215f, 95f), Triple(430f, 430f, 520f))[i]
+            val (x, y, r) = listOf(Triple(300f, 300f, 235f), Triple(225f, 385f, 110f), Triple(430f, 430f, 520f))[i]
             c.drawBitmap(moon, null, RectF(x - r, y - r, x + r, y + r), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
             return b
         }
