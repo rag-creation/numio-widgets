@@ -41,7 +41,9 @@ object AskRenderer {
         val ink = if (look.card) inkOn(barColor) else Look.CREAM
         // A dark shadow under dark letters only blurs them
         val shadow = look.needsShadow && ink == Look.CREAM
-        val iconBack = if (leaf && look.card) look.back else look.first
+        // A colour that can't be told apart from the bar gives way to the ink
+        val main = if (look.card && !leaf) seenOn(look.first, look.back) else look.first
+        val iconBack = if (leaf && look.card) seenOn(look.back, look.first) else main
 
         val apps = Apps.installed(context, look.apps)
         val cell = w * CELL
@@ -56,7 +58,7 @@ object AskRenderer {
         // The pen and the words, as many as fit before the icons
         val pen = tall * 0.36f
         val x = bar.left + tall * 0.36f
-        pen(c, x, bar.centerY() - pen / 2, pen, if (leaf && look.card) ink else look.first, shadow)
+        pen(c, x, bar.centerY() - pen / 2, pen, if (leaf && look.card) ink else main, shadow)
         val p = text(context, R.font.baloo2_extrabold, tall * 0.31f, ink, Paint.Align.LEFT, shadow)
         val start = x + pen + tall * 0.16f
         val room = firstX - start - tall * 0.08f

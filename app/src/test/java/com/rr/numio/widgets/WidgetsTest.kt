@@ -234,6 +234,19 @@ class WidgetsTest {
         shot("home", com.rr.numio.widgets.ui.MainActivity::class.java)
     }
 
+    @Test fun askBarColoursStayVisible() {
+        val ink = 0xFF191815.toInt()
+        assertEquals(Look.CREAM, com.rr.numio.widgets.draw.seenOn(ink, Look.DARK))      // black on black
+        assertEquals(ink, com.rr.numio.widgets.draw.seenOn(Look.CREAM, -1))             // cream on white
+        assertEquals(Look.AMBER, com.rr.numio.widgets.draw.seenOn(Look.AMBER, Look.DARK))
+        giveIcon()
+        val out = File("build/previews").apply { mkdirs() }
+        for ((style, _) in Look.styles(Kind.ASK)) {
+            val pic = WidgetUpdater.render(context, Look(Kind.ASK, style, first = ink, back = Look.DARK, apps = List(4) { context.packageName }), 750, 236)
+            File(out, "ask_dark_$style.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
     @Test fun colourCodes() {
         assertEquals(0xFFFFC21A.toInt(), parseHex("#ffc21a"))
         assertNull(parseHex("FFC21"))

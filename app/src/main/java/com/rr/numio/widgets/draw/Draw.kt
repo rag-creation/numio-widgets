@@ -45,6 +45,12 @@ internal fun bolt(c: Canvas, x: Float, y: Float, h: Float, paint: Paint) {
     }, paint)
 }
 
+/** [color] if it can be seen on [back], otherwise the readable ink for [back]. */
+internal fun seenOn(color: Int, back: Int): Int {
+    val solid = ColorUtils.setAlphaComponent(back, 255)
+    return if (ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(color, 255), solid) >= 1.6) color else inkOn(back)
+}
+
 /** Shrink [p] until [text] is at most [width] wide. */
 internal fun fitWidth(p: Paint, text: String, width: Float) {
     while (p.measureText(text) > width && p.textSize > 8f) p.textSize *= 0.96f
