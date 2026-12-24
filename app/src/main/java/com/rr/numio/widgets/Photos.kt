@@ -3,6 +3,7 @@ package com.rr.numio.widgets
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Matrix
 import android.media.ExifInterface
 import java.io.File
@@ -35,7 +36,10 @@ object Photos {
         val picture = open()?.use { BitmapFactory.decodeStream(it, null, rough) } ?: return null
         val down = minOf(1f, LONG_SIDE.toFloat() / max(picture.width, picture.height))
         turn.preScale(down, down)
-        val done = Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, turn, true)
+        val turned = Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, turn, true)
+        // On white, or see-through parts would turn black
+        val done = Bitmap.createBitmap(turned.width, turned.height, Bitmap.Config.ARGB_8888)
+        Canvas(done).apply { drawColor(-1); drawBitmap(turned, 0f, 0f, null) }
         val name = "${UUID.randomUUID()}.jpg"
         // Written beside it first, so a half-saved photo is never used
         val part = File(folder(c), "$name.part")

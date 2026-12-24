@@ -236,8 +236,7 @@ object PhotoRenderer {
         val gap = 8f
         val w = (room - gap * (n - 1)) / n
         for (i in 0 until n) {
-            val k = if (across) i else n - 1 - i        // turned strips read from the other end
-            val box = RectF(8f + k * (w + gap), edge * 1.12f, 8f + k * (w + gap) + w, short - edge * 1.12f)
+            val box = RectF(8f + i * (w + gap), edge * 1.12f, 8f + i * (w + gap) + w, short - edge * 1.12f)
             c.save()
             c.clipPath(Path().apply { addRoundRect(box, 5f, 5f, Path.Direction.CW) })
             if (!across) {
@@ -328,7 +327,7 @@ object PhotoRenderer {
         tiny = Bitmap.createScaledBitmap(tiny, nw, nh, true)
         val px = IntArray(nw * nh)
         tiny.getPixels(px, 0, nw, 0, 0, nw, nh)
-        val levels = 5
+        val levels = 7
         fun step(v: Int, d: Float): Int {
             val lively = ((v - 128) * 1.16f + 128).coerceIn(0f, 255f) / 255f * levels
             return ((lively + d).toInt().coerceIn(0, levels) * 255f / levels).roundToInt()
