@@ -473,17 +473,32 @@ object PhotoRenderer {
             }
         } else paths.forEach { it.offset(0f, top - b.top) }
         paths.forEach { c.drawPath(it, color) }
+        // Written last if there is no free place for it at all, so it can always be read
+        var onTop: (() -> Unit)? = null
         if (date != null) {
             if (!look.scene) date.setShadowLayer(4f, 1f, 2f, SHADOW)
-            val day = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMMM"), Locale.getDefault()).format(Now.date())
-            fitWidth(date, day, w)
-            // Over the middle of the clock, or at the side that is free
-            val y = top - date.textSize * 0.42f; val half = date.measureText(day) / 2f
-            val space = front?.let { Space(it, board, all) }
-            val x = listOf(board.w / 2f, left + half + 4f, left + w - half - 4f).let { places ->
-                places.firstOrNull { space == null || space.free(it - half..it + half, y - date.textSize) > y } ?: places[1]
+            fun day(skeleton: String) = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton), Locale.getDefault()).format(Now.date())
+            fitWidth(date, day("EEEdMMMM"), w)
+            val y = top - date.textSize * 0.42f
+            val free = front?.let { Space(it, board, all).gaps(y - date.textSize, y + date.textSize * 0.25f, left, left + w) } ?: listOf(left..left + w)
+            // Over the middle of the clock, or in the widest free place. A shorter date if the long one doesn't fit.
+            val place = listOf("EEEdMMMM", "EEEdMMM", "EEEd").firstNotNullOfOrNull { skeleton ->
+                val words = day(skeleton); val half = date.measureText(words) / 2f + 4f
+                val middle = board.w / 2f
+                if (free.any { it.start <= middle - half && it.endInclusive >= middle + half }) words to middle
+                else free.filter { it.endInclusive - it.start >= half * 2f }.maxByOrNull { it.endInclusive - it.start }?.let {
+                    words to when {
+                        it.start <= left -> left + half
+                        it.endInclusive >= left + w -> left + w - half
+                        else -> (it.start + it.endInclusive) / 2f
+                    }
+                }
             }
-            c.drawText(day, x, y, date)
+            if (place != null) c.drawText(place.first, place.second, y, date)
+            else onTop = {
+                date.setShadowLayer(4f, 1f, 2f, SHADOW)
+                c.drawText(day("EEEdMMMM"), board.w / 2f, y, date)
+            }
         }
 
         if (front != null) {
@@ -499,6 +514,7 @@ object PhotoRenderer {
             c.restore()
             c.restore()
         }
+        onTop?.invoke()
         // Rounded at the very end, so every edge is smooth
         if (look.scene || front == null) c.drawPath(Path().apply { fillType = Path.FillType.INVERSE_WINDING; addRoundRect(all, Board.CORNER, Board.CORNER, Path.Direction.CW) },
             Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
@@ -520,7 +536,26 @@ object PhotoRenderer {
             for (y in from.toInt().coerceIn(0, h - 1) until h) for (i in a..b) if (px[y * w + i] ushr 24 > 110) return y.toFloat()
             return h.toFloat()
         }
+
+        /** The free places between these heights and sides, a little away from the thing in front. */
+        fun gaps(top: Float, bottom: Float, left: Float, right: Float): List<ClosedFloatingPointRange<Float>> {
+            val rows = top.toInt().coerceIn(0, h - 1)..bottom.toInt().coerceIn(0, h - 1)
+            val gaps = mutableListOf<ClosedFloatingPointRange<Float>>()
+            var start = left; var x = left.toInt().coerceAtLeast(0)
+            val end = right.toInt().coerceAtMost(w - 1)
+            while (x <= end) {
+                if (rows.any { px[it * w + x] ushr 24 > 60 }) {
+                    if (x - AWAY > start) gaps += start..x - AWAY
+                    start = x + AWAY
+                }
+                x++
+            }
+            if (right > start) gaps += start..right
+            return gaps
+        }
     }
+
+    private const val AWAY = 5f
 
     /** The time at the back, and the photo standing in front of it. Best with a person cut out of the background. */
     private fun behind(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, time: String) {

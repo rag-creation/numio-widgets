@@ -303,6 +303,16 @@ class WidgetsTest {
         FrontFinder(w, h, rgb).find(BooleanArray(w * h) { true }, none, none)
         FrontFinder(1, 1, intArrayOf(5)).find(booleanArrayOf(true), booleanArrayOf(true), booleanArrayOf(false))
 
+        // The date finds a free place, gets shorter to fit, or is written on top when there is none
+        val plain = Bitmap.createBitmap(400, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF33503F.toInt()) }
+        val plainName = Photos.add(context) { java.io.ByteArrayInputStream(java.io.ByteArrayOutputStream().also { plain.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()) }!!
+        for ((n, sides) in listOf("middle" to (150f to 280f), "right" to (190f to 400f), "tight" to (120f to 330f), "all" to (0f to 400f), "far" to (320f to 400f))) {
+            val mask = Bitmap.createBitmap(400, 600, Bitmap.Config.ARGB_8888)
+            Canvas(mask).drawRect(sides.first, 0f, sides.second, 600f, android.graphics.Paint().apply { color = 0xFFD9A066.toInt() })
+            val l = Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = listOf(plainName), fronts = mapOf(plainName to Photos.addFront(context, mask)!!), scene = false, first = Look.CREAM, font = "frame", dated = true, place = 0.5f)
+            for ((pw, ph) in listOf(350 to 521, 740 to 370)) File(out, "date_${n}_${pw}x$ph.png").outputStream().use { WidgetUpdater.render(context, l, pw, ph).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+
         // And the clock really goes behind it
         val png = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(rgb, w, h, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
         val photo = Photos.add(context) { png.inputStream() }!!
