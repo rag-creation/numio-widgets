@@ -209,8 +209,12 @@ private fun BlockOf(block: Block, minute: Long, modifier: Modifier) {
 @Composable
 private fun Heroes(minute: Long) {
     val context = LocalContext.current
-    val today = LocalDate.now().toEpochDay()
-    val list = remember(today) { Showcase.heroes.indices.map { Showcase.heroes[Math.floorMod(today + it, Showcase.heroes.size.toLong()).toInt()] } }
+    val today = LocalDate.now()
+    val list = remember(today) {
+        val turned = Showcase.heroes.indices.map { Showcase.heroes[Math.floorMod(today.toEpochDay() + it, Showcase.heroes.size.toLong()).toInt()] }
+        // In the days around Christmas the star hangs in front
+        if (today.monthValue == 12 && today.dayOfMonth in 18..28) turned.sortedByDescending { it.show.look.kind == Kind.STAR } else turned
+    }
     val pager = rememberPagerState { list.size }
     HorizontalPager(pager, contentPadding = PaddingValues(start = 16.dp, end = 44.dp), pageSpacing = GAP) { page ->
         val hero = list[page]

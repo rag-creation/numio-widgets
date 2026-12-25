@@ -12,7 +12,7 @@ data class Show(val look: Look, val ratio: Float = 1f, val behind: Color? = null
 
 /** The filters above the wall. The first shows a few of the best, the others every design. */
 enum class Group(val label: String, vararg val kinds: Kind) {
-    BEST("For you", *Kind.entries.toTypedArray()),
+    BEST("Best", *Kind.entries.toTypedArray()),
     CLOCKS("Clocks", Kind.POSTER, Kind.TYPE, Kind.CLOCK),
     PHOTOS("Photos", Kind.PHOTO),
     WORDS("Quotes", Kind.QUOTE),
