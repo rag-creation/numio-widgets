@@ -17,6 +17,7 @@
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="230" alt="A home screen at night with a glowing paper star, the moon, a pixel clock, a battery ring and the Ask bar" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="230" alt="A sunset home screen with a clock mirrored in the water, a battery and the Ask bar" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="230" alt="A big clock that goes behind someone's head, with its last digit growing down beside him" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="230" alt="A little man hanging from the second hand of a clock, over the words Hang in there" />
 </p>
 
 ## ✨ Widgets
@@ -86,7 +87,7 @@ I filmed the moon myself. The moon's phase is worked out on the phone, with form
 Jean Meeus, *Astronomical Algorithms*.
 The wallpapers in the screenshots are not part of the app. I made the night river with ChatGPT. The sunset is
 [Sailboat on blue water with palm trees](https://unsplash.com/illustrations/sailboat-on-blue-water-with-palm-trees-c2ExyhhI2lw) by [Anna Magenta](https://unsplash.com/@annamagenta82) on Unsplash, used under the [Unsplash License](https://unsplash.com/license).
-The green wall was drawn by Claude.
+The green wall was drawn by Claude. The black one is a photo I took with my hand over the camera.
 
 The shadow characters, like the man in front of the clock, were drawn by Claude for this app.
 The little man in the "In the loop" clock and the Cell battery started from pictures I made with ChatGPT, and were drawn anew in code.
