@@ -320,6 +320,14 @@ class WidgetsTest {
             for ((pw, ph) in listOf(350 to 521, 740 to 370)) File(out, "date_${n}_${pw}x$ph.png").outputStream().use { WidgetUpdater.render(context, l, pw, ph).compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
 
+        // Someone cut out already needs no painting
+        val man = com.rr.numio.widgets.draw.People.front()
+        val manName = Photos.add(context) { java.io.ByteArrayInputStream(java.io.ByteArrayOutputStream().also { man.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()) }!!
+        val ready = Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = listOf(manName), first = Look.CREAM, font = "tube", size = 1f, place = 0f)
+        assertTrue(Photos.isCutOut(manName) && Photos.unpainted(ready).isEmpty())
+        for ((n, l) in listOf("grow" to ready, "date" to ready.copy(dated = true), "frame" to ready.copy(font = "frame", size = 0.9f), "two" to ready.copy(twoRows = true, font = "round")))
+            for ((pw, ph) in listOf(350 to 521, 350 to 350, 740 to 370)) File(out, "ready_${n}_${pw}x$ph.png").outputStream().use { WidgetUpdater.render(context, l, pw, ph).compress(Bitmap.CompressFormat.PNG, 100, it) }
+
         // And the clock really goes behind it
         val png = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(rgb, w, h, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
         val photo = Photos.add(context) { png.inputStream() }!!

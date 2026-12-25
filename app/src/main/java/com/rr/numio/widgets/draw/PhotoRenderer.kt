@@ -55,8 +55,9 @@ object PhotoRenderer {
         val pixels = max(board.bitmap.width, board.bitmap.height)
         val film = look.style == "film"
         val behind = look.style == "clock" && look.layout == "behind"
+        val alone = look.style == "clock" && look.layout == "depth"
         val names = Photos.now(look, if (film) 3 else 1)
-        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1)?.let { b -> if (behind) b else Photos.onWhite(b) } } 
+        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1)?.let { b -> if (behind || (alone && Photos.isCutOut(it))) b else Photos.onWhite(b) } } 
             ?: if (behind) People.cutOut(look.card && ColorUtils.calculateLuminance(look.back) < 0.2)
             else People.picture(if (look.style == "clock" && look.layout == "depth") People.FRONT else (EXAMPLES[look.style] ?: People.CURLS) + i) }
         when (look.style) {
@@ -398,7 +399,11 @@ object PhotoRenderer {
             "cut" -> return cut(context, c, board, look, photo, hour, minute)
             "tiles" -> return tiles(context, c, board, look, photo, hour + minute)
             "dial" -> return dial(c, board, look, photo)
-            "depth" -> return depth(context, c, board, look, photo, hour, minute)
+            "depth" -> return if (photo.hasAlpha() && Photos.now(look).firstOrNull()?.let { Photos.isCutOut(it) } == true) {
+                // Someone cut out already stands in front, and there is no background to keep
+                val set = standing(photo, board)
+                depth(context, c, board, look.copy(scene = false), set, hour, minute, set)
+            } else depth(context, c, board, look, photo, hour, minute, null)
             "behind" -> return behind(context, c, board, look, photo, "$hour:$minute")
         }
         if (look.card) { board.drawCard(fill(look.backPaint)); board.fitInside(round = false) }
@@ -439,9 +444,9 @@ object PhotoRenderer {
     }
 
     /** The clock inside the photo: behind what was rubbed in, and in front of everything else. */
-    private fun depth(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, hour: String, minute: String) {
+    private fun depth(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, hour: String, minute: String, cutOut: Bitmap?) {
         val name = Photos.now(look).firstOrNull()
-        val mask = if (name == null) People.front() else look.fronts[name]?.let { Photos.load(context, it, 700) }
+        val mask = cutOut ?: if (name == null) People.front() else look.fronts[name]?.let { Photos.load(context, it, 700) }
         val front = mask?.takeIf { it.hasAlpha() }
         val all = board.card
         c.saveLayer(null, null)
@@ -519,6 +524,18 @@ object PhotoRenderer {
         if (look.scene || front == null) c.drawPath(Path().apply { fillType = Path.FillType.INVERSE_WINDING; addRoundRect(all, Board.CORNER, Board.CORNER, Path.Direction.CW) },
             Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
         c.restore()
+    }
+
+    /** A cut-out on a see-through picture as big as the board, standing at the bottom with room for the clock above. */
+    private fun standing(photo: Bitmap, board: Board): Bitmap {
+        val all = board.card
+        val k = min(board.bitmap.width, board.bitmap.height) / min(board.w, board.h)
+        val out = Bitmap.createBitmap((all.width() * k).roundToInt(), (all.height() * k).roundToInt(), Bitmap.Config.ARGB_8888)
+        val s = min(out.height * (if (board.wide) 0.84f else 0.72f) / photo.height, out.width * 0.94f / photo.width)
+        val w = photo.width * s; val h = photo.height * s
+        Canvas(out).drawBitmap(photo, null, RectF((out.width - w) / 2f, out.height - h, (out.width + w) / 2f, out.height.toFloat()),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        return out
     }
 
     /** Where the thing in front is on the board, one step per unit. */
