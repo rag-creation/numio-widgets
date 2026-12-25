@@ -10,16 +10,28 @@ data class Show(val look: Look, val ratio: Float = 1f, val behind: Color? = null
     val key = "${look.kind}_${look.style}_${look.layout}_${look.font}_${look.pattern}"
 }
 
-/** The filters above the wall. */
+/** The filters above the wall. The first shows a few of the best, the others every design. */
 enum class Group(val label: String, vararg val kinds: Kind) {
-    ALL("All", *Kind.entries.toTypedArray()),
+    BEST("For you", *Kind.entries.toTypedArray()),
     CLOCKS("Clocks", Kind.POSTER, Kind.TYPE, Kind.CLOCK),
-    BATTERY("Battery", Kind.BATTERY),
-    SKY("Moon and days", Kind.MOON, Kind.YEAR, Kind.DATE),
-    FESTIVE("Festive", Kind.STAR, Kind.COUNTDOWN),
     PHOTOS("Photos", Kind.PHOTO),
-    QUOTES("Quotes", Kind.QUOTE),
-    ASK("Ask bar", Kind.ASK)
+    WORDS("Quotes", Kind.QUOTE),
+    DAYS("Sky and days", Kind.MOON, Kind.STAR, Kind.COUNTDOWN, Kind.YEAR, Kind.DATE),
+    HANDY("Battery and ask", Kind.BATTERY, Kind.ASK)
+}
+
+/** A big one at the top, on its own colour and with a line about it. */
+data class Hero(val show: Show, val title: String, val about: String, val back: Color, val sways: Boolean = false)
+
+/** A group of tiles on the first page. */
+sealed interface Block {
+    val shows: List<Show>
+
+    data class Wide(val show: Show) : Block { override val shows get() = listOf(show) }
+    /** Next to each other, equally big */
+    data class Row(override val shows: List<Show>) : Block
+    /** One big one with two small ones beside it */
+    data class Side(val big: Show, val top: Show, val bottom: Show, val left: Boolean = true) : Block { override val shows get() = listOf(big, top, bottom) }
 }
 
 object Showcase {
@@ -49,7 +61,7 @@ object Showcase {
     private fun of(kind: Kind, style: String, first: Int, back: Int, shape: String = Look.SHAPE_FILL) =
         Look(kind, style, first = first, back = back, shape = shape)
 
-    /** Every design once. The wall takes them in this order, see [arrange]. */
+    /** Every design once, for the filters. They come in this order, see [arrange]. */
     private val designs: List<Show> = listOf(
         Show(Look.default(Kind.STAR), TALL),
         Show(Look.default(Kind.STAR, "burst").copy(first = AMBER, second = 0xFFFFF1C0.toInt(), back = BRICK, time = false)),
@@ -139,9 +151,31 @@ object Showcase {
         }
     }
 
-    val all: List<Show> = arrange(designs)
+    val heroes = listOf(
+        Hero(Show(photoClock("depth", "tube").copy(scene = false, place = 0f, size = 1f)), "Behind the moon", "The time inside your own photo", Color(0xFF0B0D14)),
+        Hero(Show(Look.default(Kind.STAR).copy(card = false, time = false)), "A star for tonight", "It sways, and glows a little differently every minute", Color(NIGHT), sways = true),
+        Hero(Show(photoClock(font = "tall", pattern = "two").copy(card = false, first = AMBER)), "You, in the time", "Your photo inside the digits", Color(FOREST)),
+        Hero(Show(Look.default(Kind.QUOTE, "big").copy(card = false, first = CREAM, second = AMBER), 1f), "Say it big", "Your own words, set seven ways", Color(BRICK)),
+        Hero(Show(Look.default(Kind.COUNTDOWN, "fireworks").copy(card = false)), "Something to look forward to", "Days until New Year, or your own day", Color(PLUM))
+    )
 
-    fun of(group: Group): List<Show> = if (group == Group.ALL) all else arrange(designs.filter { it.look.kind in group.kinds || (group == Group.CLOCKS && it.look.kind == Kind.PHOTO && it.look.style == "clock") })
+    /** The first page: every kind of widget, few of each, in different sizes. */
+    val blocks: List<Block> = listOf(
+        Block.Side(Show(type("pixel", CORAL, WHITE, NIGHT), TALL), Show(of(Kind.MOON, "photo", AMBER, NIGHT, Look.SHAPE_CIRCLE)), Show(of(Kind.BATTERY, "ring", AMBER, COBALT, Look.SHAPE_CIRCLE))),
+        Block.Wide(Show(Look(Kind.POSTER, "sketch"), 2f)),
+        Block.Row(listOf(Show(Look.default(Kind.COUNTDOWN, "pookalam").copy(back = FOREST)), Show(Look.default(Kind.COUNTDOWN, "flip").copy(first = INK, back = CREAM)))),
+        Block.Wide(Show(Look.default(Kind.QUOTE, "editorial"), 2f)),
+        Block.Side(Show(photoClock(font = "serif", pattern = "two").copy(first = AMBER, back = FOREST), TALL), Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
+            Show(Look(Kind.DATE, "tearoff", first = CORAL), 1f, Color(MOONLIGHT)), left = false),
+        Block.Wide(Show(Look(Kind.ASK, "pill", first = AMBER), 4.6f, Color(0xFF33503F))),
+        Block.Row(listOf(Show(of(Kind.CLOCK, "dial", AMBER, INK, Look.SHAPE_FLOWER)), Show(of(Kind.BATTERY, "petals", PINK, PLUM)), Show(of(Kind.CLOCK, "orbit", CORAL, CREAM, Look.SHAPE_CIRCLE)))),
+        Block.Wide(Show(Look.default(Kind.QUOTE, "swiss"), 2f)),
+        Block.Side(Show(of(Kind.YEAR, "garden", AMBER, FOREST), TALL), Show(of(Kind.CLOCK, "giant", LAVENDER, INK)), Show(Look.default(Kind.STAR, "pixel").copy(back = INK, time = false))),
+        Block.Wide(Show(Look(Kind.POSTER, "bloom"), 2f)),
+        Block.Row(listOf(Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)), Show(of(Kind.CLOCK, "words", CORAL, CREAM), TALL)))
+    )
+
+    fun of(group: Group): List<Show> = if (group == Group.BEST) blocks.flatMap { it.shows } else arrange(designs.filter { it.look.kind in group.kinds || (group == Group.CLOCKS && it.look.kind == Kind.PHOTO && it.look.style == "clock") })
 
     /** Short names under the pictures. Clocks go by their design alone. */
     fun name(look: Look): String {

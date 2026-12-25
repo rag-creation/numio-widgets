@@ -149,30 +149,75 @@ class FrontFinder(private val w: Int, private val h: Int, private val rgb: IntAr
         return BooleanArray(w * h) { !open[it] }
     }
 
-    companion object {
-        /**
-         * The front as a picture. At its soft edge the photo is mixed with the background, so there
-         * the colour comes from the nearest pixels that surely belong to the front.
-         */
-        fun coloured(w: Int, h: Int, rgb: IntArray, a: FloatArray): IntArray {
-            val out = rgb.clone()
-            var known = BooleanArray(w * h) { a[it] > 0.93f }
-            repeat(14) {
-                val next = known.clone()
-                for (y in 0 until h) for (x in 0 until w) {
-                    val i = y * w + x
-                    if (known[i] || a[i] <= 0f) continue
-                    var r = 0; var g = 0; var b = 0; var n = 0
-                    for (dy in -1..1) for (dx in -1..1) {
-                        val nx = x + dx; val ny = y + dy
-                        if (nx !in 0 until w || ny !in 0 until h || !known[ny * w + nx]) continue
-                        val c = out[ny * w + nx]; r += c shr 16 and 255; g += c shr 8 and 255; b += c and 255; n++
-                    }
-                    if (n > 0) { out[i] = (r / n shl 16) or (g / n shl 8) or (b / n); next[i] = true }
-                }
-                known = next
+    /**
+     * The front as a picture with a clean, soft edge. On the edge itself every pixel is a mix of the
+     * thing and what was behind it. The colours just inside and just outside say how much of each,
+     * and the part that came from behind is taken out, so no light line stays around dark hair.
+     */
+    fun picture(found: FloatArray): IntArray {
+        val n = w * h
+        val a = withoutCrumbs(found)
+        val solid = BooleanArray(n) { a[it] > 0.5f }
+        if (solid.none { it }) return IntArray(n)
+        val inside = distance(solid, false); val outside = distance(solid, true)
+        val alpha = a.clone(); val colour = rgb.clone()
+        val far = 7; val f = FloatArray(3); val b = FloatArray(3); val c = FloatArray(3)
+        for (y in 0 until h) for (x in 0 until w) {
+            val i = y * w + x
+            if ((if (solid[i]) inside[i] else outside[i]) > 3.2f) continue
+            var nf = 0; var nb = 0; f.fill(0f); b.fill(0f)
+            for (ny in max(0, y - far)..minOf(h - 1, y + far)) for (nx in max(0, x - far)..minOf(w - 1, x + far)) {
+                val j = ny * w + nx
+                val to = if (inside[j] > 2.5f) f.also { nf++ } else if (outside[j] > 2.5f) b.also { nb++ } else continue
+                to[0] += (rgb[j] shr 16 and 255).toFloat(); to[1] += (rgb[j] shr 8 and 255).toFloat(); to[2] += (rgb[j] and 255).toFloat()
             }
-            return IntArray(w * h) { ((a[it] * 255).toInt() shl 24) or (out[it] and 0xFFFFFF) }
+            if (nf < 5 || nb < 5) continue
+            c[0] = (rgb[i] shr 16 and 255).toFloat(); c[1] = (rgb[i] shr 8 and 255).toFloat(); c[2] = (rgb[i] and 255).toFloat()
+            var apart = 0f; var along = 0f
+            for (k in 0..2) { f[k] /= nf; b[k] /= nb; val d = f[k] - b[k]; apart += d * d; along += (c[k] - b[k]) * d }
+            // Where both sides look alike the colours can't tell, and the first answer stays
+            val sure = ((apart - 900f) / 1600f).coerceIn(0f, 1f)
+            if (sure == 0f) continue
+            val mine = ((along / apart - 0.12f) / 0.76f).coerceIn(0f, 1f)
+            var t = a[i] * (1 - sure) + mine * sure
+            if (outside[i] > 2.2f) t = minOf(t, a[i])
+            alpha[i] = t
+            if (t < 0.97f) {
+                var out = 0
+                for (k in 0..2) {
+                    val pure = ((c[k] - (1 - t) * b[k]) / max(t, 0.05f)).coerceIn(0f, 255f)
+                    out = (out shl 8) or (pure * t + f[k] * (1 - t)).toInt().coerceIn(0, 255)
+                }
+                colour[i] = out
+            }
         }
+        return IntArray(n) { i ->
+            // One soft step between neighbours, only on the edge, against jagged lines
+            val x = i % w; val y = i / w
+            val t = if (x == 0 || y == 0 || x == w - 1 || y == h - 1 || (if (solid[i]) inside[i] else outside[i]) > 3.2f) alpha[i]
+            else alpha[i] * 0.4f + (alpha[i - 1] + alpha[i + 1] + alpha[i - w] + alpha[i + w]) * 0.15f
+            ((t * 255).toInt() shl 24) or (colour[i] and 0xFFFFFF)
+        }
+    }
+
+    /** Leaves out small loose bits beside the thing. */
+    private fun withoutCrumbs(a: FloatArray): FloatArray {
+        val part = IntArray(w * h); val sizes = mutableListOf(0)
+        val todo = IntArray(w * h)
+        for (start in a.indices) {
+            if (part[start] != 0 || a[start] <= 0.15f) continue
+            val id = sizes.size; var end = 0; var at = 0
+            part[start] = id; todo[end++] = start
+            while (at < end) {
+                val i = todo[at++]; val x = i % w; val y = i / w
+                for (ny in max(0, y - 1)..minOf(h - 1, y + 1)) for (nx in max(0, x - 1)..minOf(w - 1, x + 1)) {
+                    val j = ny * w + nx
+                    if (part[j] == 0 && a[j] > 0.15f) { part[j] = id; todo[end++] = j }
+                }
+            }
+            sizes += end
+        }
+        val least = sizes.max() / 50
+        return FloatArray(w * h) { if (part[it] != 0 && sizes[part[it]] >= least) a[it] else 0f }
     }
 }

@@ -263,7 +263,7 @@ class WidgetsTest {
         // And the clock really goes behind it
         val png = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(rgb, w, h, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
         val photo = Photos.add(context) { png.inputStream() }!!
-        val front = Photos.addFront(context, Bitmap.createBitmap(FrontFinder.coloured(w, h, rgb, a), w, h, Bitmap.Config.ARGB_8888))!!
+        val front = Photos.addFront(context, Bitmap.createBitmap(FrontFinder(w, h, rgb).picture(a), w, h, Bitmap.Config.ARGB_8888))!!
         val look = Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = listOf(photo), fronts = mapOf(photo to front), first = Look.CREAM)
         assertEquals(look, Look.fromJson(look.toJson()))
         for ((n, l) in listOf("one" to look, "two" to look.copy(twoRows = true, place = 0.5f, font = "round"), "low" to look.copy(place = 1f, size = 0.5f), "none" to look.copy(fronts = emptyMap()),
@@ -578,16 +578,42 @@ class WidgetsTest {
         } else {
             shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)
             shot("home", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 300)
-            shot("edit_type", com.rr.numio.widgets.ui.EditActivity::class.java, com.rr.numio.widgets.ui.Showcase.all.first { it.look.style == "pixel" && it.look.kind == Kind.TYPE }.look, wait = 200)
+            shot("edit_type", com.rr.numio.widgets.ui.EditActivity::class.java, com.rr.numio.widgets.ui.Showcase.of(com.rr.numio.widgets.ui.Group.CLOCKS).first { it.look.style == "pixel" && it.look.kind == Kind.TYPE }.look, wait = 200)
         }
     }
 
     /** The wall in the app must show every design, and nothing twice. */
     @Test fun wallShowsEveryDesign() {
-        val shown = com.rr.numio.widgets.ui.Showcase.all
+        val shown = com.rr.numio.widgets.ui.Group.entries.drop(1).flatMap { com.rr.numio.widgets.ui.Showcase.of(it) }.distinct()
         for (kind in Kind.entries) for ((style, _) in Look.styles(kind))
             assertTrue("$kind $style is missing", shown.any { it.look.kind == kind && it.look.style == style })
-        assertEquals(shown.size, shown.map { it.key }.toSet().size)
+        for (g in com.rr.numio.widgets.ui.Group.entries.drop(1)) com.rr.numio.widgets.ui.Showcase.of(g).let { l -> assertEquals(l.size, l.map { it.key }.toSet().size) }
+        // The first page is only a taste: every kind once, but not much more
+        val first = com.rr.numio.widgets.ui.Showcase.blocks.flatMap { it.shows }
+        assertTrue("${first.size}", first.size in 15..24)
+        assertEquals(first.size, first.map { it.key }.toSet().size)
+        val kinds = (first + com.rr.numio.widgets.ui.Showcase.heroes.map { it.show }).map { it.look.kind }.toSet()
+        assertEquals(Kind.entries.toSet(), kinds)
+    }
+
+    /** A dark thing cut out of a light wall must not keep a light line around it. */
+    @Test fun noLightLineAroundDarkThings() {
+        val w = 300; val h = 300
+        // Drawn four times too big and made smaller, so the edge is mixed like in a real photo
+        val big = Bitmap.createBitmap(w * 4, h * 4, Bitmap.Config.ARGB_8888)
+        Canvas(big).apply { drawColor(0xFFF0E6D2.toInt()); drawCircle(600f, 600f, 380f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0A1450.toInt() }) }
+        val rgb = IntArray(w * h).also { Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(big, w * 2, h * 2, true), w, h, true).getPixels(it, 0, w, 0, 0, w, h) }
+        val rub = BooleanArray(w * h) { val x = it % w - 154; val y = it / w - 146; x * x + y * y < 92 * 92 }
+        rub[5 * w + 5] = true
+        val finder = FrontFinder(w, h, rgb); val none = BooleanArray(w * h)
+        val pic = finder.picture(finder.find(rub, none, none))
+        // On a black wallpaper nothing may be brighter than the thing itself
+        var worst = 0
+        for (p in pic) { val a = p ushr 24; worst = maxOf(worst, (p shr 16 and 255) * a / 255) }
+        assertTrue("brightest red $worst", worst < 45)
+        val area = pic.count { it ushr 24 > 127 }
+        assertTrue("area $area", area in 26500..29500)         // pi * 95 * 95 = 28353
+        assertEquals(0, pic[5 * w + 5] ushr 24)
     }
 
     @Test fun askBarColoursStayVisible() {

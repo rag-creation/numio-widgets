@@ -8,11 +8,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,6 +32,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -31,6 +41,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -49,11 +61,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rr.numio.widgets.BuildConfig
@@ -63,6 +80,7 @@ import com.rr.numio.widgets.LookStore
 import com.rr.numio.widgets.Photos
 import com.rr.numio.widgets.R
 import com.rr.numio.widgets.WidgetUpdater
+import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
 
@@ -118,27 +136,100 @@ private fun Home(resumes: Int, onAbout: () -> Unit) {
         }
         Tabs(Group.entries.map { it.label }, chosen, Modifier.padding(top = 8.dp, bottom = 12.dp)) { chosen = it }
 
-        LazyVerticalStaggeredGrid(
+        val bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        if (group == Group.BEST) LazyColumn(
+            contentPadding = PaddingValues(bottom = bottom), verticalArrangement = Arrangement.spacedBy(GAP), modifier = Modifier.fillMaxSize()
+        ) {
+            item(key = "heroes") { Heroes(minute) }
+            if (mine.isNotEmpty()) item(key = "mine") { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { Mine(mine, minute) } }
+            items(Showcase.blocks, key = { it.shows[0].key }) { BlockOf(it, minute, Modifier.padding(horizontal = 16.dp)) }
+            item(key = "more") {
+                Text("There are more designs under the names above, and inside every widget.", fontSize = 14.sp, textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 16.dp))
+            }
+        } else LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Fixed(2),
             state = wall,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp,
-                bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottom),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalItemSpacing = 16.dp,
             modifier = Modifier.fillMaxSize()
         ) {
-            if (mine.isNotEmpty() && group == Group.ALL) item(key = "mine", span = StaggeredGridItemSpan.FullLine) { Mine(mine, minute) }
             items(Showcase.of(group), key = { it.key },
                 span = { if (it.look.kind.wide) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }) { show ->
-                val name = Showcase.name(show.look)
-                Column(Modifier.clip(RoundedCornerShape(26.dp)).clickable(onClickLabel = "Choose") {
-                    context.startActivity(Intent(context, EditActivity::class.java).putExtra(EditActivity.NEW, show.look.toJson()))
-                }) {
-                    WidgetPreview(show.look, minute, name, Modifier.fillMaxWidth(), Shape(show.ratio), show.behind)
-                    Text(name, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Column {
+                    Tile(show, minute, Modifier.fillMaxWidth())
+                    Text(Showcase.name(show.look), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 4.dp))
                 }
             }
+        }
+    }
+}
+
+private val GAP = 14.dp
+
+private fun choose(context: Context, look: Look) =
+    context.startActivity(Intent(context, EditActivity::class.java).putExtra(EditActivity.NEW, look.toJson()))
+
+@Composable
+private fun Tile(show: Show, minute: Long, modifier: Modifier = Modifier, size: Int = 420) {
+    val context = LocalContext.current
+    WidgetPreview(show.look, minute, Showcase.name(show.look),
+        modifier.clip(RoundedCornerShape(26.dp)).clickable(onClickLabel = "Choose") { choose(context, show.look) }, Shape(show.ratio), show.behind, size = size)
+}
+
+@Composable
+private fun BlockOf(block: Block, minute: Long, modifier: Modifier) {
+    when (block) {
+        is Block.Wide -> Tile(block.show, minute, modifier.fillMaxWidth())
+        is Block.Row -> Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            block.shows.forEach { Tile(it, minute, Modifier.weight(1f)) }
+        }
+        is Block.Side -> BoxWithConstraints(modifier.fillMaxWidth()) {
+            // The two small ones together are exactly as tall as the big one
+            val r = block.big.ratio
+            val small = (maxWidth - GAP * (1 + r)) / (1 + 2 * r)
+            val big = maxWidth - GAP - small
+            Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                val pair = @Composable {
+                    Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
+                        Tile(block.top, minute, Modifier.width(small)); Tile(block.bottom, minute, Modifier.width(small))
+                    }
+                }
+                if (!block.left) pair()
+                Tile(block.big, minute, Modifier.width(big), size = 560)
+                if (block.left) pair()
+            }
+        }
+    }
+}
+
+/** The big ones at the top. A different one comes first each day, the others are a swipe away. */
+@Composable
+private fun Heroes(minute: Long) {
+    val context = LocalContext.current
+    val today = LocalDate.now().toEpochDay()
+    val list = remember(today) { Showcase.heroes.indices.map { Showcase.heroes[Math.floorMod(today + it, Showcase.heroes.size.toLong()).toInt()] } }
+    val pager = rememberPagerState { list.size }
+    HorizontalPager(pager, contentPadding = PaddingValues(start = 16.dp, end = 44.dp), pageSpacing = GAP) { page ->
+        val hero = list[page]
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 12.dp, topEnd = 56.dp, bottomEnd = 12.dp, bottomStart = 56.dp))
+                .background(hero.back).clickable(onClickLabel = "Choose") { choose(context, hero.show.look) }
+        ) {
+            // Only the one that is looked at moves
+            val turn = if (hero.sways && pager.settledPage == page) {
+                val sway = rememberInfiniteTransition(label = "sway")
+                sway.animateFloat(-2.6f, 2.6f, infiniteRepeatable(tween(2600, easing = EaseInOutSine), RepeatMode.Reverse), label = "sway").value
+            } else 0f
+            WidgetPreview(hero.show.look, minute, hero.title,
+                Modifier.padding(horizontal = 26.dp).padding(top = if (hero.sways) 0.dp else 26.dp).fillMaxWidth()
+                    .graphicsLayer { rotationZ = turn; transformOrigin = TransformOrigin(0.5f, 0f) },
+                Shape(hero.show.ratio), behind = null, size = 720)
+            Text(hero.title, fontFamily = Serif, fontSize = 27.sp, lineHeight = 30.sp, color = Color(Look.CREAM), modifier = Modifier.padding(start = 34.dp, end = 26.dp, top = 14.dp))
+            Text(hero.about, fontSize = 14.sp, color = Color(Look.CREAM).copy(alpha = 0.72f), minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 34.dp, end = 26.dp, top = 4.dp, bottom = 24.dp))
         }
     }
 }

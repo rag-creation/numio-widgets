@@ -466,7 +466,7 @@ object PhotoRenderer {
     /** The clock inside the photo: behind what was rubbed in, and in front of everything else. */
     private fun depth(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, hour: String, minute: String) {
         val name = Photos.now(look).firstOrNull()
-        val mask = if (name == null) Example.front(context) else look.fronts[name]?.let { Photos.load(context, it, 500) }
+        val mask = if (name == null) Example.front(context) else look.fronts[name]?.let { Photos.load(context, it, 700) }
         val front = mask?.takeIf { it.hasAlpha() }
         val all = board.card
         c.saveLayer(null, null)
@@ -519,7 +519,7 @@ object PhotoRenderer {
             c.drawRect(all, cover(photo, all))
             c.saveLayer(null, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
             c.drawRect(all, cover(front, all).apply {
-                colorFilter = ColorMatrixColorFilter(floatArrayOf(1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 5f, -1020f))
+                colorFilter = ColorMatrixColorFilter(floatArrayOf(1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 3f, -510f))
             })
             c.restore()
             c.restore()

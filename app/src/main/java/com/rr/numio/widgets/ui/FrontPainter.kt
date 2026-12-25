@@ -64,7 +64,7 @@ private const val RUB_OUT = 0x99FF5A4D.toInt()
 
 /** What was rubbed so far, on a smaller copy of the photo. */
 private class Rubbed(val photo: Bitmap, start: Bitmap?) {
-    val scale = min(1f, 560f / max(photo.width, photo.height))
+    val scale = min(1f, 760f / max(photo.width, photo.height))
     val w = (photo.width * scale).toInt().coerceAtLeast(1)
     val h = (photo.height * scale).toInt().coerceAtLeast(1)
     private val finder = FrontFinder(w, h, rgb())
@@ -136,7 +136,7 @@ private class Rubbed(val photo: Bitmap, start: Bitmap?) {
     /** Darkens everything that isn't in front. */
     fun shade(a: FloatArray): Bitmap = Bitmap.createBitmap(IntArray(w * h) { ((1f - a[it]) * 178).toInt() shl 24 }, w, h, Bitmap.Config.ARGB_8888)
 
-    fun mask(a: FloatArray): Bitmap = Bitmap.createBitmap(FrontFinder.coloured(w, h, rgb(), a), w, h, Bitmap.Config.ARGB_8888)
+    fun mask(a: FloatArray): Bitmap = Bitmap.createBitmap(finder.picture(a), w, h, Bitmap.Config.ARGB_8888)
 }
 
 /** Rub over what should stand in front of the clock. One finger paints, two fingers move and zoom. */
@@ -168,7 +168,7 @@ internal fun FrontPainter(name: String, start: String?, onBack: () -> Unit, onDo
         }
     }
     LaunchedEffect(name) {
-        rubbed = withContext(Dispatchers.IO) { Photos.load(context, name, 1000)?.let { Rubbed(it, start?.let { m -> Photos.load(context, m, 560) }) } }
+        rubbed = withContext(Dispatchers.IO) { Photos.load(context, name, 1000)?.let { Rubbed(it, start?.let { m -> Photos.load(context, m, 760) }) } }
         if (rubbed == null) onBack() else work()
     }
 

@@ -1,6 +1,8 @@
 package com.rr.numio.widgets.ui
 
 import android.content.Context
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -21,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -86,6 +89,10 @@ fun WidgetPreview(
             if (behind != null) Modifier.clip(RoundedCornerShape(26.dp)).background(behind).padding(pad) else Modifier
         )
     ) {
-        picture?.let { Image(it, contentDescription = description, modifier = Modifier.fillMaxSize()) }
+        // Comes in softly the first time it is drawn
+        val shown by animateFloatAsState(if (picture == null) 0f else 1f, tween(320), label = "shown")
+        picture?.let {
+            Image(it, contentDescription = description, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = shown; scaleX = 0.94f + 0.06f * shown; scaleY = scaleX })
+        }
     }
 }
