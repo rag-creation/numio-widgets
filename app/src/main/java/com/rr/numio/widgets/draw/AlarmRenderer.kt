@@ -47,8 +47,10 @@ object AlarmRenderer {
         val quiet = faint(ink, 0xB0)
         if (board.wide) {
             // The bell clock first, and everything after it
-            val x = 236f; val room = board.w - x - 40f
-            clock(c, 130f, 156f, 1.25f, main, shadow, at != null)
+            // Smaller on 2×1, where the time needs the room
+            val narrow = board.w < 600f
+            val x = if (narrow) 176f else 236f; val room = board.w - x - if (narrow) 30f else 40f
+            clock(c, if (narrow) 98f else 130f, 154f, if (narrow) 0.92f else 1.25f, main, shadow, at != null)
             if (small || at == null) write(time, x, 150f, 120f, room, ink, Paint.Align.LEFT, half)
             else {
                 write(time, x, 112f, 124f, room, ink, Paint.Align.LEFT, half)
@@ -59,6 +61,8 @@ object AlarmRenderer {
             return board.bitmap
         }
         c.translate(board.w / 2f - 150f, board.h / 2f - 150f)
+        // Fewer lines come lower, so that everything together stays in the middle
+        c.translate(0f, if (at == null) (if (small) 26f else 34f) else if (!small && wait.isEmpty()) 14f else 0f)
         if (small) {
             clock(c, 150f, 80f, 0.78f, main, shadow, at != null)
             write(time, 150f, 178f, 96f, 244f, ink, Paint.Align.CENTER, half)

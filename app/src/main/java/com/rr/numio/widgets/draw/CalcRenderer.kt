@@ -19,6 +19,9 @@ object CalcRenderer {
     const val KEY_W = 0.23f
     const val KEY_H = 0.138f
 
+    /** Space right of the numbers, as a part of their height, to end where the keys end */
+    private const val EDGE = 0.07f
+
     /** The card and its keys. [calc] is what stands above them, or null if that comes as a picture of its own. */
     fun render(context: Context, width: Int, height: Int, look: Look, calc: Calc?): Bitmap {
         val w = width.coerceAtLeast(80); val h = height.coerceAtLeast(80)
@@ -58,20 +61,21 @@ object CalcRenderer {
         val ink = ink(look); val shadow = look.needsShadow && inkOn(ink) == INK
         val done = calc.result != null
         // While typing the sum is big, and after = the answer is
-        line(context, c, calc.sum().ifEmpty { "0" }, w, if (done) h * 0.24f else h * 0.42f, if (done) h * 0.2f else h * 0.38f, if (done) faint(ink, 0xA0) else ink, shadow)
-        line(context, c, calc.outcome(), w, if (done) h * 0.74f else h * 0.84f, if (done) h * 0.44f else h * 0.2f, if (done) ink else faint(ink, 0xA0), shadow)
+        line(context, c, calc.sum().ifEmpty { "0" }, w, h, if (done) h * 0.24f else h * 0.42f, if (done) h * 0.2f else h * 0.38f, if (done) faint(ink, 0xA0) else ink, shadow)
+        line(context, c, calc.outcome(), w, h, if (done) h * 0.74f else h * 0.84f, if (done) h * 0.44f else h * 0.2f, if (done) ink else faint(ink, 0xA0), shadow)
     }
 
     /** Text against the right side: smaller if it is long, and then without its beginning. */
-    private fun line(context: Context, c: Canvas, text: String, w: Float, y: Float, size: Float, color: Int, shadow: Boolean) {
+    private fun line(context: Context, c: Canvas, text: String, w: Float, h: Float, y: Float, size: Float, color: Int, shadow: Boolean) {
         if (text.isEmpty()) return
         val p = text(context, R.font.inter_tight, size, color, Paint.Align.RIGHT, shadow)
-        val room = w * (1f - 2 * SIDE) - size * 0.3f
+        val edge = h * EDGE
+        val room = w * (1f - 2 * SIDE) - edge * 2
         val least = size * 0.5f
         while (p.measureText(text) > room && p.textSize > least) p.textSize *= 0.95f
         var shown = text
         while (p.measureText(shown) > room && shown.length > 2) shown = "…" + shown.trimStart('…').drop(1)
-        c.drawText(shown, w * (1f - SIDE) - size * 0.15f, middle(p, y), p)
+        c.drawText(shown, w * (1f - SIDE) - edge, middle(p, y), p)
     }
 
     private fun symbol(context: Context, c: Canvas, key: String, x: Float, y: Float, size: Float, color: Int, shadow: Boolean) {
@@ -97,7 +101,7 @@ object CalcRenderer {
                 c.drawLine(m - d, y - d, m + d, y + d, line); c.drawLine(m + d, y - d, m - d, y + d, line)
             }
             else -> {
-                val p = text(context, R.font.inter_tight, size * if (key.length > 1) 0.36f else 0.5f, color, Paint.Align.CENTER, shadow)
+                val p = text(context, R.font.inter_tight, size * if (key.length > 1) 0.36f else 0.58f, color, Paint.Align.CENTER, shadow)
                 c.drawText(if (key == "()") "( )" else key, x, middle(p, y), p)
             }
         }

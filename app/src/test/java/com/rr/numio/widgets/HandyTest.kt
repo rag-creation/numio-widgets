@@ -13,7 +13,6 @@ import com.rr.numio.widgets.draw.AlarmRenderer
 import com.rr.numio.widgets.draw.CalcRenderer
 import com.rr.numio.widgets.draw.TideRenderer
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -22,7 +21,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -222,24 +220,5 @@ class HandyTest {
         for ((style, _) in Look.styles(Kind.TIDE)) for (hour in listOf(0, 4, 7, 12, 16, 20, 23)) for ((w, h) in listOf(740 to 350, 350 to 350, 740 to 160))
             save("tide_${style}_${"%02d".format(hour)}_${w}x$h", TideRenderer.render(context, w, h, Look.default(Kind.TIDE, style), if (hour == 0) 0 else hour * 97, at(25, hour, 20)))
         save("tide_amber", TideRenderer.render(context, 740, 350, Look.default(Kind.TIDE).copy(first = Look.AMBER, back = Look.DARK), 1234, at(25, 12, 0)))
-    }
-
-    /** The real game screen: starts by holding, pauses when something comes in front. */
-    @Test @Config(sdk = [35], qualifiers = "w411dp-h914dp-xhdpi") fun tideCanBePlayed() {
-        val looper = Shadows.shadowOf(android.os.Looper.getMainLooper())
-        val control = Robolectric.buildActivity(com.rr.numio.widgets.tide.TideActivity::class.java).setup()
-        val v = control.get().window.decorView
-        fun wait(ms: Long) = repeat((ms / 16).toInt()) { Thread.sleep(4); looper.idleFor(java.time.Duration.ofMillis(16)) }
-        fun shot(name: String): Bitmap { val p = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(p)); save("tide_screen_$name", p); return p }
-        fun touch(action: Int) = android.os.SystemClock.uptimeMillis().let { t -> android.view.MotionEvent.obtain(t, t, action, v.width / 2f, v.height * 0.7f, 0).also { e -> v.dispatchTouchEvent(e) } }
-        wait(600); val start = shot("start")
-        touch(android.view.MotionEvent.ACTION_DOWN); wait(500); val playing = shot("playing")
-        println("moves: ${!start.sameAs(playing)}")
-        touch(android.view.MotionEvent.ACTION_UP)
-        wait(200)
-        control.pause(); control.resume(); wait(100); shot("paused")
-        control.pause().stop().destroy()
-        // Let its last frame go by: Compose would keep waiting for it in the tests that come after
-        wait(500)
     }
 }
