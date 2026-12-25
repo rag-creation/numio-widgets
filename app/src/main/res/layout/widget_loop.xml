@@ -1,19 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A clock that Android moves itself, so it can have a second hand. Its parts are set from the app. -->
+<!-- Only Android 12 and newer use this, see layout-v31 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <ImageView
-        android:id="@+id/widget_image"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="fitCenter" />
-
-    <AnalogClock
-        android:id="@+id/widget_clock"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
-</FrameLayout>
+    android:layout_height="match_parent" />

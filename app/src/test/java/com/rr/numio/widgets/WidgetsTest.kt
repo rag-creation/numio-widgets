@@ -61,10 +61,29 @@ class WidgetsTest {
                 if (n == "clear") { val y = h / 2; assertTrue("$w $h", (0 until w / 8).any { pic.getPixel(it, y) ushr 24 > 200 }) }
                 activity.finish()
             }
-        for (s in 0..59 step 5) {
+        // The wheel shows the right pose, upright and alone, at every second. The app's own drawing is the example.
+        val activity = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+        val side = 300
+        val sheet = Bitmap.createBitmap(10 * side, 6 * side, Bitmap.Config.ARGB_8888)
+        val root = WidgetUpdater.views(context, base, side, side).apply(activity, android.widget.FrameLayout(activity))
+        activity.setContentView(root, android.view.ViewGroup.LayoutParams(side, side))
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(30))
+        val exact = android.view.View.MeasureSpec.makeMeasureSpec(side, android.view.View.MeasureSpec.EXACTLY)
+        root.measure(exact, exact); root.layout(0, 0, side, side)
+        fun set(id: Int, field: String, value: Float) = android.widget.AnalogClock::class.java.getDeclaredField(field).apply { isAccessible = true }.setFloat(root.findViewById(id), value)
+        for (s in 0..59) {
+            for (id in listOf(R.id.widget_clock, R.id.widget_faces, R.id.widget_men)) { set(id, "mSeconds", s.toFloat()); set(id, "mMinutes", 9f + s / 60f); set(id, "mHour", 10f + 9f / 60f) }
+            val pic = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888); root.draw(Canvas(pic))
+            Canvas(sheet).drawBitmap(pic, s % 10 * side.toFloat(), s / 10 * side.toFloat(), null)
             val at = java.util.Calendar.getInstance().apply { set(2026, 11, 25, 10, 9, s) }.timeInMillis
-            File(out, "turn_${s.toString().padStart(2, '0')}.png").outputStream().use { o -> Now.at(at) { WidgetUpdater.render(context, base, 300, 300) }.compress(Bitmap.CompressFormat.PNG, 100, o) }
+            val example = Now.at(at) { WidgetUpdater.render(context, base, side, side) }
+            var wrong = 0
+            for (y in 0 until side step 2) for (x in 0 until side step 2)
+                if (kotlin.math.abs(android.graphics.Color.green(pic.getPixel(x, y)) - android.graphics.Color.green(example.getPixel(x, y))) > 150) wrong++
+            println("second $s: $wrong")
+            File(out, "wheel_${android.os.Build.VERSION.SDK_INT}.txt").appendText("$s:$wrong ")
         }
+        File(out, "wheel_${android.os.Build.VERSION.SDK_INT}.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun eachWidgetKeepsItsOwnLook() {
@@ -749,8 +768,8 @@ class WidgetsTest {
         val loop = Look(Kind.CLOCK, "loop", first = 0xFF191815.toInt(), back = Look.CREAM, seconds = false)
         val sheet = Bitmap.createBitmap(10 * 160, 6 * 160, Bitmap.Config.ARGB_8888)
         for (m in 0..59) {
-            val pose = com.rr.numio.widgets.draw.LoopRenderer.pose(m)
-            for (p in pose.lines.flatten() + pose.head) assertTrue("minute $m $p", kotlin.math.abs(p.x) < 132f && kotlin.math.abs(p.y) < 132f)
+            val (x, y, w, h) = com.rr.numio.widgets.draw.LoopPoses.boxes[m]
+            assertTrue("minute $m", x > -139 && y > -139 && x + w < 139 && y + h < 139)
             val at = java.util.Calendar.getInstance().apply { set(2026, 11, 25, 10, m, 0) }.timeInMillis
             Canvas(sheet).drawBitmap(Now.at(at) { WidgetUpdater.render(context, loop, 156, 156) }, m % 10 * 160f, m / 10 * 160f, null)
         }

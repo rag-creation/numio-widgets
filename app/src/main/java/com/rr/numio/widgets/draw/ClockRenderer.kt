@@ -54,7 +54,7 @@ object ClockRenderer {
         return board.bitmap
     }
 
-    private fun loopFor(context: Context, look: Look, small: Boolean) = LoopRenderer(context,
+    internal fun loopFor(context: Context, look: Look, small: Boolean) = LoopRenderer(context,
         man = if (look.card) seenOn(look.first, look.back) else look.first, ink = if (look.card) inkOn(look.back) else Look.CREAM,
         face = if (look.card) look.back else inkOn(look.first), shadow = look.needsShadow, small = small)
 
@@ -62,14 +62,21 @@ object ClockRenderer {
     fun card(width: Int, height: Int, look: Look): Bitmap =
         Board(width, height, look.drawnShape).apply { if (look.card) drawCard(fill(look.backPaint)) }.bitmap
 
-    /** The parts of that clock: the dial, then the hour, minute and second hand, all pointing up. */
-    fun parts(context: Context, side: Int, look: Look, small: Boolean): List<Bitmap> {
-        val fit = when { !look.card -> 1f; look.drawnShape == Look.SHAPE_FLOWER -> 0.8f; look.drawnShape in listOf(Look.SHAPE_CIRCLE, Look.SHAPE_LEAF) -> 0.92f; else -> 1f }
+    /** How much of the card that clock fills. */
+    fun fit(look: Look) = when {
+        !look.card -> 1f
+        look.drawnShape == Look.SHAPE_FLOWER -> 0.8f
+        look.drawnShape in listOf(Look.SHAPE_CIRCLE, Look.SHAPE_LEAF) -> 0.92f
+        else -> 1f
+    }
+
+    /** The parts of that clock: the dial, then the hour and minute hand, and with [fixed] the second hand, all pointing up. */
+    fun parts(context: Context, side: Int, look: Look, small: Boolean, fixed: Boolean): List<Bitmap> {
         val loop = loopFor(context, look, small)
-        return listOf(loop::dial, loop::hourHand, loop::minuteHand, loop::secondHand).map { draw ->
+        return (listOf(loop::dial, loop::hourHand, loop::minuteHand) + if (fixed) listOf(loop::fixedMan) else emptyList()).map { draw ->
             Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also {
                 val c = Canvas(it)
-                c.translate(side / 2f, side / 2f); c.scale(side / 300f * fit, side / 300f * fit)
+                c.translate(side / 2f, side / 2f); c.scale(side / 300f, side / 300f)
                 draw(c)
             }
         }

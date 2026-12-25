@@ -280,7 +280,7 @@ private fun ColourPage(look: Look, set: (Look) -> Unit) {
 private fun MorePage(look: Look, set: (Look) -> Unit) = Panel {
     if (look.isLoop) {
         Choice("He holds on to", listOf("second" to "Second hand", "minute" to "Minute hand"), if (look.seconds) "second" else "minute") { set(look.copy(seconds = it == "second")) }
-        Hint(if (look.seconds) "He goes around once a minute, upside down too." else "He hangs, walks and climbs, with a new pose every minute.")
+        Hint(if (look.seconds) "He goes around once a minute, with a new pose every second." else "He hangs, walks and climbs, with a new pose every minute.")
     }
     if (look.kind == Kind.ASK) Toggle("One-colour icons", look.oneColour) { set(look.copy(oneColour = it)) }
     if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }

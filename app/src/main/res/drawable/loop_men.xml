@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A big wheel with one pose for every second. Android's clock turns it 6 degrees a second around a point far below
+     the widget, so only one pose is in sight. Each pose is turned back by its own angle, so he always stands upright. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="11400dp" android:height="11400dp" android:drawable="@drawable/loop_empty" />
+    <item android:left="5688.00dp" android:top="90.00dp" android:width="94dp" android:height="222dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_00" android:fromDegrees="0" android:toDegrees="0" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="5112.88dp" android:top="114.06dp" android:width="140dp" android:height="222dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_01" android:fromDegrees="-6" android:toDegrees="-6" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="4544.13dp" android:top="204.77dp" android:width="114dp" android:height="218dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_02" android:fromDegrees="-12" android:toDegrees="-12" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="3987.46dp" android:top="351.18dp" android:width="126dp" android:height="214dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_03" android:fromDegrees="-18" android:toDegrees="-18" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="3449.85dp" android:top="558.35dp" android:width="134dp" android:height="206dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_04" android:fromDegrees="-24" android:toDegrees="-24" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="2954.80dp" android:top="821.56dp" android:width="124dp" android:height="262dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_05" android:fromDegrees="-30" android:toDegrees="-30" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="2476.65dp" android:top="1128.49dp" android:width="150dp" android:height="262dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_06" android:fromDegrees="-36" android:toDegrees="-36" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="2032.58dp" android:top="1483.30dp" android:width="180dp" android:height="254dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_07" android:fromDegrees="-42" android:toDegrees="-42" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="1635.67dp" android:top="1892.32dp" android:width="172dp" android:height="252dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_08" android:fromDegrees="-48" android:toDegrees="-48" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="1279.45dp" android:top="2333.73dp" android:width="186dp" android:height="244dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_09" android:fromDegrees="-54" android:toDegrees="-54" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="974.52dp" android:top="2810.02dp" android:width="196dp" android:height="238dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_10" android:fromDegrees="-60" android:toDegrees="-60" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="720.05dp" android:top="3314.03dp" android:width="206dp" android:height="230dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_11" android:fromDegrees="-66" android:toDegrees="-66" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="523.74dp" android:top="3840.01dp" android:width="214dp" android:height="226dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_12" android:fromDegrees="-72" android:toDegrees="-72" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="381.99dp" android:top="4385.62dp" android:width="218dp" android:height="216dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_13" android:fromDegrees="-78" android:toDegrees="-78" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="300.54dp" android:top="4938.61dp" android:width="222dp" android:height="212dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_14" android:fromDegrees="-84" android:toDegrees="-84" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="276.00dp" android:top="5500.00dp" android:width="222dp" android:height="202dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_15" android:fromDegrees="-90" android:toDegrees="-90" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="302.71dp" android:top="6049.07dp" android:width="222dp" android:height="214dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_16" android:fromDegrees="-96" android:toDegrees="-96" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="385.67dp" android:top="6596.26dp" android:width="218dp" android:height="222dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_17" android:fromDegrees="-102" android:toDegrees="-102" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="527.80dp" android:top="7128.89dp" android:width="214dp" android:height="234dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_18" android:fromDegrees="-108" android:toDegrees="-108" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="724.59dp" android:top="7650.72dp" android:width="206dp" android:height="238dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_19" android:fromDegrees="-114" android:toDegrees="-114" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="978.59dp" android:top="8147.02dp" android:width="196dp" android:height="246dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_20" android:fromDegrees="-120" android:toDegrees="-120" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="1281.31dp" android:top="8618.68dp" android:width="186dp" android:height="248dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_21" android:fromDegrees="-126" android:toDegrees="-126" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="1636.22dp" android:top="9056.03dp" android:width="172dp" android:height="252dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_22" android:fromDegrees="-132" android:toDegrees="-132" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="2034.18dp" android:top="9457.43dp" android:width="158dp" android:height="252dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_23" android:fromDegrees="-138" android:toDegrees="-138" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="2473.09dp" android:top="9819.31dp" android:width="154dp" android:height="252dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_24" android:fromDegrees="-144" android:toDegrees="-144" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="2948.92dp" android:top="10137.18dp" android:width="158dp" android:height="250dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_25" android:fromDegrees="-150" android:toDegrees="-150" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="3459.08dp" android:top="10388.48dp" android:width="126dp" android:height="254dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_26" android:fromDegrees="-156" android:toDegrees="-156" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="3994.23dp" android:top="10590.58dp" android:width="104dp" android:height="256dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_27" android:fromDegrees="-162" android:toDegrees="-162" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="4547.56dp" android:top="10738.97dp" android:width="112dp" android:height="258dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_28" android:fromDegrees="-168" android:toDegrees="-168" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="5113.66dp" android:top="10827.25dp" android:width="110dp" android:height="258dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_29" android:fromDegrees="-174" android:toDegrees="-174" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="5630.00dp" android:top="10852.00dp" android:width="104dp" android:height="260dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_30" android:fromDegrees="-180" android:toDegrees="-180" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="6178.33dp" android:top="10827.15dp" android:width="108dp" android:height="258dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_31" android:fromDegrees="-186" android:toDegrees="-186" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="6750.33dp" android:top="10737.93dp" android:width="102dp" android:height="258dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_32" android:fromDegrees="-192" android:toDegrees="-192" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="7301.77dp" android:top="10590.58dp" android:width="104dp" android:height="256dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_33" android:fromDegrees="-198" android:toDegrees="-198" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="7807.27dp" android:top="10390.11dp" android:width="134dp" android:height="254dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_34" android:fromDegrees="-204" android:toDegrees="-204" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="8294.94dp" android:top="10136.68dp" android:width="156dp" android:height="250dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_35" android:fromDegrees="-210" android:toDegrees="-210" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="8777.70dp" android:top="9821.75dp" android:width="150dp" android:height="248dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_36" android:fromDegrees="-216" android:toDegrees="-216" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="9208.48dp" android:top="9459.17dp" android:width="158dp" android:height="250dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_37" android:fromDegrees="-222" android:toDegrees="-222" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="9616.30dp" android:top="9111.11dp" android:width="172dp" android:height="186dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_38" android:fromDegrees="-228" android:toDegrees="-228" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="9979.62dp" android:top="8690.77dp" android:width="186dp" android:height="172dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_39" android:fromDegrees="-234" android:toDegrees="-234" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="10329.33dp" android:top="8209.02dp" android:width="196dp" android:height="242dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_40" android:fromDegrees="-240" android:toDegrees="-240" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="10587.26dp" android:top="7706.19dp" android:width="206dp" android:height="232dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_41" android:fromDegrees="-246" android:toDegrees="-246" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="10793.25dp" android:top="7178.78dp" android:width="214dp" android:height="222dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_42" android:fromDegrees="-252" android:toDegrees="-252" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="10944.03dp" android:top="6632.65dp" android:width="218dp" android:height="212dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_43" android:fromDegrees="-258" android:toDegrees="-258" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="11036.40dp" android:top="6072.00dp" android:width="222dp" android:height="202dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_44" android:fromDegrees="-264" android:toDegrees="-264" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="11071.00dp" android:top="5505.00dp" android:width="222dp" android:height="192dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_45" android:fromDegrees="-270" android:toDegrees="-270" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="11037.58dp" android:top="4926.79dp" android:width="222dp" android:height="202dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_46" android:fromDegrees="-276" android:toDegrees="-276" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="10944.78dp" android:top="4356.85dp" android:width="218dp" android:height="212dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_47" android:fromDegrees="-282" android:toDegrees="-282" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="10794.45dp" android:top="3798.06dp" android:width="214dp" android:height="224dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_48" android:fromDegrees="-288" android:toDegrees="-288" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="10589.97dp" android:top="3259.38dp" android:width="206dp" android:height="236dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_49" android:fromDegrees="-294" android:toDegrees="-294" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="10332.53dp" android:top="2745.52dp" android:width="196dp" android:height="248dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_50" android:fromDegrees="-300" android:toDegrees="-300" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="10022.74dp" android:top="2262.66dp" android:width="186dp" android:height="258dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_51" android:fromDegrees="-306" android:toDegrees="-306" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="9625.27dp" android:top="1912.33dp" android:width="184dp" android:height="158dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_52" android:fromDegrees="-312" android:toDegrees="-312" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="9231.98dp" android:top="1506.55dp" android:width="174dp" android:height="172dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_53" android:fromDegrees="-318" android:toDegrees="-318" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="8801.01dp" android:top="1143.98dp" android:width="162dp" android:height="186dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_54" android:fromDegrees="-324" android:toDegrees="-324" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="8335.96dp" android:top="832.48dp" android:width="150dp" android:height="196dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_55" android:fromDegrees="-330" android:toDegrees="-330" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="7841.64dp" android:top="570.15dp" android:width="136dp" android:height="206dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_56" android:fromDegrees="-336" android:toDegrees="-336" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="7324.68dp" android:top="362.93dp" android:width="122dp" android:height="214dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_57" android:fromDegrees="-342" android:toDegrees="-342" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="6788.89dp" android:top="214.12dp" android:width="108dp" android:height="218dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_58" android:fromDegrees="-348" android:toDegrees="-348" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+    <item android:left="6240.64dp" android:top="123.26dp" android:width="128dp" android:height="222dp" android:gravity="left|top">
+        <rotate android:drawable="@drawable/loop_man_59" android:fromDegrees="-354" android:toDegrees="-354" android:pivotX="50%" android:pivotY="50%" />
+    </item>
+</layer-list>

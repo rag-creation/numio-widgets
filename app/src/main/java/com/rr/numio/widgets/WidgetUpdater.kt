@@ -6,11 +6,14 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
@@ -19,6 +22,7 @@ import com.rr.numio.widgets.draw.BatteryRenderer
 import com.rr.numio.widgets.draw.ClockRenderer
 import com.rr.numio.widgets.draw.CountdownRenderer
 import com.rr.numio.widgets.draw.DayRenderer
+import com.rr.numio.widgets.draw.LoopPoses
 import com.rr.numio.widgets.draw.MoonRenderer
 import com.rr.numio.widgets.draw.PhotoRenderer
 import com.rr.numio.widgets.draw.PosterRenderer
@@ -117,7 +121,7 @@ object WidgetUpdater {
             if (tick && slow && drawnFor[id] == hour) null
             else try {
                 val (w, h) = pixels(c, id, kind)
-                val views = views(c, look, w, h, isSmall(c, id, kind))
+                val views = views(c, look, w, h, isSmall(c, id, kind), dp(c, id, kind).let { (a, b) -> minOf(a, b).toFloat() })
                 if (look.kind == Kind.ASK) askTaps(c, views, id, look)
                 else views.setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
                 Drawn(id, views, hour)
@@ -128,8 +132,8 @@ object WidgetUpdater {
         }
     }
 
-    fun views(c: Context, look: Look, w: Int, h: Int, small: Boolean = false) =
-        if (Build.VERSION.SDK_INT >= 31 && look.ticks) moving(c, look, w, h, small)
+    fun views(c: Context, look: Look, w: Int, h: Int, small: Boolean = false, square: Float = minOf(w, h) / c.resources.displayMetrics.density) =
+        if (Build.VERSION.SDK_INT >= 31 && look.ticks) moving(c, look, w, h, small, square)
         else RemoteViews(c.packageName, if (look.kind == Kind.ASK) R.layout.widget_ask else R.layout.widget_picture).apply {
             setImageViewBitmap(R.id.widget_image, render(c, look, w, h, small))
             setContentDescription(R.id.widget_image, describe(c, look))
@@ -150,21 +154,43 @@ object WidgetUpdater {
             Kind.ASK -> AskRenderer.render(c, w, h, look)
         }
 
-    /** A clock whose hands Android moves by itself, only while they can be seen. */
+    /** A clock whose hands Android moves by itself, only while they can be seen. [square] is its size in dp. */
     @RequiresApi(31)
-    private fun moving(c: Context, look: Look, w: Int, h: Int, small: Boolean) = RemoteViews(c.packageName, R.layout.widget_loop).apply {
+    private fun moving(c: Context, look: Look, w: Int, h: Int, small: Boolean, square: Float) = RemoteViews(c.packageName, R.layout.widget_loop).apply {
         setImageViewBitmap(R.id.widget_image, ClockRenderer.card(w, h, look))
-        // Android makes the clock smaller to fit but never bigger, so it says it is bigger than it is
+        val dp = TypedValue.COMPLEX_UNIT_DIP
+        val size = square * ClockRenderer.fit(look)
+        setViewLayoutWidth(R.id.widget_square, size, dp); setViewLayoutHeight(R.id.widget_square, size, dp)
+
+        val fixed = !secondsTick()
         val side = minOf(w, h).coerceIn(60, 600)
-        val claimed = maxOf(w, h) * 1.5f
-        val parts = ClockRenderer.parts(c, side, look, small)
+        // Android makes the clock smaller to fit but never bigger, so it says it is bigger than it is
+        val claimed = size * c.resources.displayMetrics.density * 1.5f
+        val parts = ClockRenderer.parts(c, side, look, small, fixed)
         for ((i, name) in listOf("Dial", "HourHand", "MinuteHand", "SecondHand").withIndex()) {
-            parts[i].density = (c.resources.displayMetrics.densityDpi * side / claimed).toInt().coerceAtLeast(1)
-            setIcon(R.id.widget_clock, "set$name", Icon.createWithBitmap(parts[i]))
+            val icon = if (i < parts.size) Icon.createWithBitmap(parts[i].apply {
+                density = (c.resources.displayMetrics.densityDpi * side / claimed).toInt().coerceAtLeast(1)
+            }) else Icon.createWithResource(c, R.drawable.loop_none)
+            setIcon(R.id.widget_clock, "set$name", icon)
             // Some phones colour their own clock hands
             setColorStateList(R.id.widget_clock, "set${name}TintList", null)
         }
+
+        // His wheels stick out far below, so that he goes around their middle
+        val loop = ClockRenderer.loopFor(c, look, small)
+        for ((id, color) in listOf(R.id.widget_faces to loop.face, R.id.widget_men to loop.man)) {
+            setViewVisibility(id, if (fixed) View.GONE else View.VISIBLE)
+            val wheel = size * (1f + 2f * LoopPoses.WHEEL / 300f)
+            setViewLayoutWidth(id, wheel, dp); setViewLayoutHeight(id, wheel, dp)
+            setColorStateList(id, "setSecondHandTintList", ColorStateList.valueOf(color))
+        }
     }
+
+    /** Second hands go in steps of a second, but a phone maker can let them glide. */
+    private fun secondsTick(): Boolean = runCatching {
+        val system = Resources.getSystem()
+        system.getInteger(system.getIdentifier("config_defaultAnalogClockSecondsHandFps", "integer", "android")) <= 1
+    }.getOrDefault(true)
 
     /** Work that must not hold up the app, in turn with the drawing. */
     fun later(work: () -> Unit) = worker.execute { runCatching(work) }
