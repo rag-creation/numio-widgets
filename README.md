@@ -14,7 +14,8 @@
 > Early test version. Not released yet.
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="320" alt="A home screen at night with a glowing paper star, the moon, a pixel clock, a battery ring and the Ask bar" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="300" alt="A home screen at night with a glowing paper star, the moon, a pixel clock, a battery ring and the Ask bar" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="300" alt="A sunset home screen with a clock mirrored in the water, a battery and the Ask bar" />
 </p>
 
 ## ✨ Widgets
@@ -82,7 +83,9 @@ The Poster and Type clocks come from [Clock by Numio](https://github.com/rag-cre
 The Sketch digits and letters are hand-drawn by RR.
 The moon photo was filmed by RR. The moon's phase is worked out on the phone, with formulas from
 Jean Meeus, *Astronomical Algorithms*.
-The wallpaper in the screenshot was made with ChatGPT. It is not part of the app.
+The wallpapers in the screenshots are not part of the app. The night river was made with ChatGPT. The sunset is
+[Sailboat on blue water with palm trees](https://unsplash.com/illustrations/sailboat-on-blue-water-with-palm-trees-c2ExyhhI2lw) by [Anna Magenta](https://unsplash.com/@annamagenta82) on Unsplash, used under the [Unsplash License](https://unsplash.com/license).
+
 The little man in the "In the loop" clock and the Cell battery started from pictures RR made with ChatGPT, and were drawn anew in code.
 The back arrow is based on [Feather](https://github.com/feathericons/feather) by Cole Bemis, MIT licence
 ([licenses/MIT-Feather.txt](licenses/MIT-Feather.txt)).
