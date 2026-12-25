@@ -66,8 +66,7 @@ object ClockRenderer {
     fun fit(look: Look) = when {
         !look.card -> 1f
         look.drawnShape == Look.SHAPE_FLOWER -> 0.8f
-        look.drawnShape in listOf(Look.SHAPE_CIRCLE, Look.SHAPE_LEAF) -> 0.92f
-        else -> 1f
+        else -> 0.92f
     }
 
     /** The parts of that clock: the dial, then the hour and minute hand, and with [fixed] the second hand, all pointing up. */
@@ -128,6 +127,8 @@ object ClockRenderer {
     // ── In the loop ─────────────────────────────────────────────────────────
     private fun loop(f: Face) = with(f) {
         c.translate(w / 2f, h / 2f)
+        // The other shapes are already made smaller by the board. Here the ring needs its own room, as in fit().
+        if (look.card && look.drawnShape in listOf(Look.SHAPE_FILL, Look.SHAPE_SQUARE)) c.scale(0.92f, 0.92f)
         loopFor(context, look, small).all(c, hour, minute, if (look.ticks) now.get(Calendar.SECOND) else null)
     }
 
