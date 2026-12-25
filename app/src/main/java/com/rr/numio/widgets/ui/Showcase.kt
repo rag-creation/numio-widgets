@@ -152,7 +152,7 @@ object Showcase {
     }
 
     val heroes = listOf(
-        Hero(Show(photoClock("depth", "tube").copy(scene = false, place = 0f, size = 1f)), "Behind the moon", "The time inside your own photo", Color(0xFF0B0D14)),
+        Hero(Show(photoClock("depth", "tube").copy(scene = false, place = 0f, size = 1f)), "Behind you", "The time inside your own photo", Color(BRICK)),
         Hero(Show(Look.default(Kind.STAR).copy(card = false, time = false)), "A star for tonight", "Its light changes every minute", Color(NIGHT), sways = true),
         Hero(Show(photoClock(font = "tall", pattern = "two").copy(card = false, first = AMBER)), "You, in the time", "Your photo inside the digits", Color(FOREST)),
         Hero(Show(Look.default(Kind.QUOTE, "big").copy(card = false, first = CREAM, second = AMBER), 1f), "Say it big", "Your own words, set seven ways", Color(BRICK)),

@@ -2,7 +2,6 @@ package com.rr.numio.widgets.draw
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
@@ -48,7 +47,7 @@ object PhotoRenderer {
     private const val WHITE = 0xFFFFFFFF.toInt()
 
     /** Which example photo suits which frame */
-    private val EXAMPLES = mapOf("stamp" to 1, "clock" to 2, "shape" to 2)
+    private val EXAMPLES = mapOf("stamp" to People.BUN, "clock" to People.NEAR, "shape" to People.CAP, "pixel" to People.CAP)
 
     fun render(context: Context, width: Int, height: Int, look: Look, small: Boolean = false): Bitmap {
         val board = Board(width, height, look.drawnShape)
@@ -57,7 +56,9 @@ object PhotoRenderer {
         val film = look.style == "film"
         val behind = look.style == "clock" && look.layout == "behind"
         val names = Photos.now(look, if (film) 3 else 1)
-        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1)?.let { b -> if (behind) b else Photos.onWhite(b) } } ?: if (behind) Example.moon(context) else Example.draw(context, (if (look.layout == "depth") 3 else EXAMPLES[look.style] ?: 0) + i) }
+        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1)?.let { b -> if (behind) b else Photos.onWhite(b) } } 
+            ?: if (behind) People.cutOut(look.card && ColorUtils.calculateLuminance(look.back) < 0.2)
+            else People.picture(if (look.style == "clock" && look.layout == "depth") People.FRONT else (EXAMPLES[look.style] ?: People.CURLS) + i) }
         when (look.style) {
             "stamp" -> stamp(context, c, board, look, pictures[0], small)
             "film" -> film(context, c, board, look, pictures)
@@ -440,7 +441,7 @@ object PhotoRenderer {
     /** The clock inside the photo: behind what was rubbed in, and in front of everything else. */
     private fun depth(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, hour: String, minute: String) {
         val name = Photos.now(look).firstOrNull()
-        val mask = if (name == null) Example.front(context) else look.fronts[name]?.let { Photos.load(context, it, 700) }
+        val mask = if (name == null) People.front() else look.fronts[name]?.let { Photos.load(context, it, 700) }
         val front = mask?.takeIf { it.hasAlpha() }
         val all = board.card
         c.saveLayer(null, null)
@@ -599,31 +600,5 @@ object PhotoRenderer {
         hand(hour * 30f, 66f, 13f, Look.CREAM)
         hand(minute * 6f, 102f, 8f, look.first)
         c.drawCircle(x, y, 11f, fill(look.first)); c.drawCircle(x, y, 4f, fill(inkOn(look.first)))
-    }
-
-    /** Shown until photos are chosen: the real moon, filmed by RR, near, far, very near, and with room for a clock. */
-    private object Example {
-        private val made = arrayOfNulls<Bitmap>(4)
-
-        /** The moon in the last example, as what stands in front */
-        fun front(context: Context): Bitmap = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888).also {
-            Canvas(it).drawBitmap(moon(context), null, RectF(155f, 200f, 445f, 490f), Paint(Paint.FILTER_BITMAP_FLAG))
-        }
-
-        /** The moon alone, without the sky around it */
-        fun moon(context: Context): Bitmap =
-            BitmapFactory.decodeResource(context.resources, R.drawable.moon_photo, BitmapFactory.Options().apply { inScaled = false })
-
-        @Synchronized
-        fun draw(context: Context, i: Int): Bitmap = made[i % 4] ?: paint(context, i % 4).also { made[i % 4] = it }
-
-        private fun paint(context: Context, i: Int): Bitmap {
-            val moon = moon(context)
-            val b = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888)
-            val c = Canvas(b).apply { drawColor(0xFF08090C.toInt()) }
-            val (x, y, r) = listOf(Triple(300f, 300f, 235f), Triple(225f, 385f, 110f), Triple(430f, 430f, 520f), Triple(300f, 345f, 145f))[i]
-            c.drawBitmap(moon, null, RectF(x - r, y - r, x + r, y + r), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-            return b
-        }
     }
 }
