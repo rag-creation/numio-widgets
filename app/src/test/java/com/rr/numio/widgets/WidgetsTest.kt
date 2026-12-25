@@ -547,6 +547,8 @@ class WidgetsTest {
     @Test @Config(sdk = [35], qualifiers = "w411dp-h914dp-night-xhdpi") fun screensDark() = screens(night = true)
 
     private fun screens(night: Boolean) {
+        // Like a phone with animations turned off. Something that sways forever would never let the test go on.
+        android.provider.Settings.Global.putFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         val out = File("build/previews").apply { mkdirs() }
         LookStore.save(context, 7, Look(Kind.ASK, "pill", first = 0xFFA8C8E8.toInt(), back = 0xFF131C2B.toInt(), apps = List(3) { context.packageName }))
         giveIcon()
