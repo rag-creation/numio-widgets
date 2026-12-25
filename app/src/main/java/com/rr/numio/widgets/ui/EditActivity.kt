@@ -175,7 +175,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                     }
                 })
         ) {
-            val size = if (shape.ratio > 1.3f) Modifier.fillMaxWidth().padding(horizontal = if (typing) 70.dp else 20.dp) else Modifier.height(if (typing) 116.dp else 236.dp)
+            val size = if (shape.ratio > 1.3f) Modifier.fillMaxWidth().padding(horizontal = if (typing) 70.dp else 46.dp) else Modifier.height(if (typing) 116.dp else 236.dp)
             WidgetPreview(look, minute, "Preview", size.align(Alignment.Center), shape, behind = null, size = 560)
             if (!typing) Column(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
                 BEHIND.forEachIndexed { i, (color, name) ->

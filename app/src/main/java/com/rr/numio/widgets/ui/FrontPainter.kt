@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -251,7 +252,8 @@ internal fun FrontPainter(name: String, start: String?, onBack: () -> Unit, onDo
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
             Text("Brush", fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground)
-            Slider(brush, { brush = it }, Modifier.weight(1f).semantics { contentDescription = "Brush size" })
+            Slider(brush, { brush = it }, Modifier.weight(1f).semantics { contentDescription = "Brush size" },
+                colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.outline))
         }
     }
 }
