@@ -162,7 +162,8 @@ object WidgetUpdater {
         val size = square * ClockRenderer.fit(look)
         setViewLayoutWidth(R.id.widget_square, size, dp); setViewLayoutHeight(R.id.widget_square, size, dp)
 
-        val fixed = !secondsTick()
+        // The wheels are drawn for widgets up to 600 dp
+        val fixed = !secondsTick() || size > 590f
         val side = minOf(w, h).coerceIn(60, 600)
         // Android makes the clock smaller to fit but never bigger, so it says it is bigger than it is
         val claimed = size * c.resources.displayMetrics.density * 1.5f

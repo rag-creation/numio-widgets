@@ -80,8 +80,7 @@ class WidgetsTest {
             var wrong = 0
             for (y in 0 until side step 2) for (x in 0 until side step 2)
                 if (kotlin.math.abs(android.graphics.Color.green(pic.getPixel(x, y)) - android.graphics.Color.green(example.getPixel(x, y))) > 150) wrong++
-            println("second $s: $wrong")
-            File(out, "wheel_${android.os.Build.VERSION.SDK_INT}.txt").appendText("$s:$wrong ")
+            assertTrue("second $s: $wrong points differ", wrong < 120)
         }
         File(out, "wheel_${android.os.Build.VERSION.SDK_INT}.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
