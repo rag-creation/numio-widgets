@@ -85,7 +85,7 @@ internal object People {
     private val scenes = listOf(
         Scene(curls, 0xFFFF7A5C.toInt(), 0xFF241B4B.toInt(), 0xFFFFC21A.toInt()),
         Scene(bun, 0xFFF2B8C6.toInt(), 0xFF5A1230.toInt(), 0xFFFFF1DC.toInt()),
-        Scene(cap, 0xFF7FC4B5.toInt(), 0xFF12324A.toInt(), 0xFFFFE08A.toInt()),
+        Scene(cap, 0xFF7FC4B5.toInt(), 0xFF143850.toInt(), 0xFFFFE08A.toInt()),
         Scene(front, 0xFFD9482F.toInt(), 0xFF241B4B.toInt(), 0xFFFFC21A.toInt()),
         Scene(cap, 0xFFFFD36B.toInt(), 0xFF1E8C7A.toInt(), 0xFFFFF6DF.toInt(), 1.25f)
     )

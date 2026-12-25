@@ -165,7 +165,7 @@ object Showcase {
         Block.Wide(Show(Look(Kind.POSTER, "sketch"), 2f)),
         Block.Row(listOf(Show(Look.default(Kind.COUNTDOWN, "pookalam").copy(back = FOREST)), Show(Look.default(Kind.COUNTDOWN, "flip").copy(first = INK, back = CREAM)))),
         Block.Wide(Show(Look.default(Kind.QUOTE, "editorial"), 2f)),
-        Block.Side(Show(photoClock(font = "serif").copy(back = CORAL), TALL), Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
+        Block.Side(Show(photoClock("depth", "tube").copy(place = 0f, size = 1f, dated = true), TALL), Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
             Show(Look(Kind.DATE, "tearoff", first = CORAL), 1f, Color(MOONLIGHT)), left = false),
         Block.Wide(Show(Look(Kind.ASK, "pill", first = AMBER), 4.6f, Color(0xFF33503F))),
         Block.Row(listOf(Show(of(Kind.CLOCK, "dial", AMBER, INK, Look.SHAPE_FLOWER)), Show(of(Kind.BATTERY, "petals", PINK, PLUM)), Show(of(Kind.CLOCK, "orbit", CORAL, CREAM, Look.SHAPE_CIRCLE)))),
