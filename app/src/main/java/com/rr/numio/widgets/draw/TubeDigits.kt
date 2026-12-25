@@ -42,10 +42,27 @@ internal object TubeDigits {
             }.getFillPath(line, it)
         }
         val out = stroked(s.thick * w)
+        if (!s.round) out.op(ends(ch, w, tall, s.bend * w, s.thick * w / 2f), Path.Op.UNION)
         // One clean shape, also where the line crosses itself
         out.op(out, Path.Op.UNION)
         if (s.cut > 0f) out.op(stroked(s.cut * w), Path.Op.DIFFERENCE)
         return out
+    }
+
+    /**
+     * A line that stops right after a corner tighter than it is thick loses a bit of its end, so square ends are
+     * filled in again. [t] is half the line.
+     */
+    private fun ends(ch: Char, w: Float, h: Float, bend: Float, t: Float) = Path().apply {
+        fun end(x: Float, from: Float, to: Float) = addRect(x - t, min(from, to), x + t, maxOf(from, to), Path.Direction.CW)
+        when (ch) {
+            '2' -> min(bend, h * 0.47f / 2f).let { end(0f, it, it + t) }
+            '3' -> { val a = min(bend, h * 0.47f / 2f); val b = min(bend, h * 0.53f / 2f); end(0f, a, a + t); end(0f, h - b, h - b - t) }
+            '5' -> min(bend, h * 0.6f / 2f).let { end(0f, h - it, h - it - t) }
+            '6' -> min(bend, h / 2f).let { end(w, it, it + t) }
+            '9' -> min(bend, h / 2f).let { end(0f, h - it, h - it - t) }
+        }
+        offset(t, t)
     }
 
     private fun draw(p: Path, ch: Char, w: Float, h: Float, bend: Float) {

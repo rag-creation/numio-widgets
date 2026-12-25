@@ -303,6 +303,13 @@ class WidgetsTest {
         FrontFinder(w, h, rgb).find(BooleanArray(w * h) { true }, none, none)
         FrontFinder(1, 1, intArrayOf(5)).find(booleanArrayOf(true), booleanArrayOf(true), booleanArrayOf(false))
 
+        val row = Bitmap.createBitmap(1300, 900, Bitmap.Config.ARGB_8888).apply { eraseColor(-1) }
+        com.rr.numio.widgets.draw.TubeDigits.Style.entries.forEachIndexed { r, st ->
+            for (d in 0..9) for ((k, tall) in listOf(150f, 90f).withIndex()) Canvas(row).run {
+                translate(10f + (d + k * 10) * 64f, 10f + r * 175f); drawPath(com.rr.numio.widgets.draw.TubeDigits.outline('0' + d, 34f, tall, st), android.graphics.Paint(1))
+            }
+        }
+        File(out, "tube_digits.png").outputStream().use { row.compress(Bitmap.CompressFormat.PNG, 100, it) }
         // The date finds a free place, gets shorter to fit, or is written on top when there is none
         val plain = Bitmap.createBitmap(400, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF33503F.toInt()) }
         val plainName = Photos.add(context) { java.io.ByteArrayInputStream(java.io.ByteArrayOutputStream().also { plain.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()) }!!
