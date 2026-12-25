@@ -239,5 +239,7 @@ class HandyTest {
         wait(200)
         control.pause(); control.resume(); wait(100); shot("paused")
         control.pause().stop().destroy()
+        // Let its last frame go by: Compose would keep waiting for it in the tests that come after
+        wait(500)
     }
 }
