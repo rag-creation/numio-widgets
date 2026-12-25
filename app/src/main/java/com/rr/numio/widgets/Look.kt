@@ -183,7 +183,7 @@ data class Look(
                 "words" to "Words", "orbit" to "Orbit", "quiet" to "Quiet"
             )
             Kind.BATTERY -> listOf(
-                "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words"
+                "cell" to "Cell", "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words"
             )
             Kind.MOON -> listOf("photo" to "Photo", "drawn" to "Drawn", "dots" to "Dots")
             Kind.YEAR -> listOf("garden" to "Garden")

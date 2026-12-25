@@ -96,6 +96,7 @@ object Showcase {
         Show(of(Kind.BATTERY, "words", INK, AMBER, Look.SHAPE_LEAF)),
         Show(Look(Kind.POSTER, "sadhya"), 2f, Color(0xFF7A2E2A)),
         Show(of(Kind.BATTERY, "dots", LEAF, INK), TALL),
+        Show(of(Kind.BATTERY, "cell", INK, CREAM), TALL),
         Show(of(Kind.CLOCK, "orbit", CORAL, CREAM, Look.SHAPE_CIRCLE)),
         Show(Look(Kind.DATE, "pill", first = LAVENDER), TALL, Color(0xFF2C2540)),
         Show(type("serif", INK, BRICK, PINK), TALL),
