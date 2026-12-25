@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
+import android.provider.MediaStore
 import android.util.Log
 import android.util.TypedValue
 import android.view.View
@@ -19,6 +20,7 @@ import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
 import com.rr.numio.widgets.draw.AskRenderer
 import com.rr.numio.widgets.draw.BatteryRenderer
+import com.rr.numio.widgets.draw.ButtonRenderer
 import com.rr.numio.widgets.draw.ClockRenderer
 import com.rr.numio.widgets.draw.CountdownRenderer
 import com.rr.numio.widgets.draw.DayRenderer
@@ -33,6 +35,7 @@ import com.rr.numio.widgets.ui.AskActivity
 import com.rr.numio.widgets.ui.EditActivity
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /** Draws widgets and keeps them fresh. */
@@ -52,6 +55,8 @@ object WidgetUpdater {
         Kind.COUNTDOWN -> CountdownWidget::class.java
         Kind.PHOTO -> PhotoWidget::class.java
         Kind.QUOTE -> QuoteWidget::class.java
+        Kind.MUTE -> MuteWidget::class.java
+        Kind.CAMERA -> CameraWidget::class.java
         Kind.ASK -> AskWidget::class.java
     }
 
@@ -66,7 +71,7 @@ object WidgetUpdater {
     }
 
     /** What each slow widget (moon, year, date) showed last, so the minute tick can leave it alone. */
-    private val drawnFor = HashMap<Int, String>()
+    private val drawnFor = ConcurrentHashMap<Int, String>()
 
     /**
      * Redraw everything on a background thread; [done] is always called.
@@ -84,13 +89,15 @@ object WidgetUpdater {
                     draw(app, tick).forEach { it.show(app) }
                 } else {
                     // Draw the coming minute now, then show it the moment the clock changes
-                    val ready = Now.at(coming) { draw(app, tick = true) }
+                    val ready = Now.at(coming) { draw(app, tick = true, Kind.entries - Kind.MUTE) }
                     val wait = coming - System.currentTimeMillis()
                     if (wait in 1..Minute.LENGTH) Thread.sleep(wait)
                     val late = System.currentTimeMillis() - coming
                     // The phone slept, or its clock was changed: those pictures are no longer true
                     if (late in 0 until Minute.LENGTH) ready.forEach { it.show(app) }
                     else draw(app, tick = false).forEach { it.show(app) }
+                    // Not drawn early: it may have been tapped while waiting
+                    showSound(app, tick = true)
                 }
             } finally {
                 done()
@@ -98,33 +105,40 @@ object WidgetUpdater {
         }
     }
 
+    /** Shows right away if the sound is on. Not in turn with the drawing, so that a tap never has to wait. */
+    fun showSound(c: Context, tick: Boolean = false) = draw(c, tick, listOf(Kind.MUTE)).forEach { it.show(c) }
+
     /** A finished picture, waiting to be shown on its widget. */
-    private class Drawn(val id: Int, val views: RemoteViews, val hour: String?) {
+    private class Drawn(val id: Int, val views: RemoteViews, val state: String?) {
         fun show(c: Context) {
             try {
                 AppWidgetManager.getInstance(c).updateAppWidget(id, views)
-                if (hour != null) drawnFor[id] = hour
+                if (state != null) drawnFor[id] = state
             } catch (e: Exception) {
                 Log.w("NumioWidgets", "Could not show widget $id", e)   // keep the others going
             }
         }
     }
 
-    private fun draw(c: Context, tick: Boolean): List<Drawn> = Kind.entries.flatMap { kind ->
+    private fun draw(c: Context, tick: Boolean, kinds: List<Kind> = Kind.entries): List<Drawn> = kinds.flatMap { kind ->
         ids(c, kind).toList().mapNotNull { id ->
             val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
-            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK || kind == Kind.QUOTE || look.ticks ||
+            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK || kind == Kind.CAMERA || kind == Kind.QUOTE || look.ticks ||
                 (kind == Kind.PHOTO && look.style != "clock") ||
                 // On its last day a countdown shows hours and minutes
                 (kind == Kind.COUNTDOWN && !Countdown.of(look).isLastDay)
-            val hour = if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
-            if (tick && slow && drawnFor[id] == hour) null
+            val state = if (kind == Kind.MUTE) "${Sound.isMuted(c, look.action)}" else if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
+            if (tick && state != null && drawnFor[id] == state) null
             else try {
                 val (w, h) = pixels(c, id, kind)
                 val views = views(c, look, w, h, isSmall(c, id, kind), dp(c, id, kind).let { (a, b) -> minOf(a, b).toFloat() })
-                if (look.kind == Kind.ASK) askTaps(c, views, id, look)
-                else views.setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
-                Drawn(id, views, hour)
+                when (look.kind) {
+                    Kind.ASK -> askTaps(c, views, id, look)
+                    Kind.MUTE -> views.setOnClickPendingIntent(R.id.widget_root, muteIntent(c, id))
+                    Kind.CAMERA -> views.setOnClickPendingIntent(R.id.widget_root, cameraIntent(c, id, look))
+                    else -> views.setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
+                }
+                Drawn(id, views, state)
             } catch (e: Exception) {
                 Log.w("NumioWidgets", "Could not draw widget $id", e)
                 null
@@ -151,6 +165,8 @@ object WidgetUpdater {
             Kind.COUNTDOWN -> CountdownRenderer.render(c, w, h, look, small)
             Kind.PHOTO -> PhotoRenderer.render(c, w, h, look, small)
             Kind.QUOTE -> QuoteRenderer.render(c, w, h, look)
+            Kind.MUTE -> ButtonRenderer.render(w, h, look, Sound.isMuted(c, look.action))
+            Kind.CAMERA -> ButtonRenderer.render(w, h, look, muted = false)
             Kind.ASK -> AskRenderer.render(c, w, h, look)
         }
 
@@ -209,6 +225,8 @@ object WidgetUpdater {
             Kind.COUNTDOWN -> Countdown.of(look).let { if (it.isToday) it.greeting else "${it.number} ${it.unit} ${it.rest}" }
             Kind.PHOTO -> if (look.usesHours) time(c, look) else look.title.ifBlank { "Your photo" }
             Kind.QUOTE -> Quotes.today(look).let { if (it.by.isEmpty()) it.text else "${it.text}, ${it.by}" }
+            Kind.MUTE -> (if (look.action == Sound.MEDIA) "Music and videos" else "Ringtone") + if (Sound.isMuted(c, look.action)) " muted" else " on"
+            Kind.CAMERA -> if (look.action == "video") "Film a video" else "Camera"
             Kind.ASK -> "Ask or write"
             else -> time(c, look)
         }
@@ -219,8 +237,8 @@ object WidgetUpdater {
     /** Widget size in dp (portrait: MIN_WIDTH × MAX_HEIGHT). */
     private fun dp(c: Context, id: Int, kind: Kind): Pair<Int, Int> {
         val o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id)
-        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: if (kind.wide) 260 else 140
-        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: if (kind == Kind.ASK) 60 else 140
+        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: if (kind.wide) 260 else if (kind.isButton) 70 else 140
+        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: if (kind == Kind.ASK) 60 else if (kind.isButton) 70 else 140
         return w to h
     }
 
@@ -276,6 +294,20 @@ object WidgetUpdater {
             }
         }
     }
+
+    private fun muteIntent(c: Context, id: Int): PendingIntent = PendingIntent.getBroadcast(
+        c, id,
+        Intent(c, MuteReceiver::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    /** Opens the phone's own camera app, so this app needs no camera permission. */
+    fun camera(look: Look) =
+        Intent(if (look.action == "video") MediaStore.INTENT_ACTION_VIDEO_CAMERA else MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    private fun cameraIntent(c: Context, id: Int, look: Look): PendingIntent =
+        PendingIntent.getActivity(c, id, camera(look), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     private fun editIntent(c: Context, id: Int): PendingIntent = PendingIntent.getActivity(
         c, id,

@@ -99,6 +99,31 @@ class WidgetsTest {
         assertNull(LookStore.get(context, 2))
     }
 
+    /** A tap on Mute changes the ringer there and back, and the picture shows it. */
+    @Test fun muteAndCamera() {
+        val out = File("build/previews").apply { mkdirs() }
+        val audio = context.getSystemService(android.media.AudioManager::class.java)
+        val mute = Look.default(Kind.MUTE)
+        fun looks() = listOf("card" to mute, "circle" to mute.copy(shape = Look.SHAPE_CIRCLE), "flower" to mute.copy(shape = Look.SHAPE_FLOWER), "leaf" to mute.copy(shape = Look.SHAPE_LEAF),
+            "clear" to mute.copy(card = false, first = Look.CREAM), "see" to mute.copy(seeThrough = true), "amber" to mute.copy(first = Look.AMBER, back = Look.DARK),
+            "same" to mute.copy(first = Look.CREAM), "fill" to mute.copy(shape = Look.SHAPE_FILL))
+        fun save(name: String, look: Look) = WidgetUpdater.render(context, look, 200, 260).let { p -> File(out, "$name.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }; p }
+        audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
+        val on = looks().associate { (n, l) -> n to save("button_${n}_on", l) }
+        LookStore.save(context, 50, mute)
+        val tap = Intent().putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 50)
+        MuteReceiver().onReceive(context, tap)
+        assertEquals(android.media.AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        for ((n, l) in looks()) assertFalse(n, save("button_${n}_off", l).sameAs(on[n]))
+        MuteReceiver().onReceive(context, tap)
+        assertEquals(android.media.AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+        for ((n, l) in looks()) save("button_${n}_camera", l.copy(kind = Kind.CAMERA, style = "camera", action = "photo"))
+        assertTrue(WidgetUpdater.camera(Look.default(Kind.CAMERA)).action != WidgetUpdater.camera(Look.default(Kind.CAMERA).copy(action = "video")).action)
+        // A saved choice stays, and a new widget starts with the first one
+        assertEquals("video", Look.fromJson(Look.default(Kind.CAMERA).copy(action = "video").toJson())?.action)
+        assertEquals(Sound.RINGTONE, Look.fromJson("""{"kind":"MUTE"}""")?.action)
+    }
+
     @Test fun batteryLevel() {
         fun i(level: Int, scale: Int, status: Int) = Intent().putExtra(BatteryManager.EXTRA_LEVEL, level)
             .putExtra(BatteryManager.EXTRA_SCALE, scale).putExtra(BatteryManager.EXTRA_STATUS, status)
@@ -680,6 +705,8 @@ class WidgetsTest {
             shot("edit_depth", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = names.take(1)))
             shot("edit_type_dark", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.TYPE, "tall"))
             shot("edit_star", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR))
+            shot("edit_mute", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.MUTE))
+            shot("edit_camera", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CAMERA))
             shot("edit_moon", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.MOON, "photo", card = false, glow = true, moonName = false))
         } else {
             shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)

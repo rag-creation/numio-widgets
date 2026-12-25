@@ -19,7 +19,12 @@ enum class Kind(val label: String, val size: String) {
     COUNTDOWN("Countdown", "2×2"),
     PHOTO("Photo frame", "2×2"),
     QUOTE("Quote", "4×2"),
+    MUTE("Mute", "1×1"),
+    CAMERA("Camera", "1×1"),
     ASK("Ask bar", "4×1");
+
+    /** One big button: a tap does something, so it can't open the settings */
+    val isButton get() = this == MUTE || this == CAMERA
 
     /** Takes a whole row in the app */
     val wide get() = this == POSTER || this == QUOTE || this == ASK
@@ -87,6 +92,8 @@ data class Look(
     val hours: String = HOURS_PHONE,
     /** In the loop only: he is on the second hand, not on the minute hand */
     val seconds: Boolean = true,
+    /** Mute: what it switches, see [Sound]. Camera: "photo" or "video". */
+    val action: String = "",
     /** Ask bar only: package names of the picked apps, in order */
     val apps: List<String> = emptyList(),
     /** Ask bar only: use the one-colour version of app icons where there is one */
@@ -147,7 +154,7 @@ data class Look(
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
-        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours).put("seconds", seconds)
+        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours).put("seconds", seconds).put("action", action)
         .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
@@ -156,6 +163,7 @@ data class Look(
         const val CREAM = 0xFFF1EEE6.toInt()
         const val DARK = 0xFF1D1D25.toInt()
 
+        const val BLACK = 0xFF141311.toInt()
         const val PAPER = 0xFFFBF3E2.toInt()
         const val FOREST = 0xFF24452F.toInt()
 
@@ -203,12 +211,15 @@ data class Look(
                 "swiss" to "Swiss", "editorial" to "Editorial", "cutout" to "Cut-out", "labels" to "Labels",
                 "card" to "Index card", "cinema" to "Cinema", "big" to "Big type"
             )
+            Kind.MUTE -> listOf("speaker" to "Speaker")
+            Kind.CAMERA -> listOf("camera" to "Camera")
             Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
         }
 
         fun default(kind: Kind, style: String = styles(kind).first().first) = Look(
             kind, style,
             first = when {
+                kind.isButton -> BLACK
                 kind == Kind.STAR -> STAR_RED
                 kind == Kind.PHOTO && style in listOf("stamp", "shape") -> CREAM
                 kind == Kind.PHOTO && style == "torn" -> 0xFFFF7A5C.toInt()
@@ -225,7 +236,9 @@ data class Look(
             },
             texts = if (kind == Kind.QUOTE) listOf(Quotes.example(style).text) else emptyList(),
             authors = if (kind == Kind.QUOTE) listOf(Quotes.example(style).by) else emptyList(),
-            back = if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
+            shape = if (kind.isButton) SHAPE_SQUARE else SHAPE_FILL,
+            action = when (kind) { Kind.MUTE -> Sound.RINGTONE; Kind.CAMERA -> "photo"; else -> "" },
+            back = if (kind.isButton) CREAM else if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
         )
 
         /** Reads a saved look. Anything missing or unknown falls back to the default. */
@@ -267,6 +280,7 @@ data class Look(
                 authors = o.optJSONArray("authors")?.let { a -> List(a.length()) { a.optString(it) } } ?: emptyList(),
                 hours = o.optString("hours", d.hours),
                 seconds = o.optBoolean("seconds", d.seconds),
+                action = o.optString("action", d.action),
                 apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
                 oneColour = o.optBoolean("oneColour", d.oneColour)
             )

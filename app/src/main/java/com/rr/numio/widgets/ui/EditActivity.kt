@@ -65,6 +65,7 @@ import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.LookStore
 import com.rr.numio.widgets.Photos
 import com.rr.numio.widgets.R
+import com.rr.numio.widgets.Sound
 import com.rr.numio.widgets.WidgetUpdater
 import com.rr.numio.widgets.draw.PhotoRenderer
 import com.rr.numio.widgets.draw.QuoteRenderer
@@ -84,7 +85,7 @@ class EditActivity : ComponentActivity() {
         if (new != null) {
             setContent {
                 WidgetsTheme {
-                    Editor(new, Shape(if (new.kind == Kind.ASK) 4.6f else if (new.kind.wide) 2f else 0.8f), "Add", onBack = { finish() }) {
+                    Editor(new, Shape(if (new.kind == Kind.ASK) 4.6f else if (new.kind.wide) 2f else if (new.kind.isButton) 1f else 0.8f), "Add", onBack = { finish() }) {
                         pin(this, it)
                         finish()
                     }
@@ -207,6 +208,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                             Kind.PHOTO -> PhotoChoice(look, onPaint = { painting = it }) { set(it) }
                             Kind.QUOTE -> Panel { WordsChoice(look) { set(it) } }
                             Kind.COUNTDOWN -> Panel { DayChoice(look) { set(it) } }
+                            Kind.MUTE, Kind.CAMERA -> Panel { TapChoice(look) { set(it) } }
                             else -> Panel { AppChoice(look.apps) { set(look.copy(apps = it)) } }
                         }
                     }
@@ -227,7 +229,7 @@ private enum class Page {
     CONTENT, DESIGN, COLOUR, MORE;
 
     fun label(kind: Kind) = when (this) {
-        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; else -> "Apps" }
+        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; Kind.MUTE, Kind.CAMERA -> "Tap"; else -> "Apps" }
         DESIGN -> "Design"
         COLOUR -> "Colour"
         MORE -> "More"
@@ -235,7 +237,7 @@ private enum class Page {
 
     companion object {
         fun of(look: Look) = buildList {
-            if (look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.ASK)) add(CONTENT)
+            if (look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.MUTE, Kind.CAMERA, Kind.ASK)) add(CONTENT)
             add(DESIGN)
             if (look.usesFirst || look.usesSecond || look.usesBack || look.canHideCard) add(COLOUR)
             if (look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)) add(MORE)
@@ -273,13 +275,23 @@ private fun ColourPage(look: Look, set: (Look) -> Unit) {
         if (look.canSeeThrough) Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),
             if (!look.card) "none" else if (look.seeThrough) "see" else "solid") {
                 val changed = look.copy(card = it != "none", seeThrough = it == "see")
-                // Without a card the clock is light, and a dark man would be lost on most wallpapers
-                val lost = look.isLoop && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
+                // Straight on the wallpaper, a dark man or icon would be lost on most of them
+                val lost = (look.isLoop || look.kind.isButton) && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
                 set(if (lost) changed.copy(first = Look.CREAM) else changed)
             }
         else if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
         if (look.usesBack) Colours("Background colour", BACKS, look.back) { set(look.copy(back = it)) }
     }
+}
+
+/** What a tap on the Mute or Camera widget does. */
+@Composable
+private fun TapChoice(look: Look, set: (Look) -> Unit) {
+    if (look.kind == Kind.MUTE) {
+        Choice("Turns off and on", Sound.CHOICES, look.action) { set(look.copy(action = it)) }
+        Hint(if (look.action == Sound.MEDIA) "Music, videos and games go quiet. The phone still rings." else "The phone vibrates instead of ringing. Alarms and music still play.")
+    } else Choice("Opens the camera for", listOf("photo" to "Photos", "video" to "Videos"), look.action) { set(look.copy(action = it)) }
+    Hint("To change this widget later, open this app and tap it under \u201cOn your home screen\u201d.")
 }
 
 @Composable

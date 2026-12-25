@@ -39,7 +39,18 @@ class StarWidget : NumioWidget()
 class CountdownWidget : NumioWidget()
 class PhotoWidget : NumioWidget()
 class QuoteWidget : NumioWidget()
+class MuteWidget : NumioWidget()
+class CameraWidget : NumioWidget()
 class AskWidget : NumioWidget()
+
+/** The Mute widget was tapped. */
+class MuteReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, intent: Intent) {
+        val look = LookStore.get(c, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)) ?: Look.default(Kind.MUTE)
+        Sound.toggle(c, look.action)
+        WidgetUpdater.showSound(c)
+    }
+}
 
 /** Every minute, and when the clock or time zone changes. */
 class TickReceiver : BroadcastReceiver() {

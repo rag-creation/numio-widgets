@@ -141,6 +141,22 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_countdown" />
         </receiver>
 
+        <receiver android:name=".MuteWidget" android:exported="false" android:label="@string/widget_mute">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mute" />
+        </receiver>
+
+        <receiver android:name=".CameraWidget" android:exported="false" android:label="@string/widget_camera">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_camera" />
+        </receiver>
+
+        <receiver android:name=".MuteReceiver" android:exported="false" />
+
         <receiver android:name=".TickReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIME_SET" />

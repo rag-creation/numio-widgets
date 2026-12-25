@@ -17,7 +17,7 @@ enum class Group(val label: String, vararg val kinds: Kind) {
     PHOTOS("Photos", Kind.PHOTO),
     WORDS("Quotes", Kind.QUOTE),
     DAYS("Sky and days", Kind.MOON, Kind.STAR, Kind.COUNTDOWN, Kind.YEAR, Kind.DATE),
-    HANDY("Battery and ask", Kind.BATTERY, Kind.ASK)
+    HANDY("Handy", Kind.BATTERY, Kind.MUTE, Kind.CAMERA, Kind.ASK)
 }
 
 /** A big one at the top, on its own colour and with a line about it. */
@@ -128,6 +128,8 @@ object Showcase {
         Show(Look.default(Kind.PHOTO, "shape").copy(shape = Look.SHAPE_FLOWER), 1f, Color(PLUM)),
         Show(type("moirai", AMBER, CREAM, PLUM), 1f),
         Show(type("tall", INK, BRICK, AMBER, layout = "badge"), TALL),
+        Show(Look.default(Kind.MUTE)),
+        Show(Look.default(Kind.CAMERA).copy(first = CREAM, back = Look.BLACK)),
         Show(Look(Kind.POSTER, "bold"), 2f, Color(PLUM))
     )
 
@@ -172,6 +174,7 @@ object Showcase {
             Show(Look(Kind.DATE, "tearoff", first = CORAL), 1f, Color(MOONLIGHT)), left = false),
         Block.Wide(Show(Look(Kind.ASK, "pill", first = AMBER, back = INK), 4.6f, Color(AMBER))),
         Block.Row(listOf(Show(of(Kind.CLOCK, "loop", INK, CREAM)), Show(of(Kind.BATTERY, "petals", PINK, PLUM)), Show(of(Kind.CLOCK, "orbit", CORAL, CREAM, Look.SHAPE_CIRCLE)))),
+        Block.Side(Show(of(Kind.BATTERY, "cell", INK, CREAM), TALL), Show(Look.default(Kind.MUTE)), Show(Look.default(Kind.CAMERA).copy(first = CREAM, back = Look.BLACK)), left = false),
         Block.Wide(Show(Look.default(Kind.QUOTE, "swiss"), 2f)),
         Block.Side(Show(of(Kind.YEAR, "garden", AMBER, FOREST), TALL), Show(of(Kind.CLOCK, "giant", LAVENDER, INK)), Show(Look.default(Kind.STAR, "pixel").copy(back = INK, time = false))),
         Block.Wide(Show(Look(Kind.POSTER, "sketch"), 2f)),
@@ -193,6 +196,7 @@ object Showcase {
                 look.pattern != "plain" -> PhotoRenderer.PATTERNS.firstOrNull { it.first == look.pattern }?.second?.lowercase() ?: ""
                 else -> "digits"
             }
+            look.kind.isButton -> look.kind.label
             look.kind == Kind.YEAR -> "Year garden"
             look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.PHOTO, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
             else -> style
