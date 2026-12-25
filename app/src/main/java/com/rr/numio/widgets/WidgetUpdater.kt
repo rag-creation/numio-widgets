@@ -6,18 +6,27 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.drawable.Icon
 import android.net.Uri
+import android.os.Build
 import android.util.Log
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.RequiresApi
 import com.rr.numio.widgets.draw.AskRenderer
 import com.rr.numio.widgets.draw.BatteryRenderer
 import com.rr.numio.widgets.draw.ClockRenderer
 import com.rr.numio.widgets.draw.CountdownRenderer
 import com.rr.numio.widgets.draw.DayRenderer
+import com.rr.numio.widgets.draw.LoopPoses
 import com.rr.numio.widgets.draw.MoonRenderer
+import com.rr.numio.widgets.draw.PhotoRenderer
 import com.rr.numio.widgets.draw.PosterRenderer
+import com.rr.numio.widgets.draw.QuoteRenderer
 import com.rr.numio.widgets.draw.StarRenderer
 import com.rr.numio.widgets.draw.TypeClockRenderer
 import com.rr.numio.widgets.ui.AskActivity
@@ -41,6 +50,8 @@ object WidgetUpdater {
         Kind.DATE -> DateWidget::class.java
         Kind.STAR -> StarWidget::class.java
         Kind.COUNTDOWN -> CountdownWidget::class.java
+        Kind.PHOTO -> PhotoWidget::class.java
+        Kind.QUOTE -> QuoteWidget::class.java
         Kind.ASK -> AskWidget::class.java
     }
 
@@ -102,14 +113,15 @@ object WidgetUpdater {
     private fun draw(c: Context, tick: Boolean): List<Drawn> = Kind.entries.flatMap { kind ->
         ids(c, kind).toList().mapNotNull { id ->
             val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
-            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK ||
+            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK || kind == Kind.QUOTE || look.ticks ||
+                (kind == Kind.PHOTO && look.style != "clock") ||
                 // On its last day a countdown shows hours and minutes
                 (kind == Kind.COUNTDOWN && !Countdown.of(look).isLastDay)
             val hour = if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
             if (tick && slow && drawnFor[id] == hour) null
             else try {
                 val (w, h) = pixels(c, id, kind)
-                val views = views(c, look, w, h, isSmall(c, id, kind))
+                val views = views(c, look, w, h, isSmall(c, id, kind), dp(c, id, kind).let { (a, b) -> minOf(a, b).toFloat() })
                 if (look.kind == Kind.ASK) askTaps(c, views, id, look)
                 else views.setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
                 Drawn(id, views, hour)
@@ -120,8 +132,9 @@ object WidgetUpdater {
         }
     }
 
-    fun views(c: Context, look: Look, w: Int, h: Int, small: Boolean = false) =
-        RemoteViews(c.packageName, if (look.kind == Kind.ASK) R.layout.widget_ask else R.layout.widget_picture).apply {
+    fun views(c: Context, look: Look, w: Int, h: Int, small: Boolean = false, square: Float = minOf(w, h) / c.resources.displayMetrics.density) =
+        if (Build.VERSION.SDK_INT >= 31 && look.ticks) moving(c, look, w, h, small, square)
+        else RemoteViews(c.packageName, if (look.kind == Kind.ASK) R.layout.widget_ask else R.layout.widget_picture).apply {
             setImageViewBitmap(R.id.widget_image, render(c, look, w, h, small))
             setContentDescription(R.id.widget_image, describe(c, look))
         }
@@ -136,8 +149,52 @@ object WidgetUpdater {
             Kind.YEAR, Kind.DATE -> DayRenderer.render(c, w, h, look, small)
             Kind.STAR -> StarRenderer.render(c, w, h, look, small)
             Kind.COUNTDOWN -> CountdownRenderer.render(c, w, h, look, small)
+            Kind.PHOTO -> PhotoRenderer.render(c, w, h, look, small)
+            Kind.QUOTE -> QuoteRenderer.render(c, w, h, look)
             Kind.ASK -> AskRenderer.render(c, w, h, look)
         }
+
+    /** A clock whose hands Android moves by itself, only while they can be seen. [square] is its size in dp. */
+    @RequiresApi(31)
+    private fun moving(c: Context, look: Look, w: Int, h: Int, small: Boolean, square: Float) = RemoteViews(c.packageName, R.layout.widget_loop).apply {
+        setImageViewBitmap(R.id.widget_image, ClockRenderer.card(w, h, look))
+        val dp = TypedValue.COMPLEX_UNIT_DIP
+        val size = square * ClockRenderer.fit(look)
+        setViewLayoutWidth(R.id.widget_square, size, dp); setViewLayoutHeight(R.id.widget_square, size, dp)
+
+        // The wheels are drawn for widgets up to 600 dp
+        val fixed = !secondsTick() || size > 590f
+        val side = minOf(w, h).coerceIn(60, 600)
+        // Android makes the clock smaller to fit but never bigger, so it says it is bigger than it is
+        val claimed = size * c.resources.displayMetrics.density * 1.5f
+        val parts = ClockRenderer.parts(c, side, look, small, fixed)
+        for ((i, name) in listOf("Dial", "HourHand", "MinuteHand", "SecondHand").withIndex()) {
+            val icon = if (i < parts.size) Icon.createWithBitmap(parts[i].apply {
+                density = (c.resources.displayMetrics.densityDpi * side / claimed).toInt().coerceAtLeast(1)
+            }) else Icon.createWithResource(c, R.drawable.loop_none)
+            setIcon(R.id.widget_clock, "set$name", icon)
+            // Some phones colour their own clock hands
+            setColorStateList(R.id.widget_clock, "set${name}TintList", null)
+        }
+
+        // His wheels stick out far below, so that he goes around their middle
+        val loop = ClockRenderer.loopFor(c, look, small)
+        for ((id, color) in listOf(R.id.widget_faces to loop.face, R.id.widget_men to loop.man)) {
+            setViewVisibility(id, if (fixed) View.GONE else View.VISIBLE)
+            val wheel = size * (1f + 2f * LoopPoses.WHEEL / 300f)
+            setViewLayoutWidth(id, wheel, dp); setViewLayoutHeight(id, wheel, dp)
+            setColorStateList(id, "setSecondHandTintList", ColorStateList.valueOf(color))
+        }
+    }
+
+    /** Second hands go in steps of a second, but a phone maker can let them glide. */
+    private fun secondsTick(): Boolean = runCatching {
+        val system = Resources.getSystem()
+        system.getInteger(system.getIdentifier("config_defaultAnalogClockSecondsHandFps", "integer", "android")) <= 1
+    }.getOrDefault(true)
+
+    /** Work that must not hold up the app, in turn with the drawing. */
+    fun later(work: () -> Unit) = worker.execute { runCatching(work) }
 
     /** For TalkBack. */
     private fun describe(c: Context, look: Look): String =
@@ -150,10 +207,14 @@ object WidgetUpdater {
             }
             Kind.DATE -> SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Now.date())
             Kind.COUNTDOWN -> Countdown.of(look).let { if (it.isToday) it.greeting else "${it.number} ${it.unit} ${it.rest}" }
+            Kind.PHOTO -> if (look.usesHours) time(c, look) else look.title.ifBlank { "Your photo" }
+            Kind.QUOTE -> Quotes.today(look).let { if (it.by.isEmpty()) it.text else "${it.text}, ${it.by}" }
             Kind.ASK -> "Ask or write"
-            else -> SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault())
-                .format(Now.date())
+            else -> time(c, look)
         }
+
+    private fun time(c: Context, look: Look) =
+        SimpleDateFormat(if (look.is24(c)) "HH:mm, EEEE d MMMM" else "h:mm a, EEEE d MMMM", Locale.getDefault()).format(Now.date())
 
     /** Widget size in dp (portrait: MIN_WIDTH × MAX_HEIGHT). */
     private fun dp(c: Context, id: Int, kind: Kind): Pair<Int, Int> {

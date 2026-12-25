@@ -2,6 +2,7 @@ package com.rr.numio.widgets.draw
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -19,6 +20,7 @@ import kotlin.math.sin
 /**
  * Clock designs built from plain shapes and big type, drawn on a [Board] shaped like the widget:
  *  - Dial: an analog clock with two thick hands
+ *  - In the loop: a little man on the second or minute hand
  *  - Split: hours on one half, minutes on the other
  *  - Giant: an hour so big it runs off the card
  *  - Words: the time written out
@@ -35,12 +37,13 @@ object ClockRenderer {
         val card = look.card
         if (card) {
             board.drawCard(fill(look.backPaint))
-            board.fitInside(round = look.style == "dial" || look.style == "orbit")
+            board.fitInside(round = look.style == "dial" || look.style == "orbit" || look.style == "loop")
         }
         val face = Face(context, board, now, look.is24(context), look.first,
             back = look.back, ink = if (card) inkOn(look.back) else Look.CREAM, shadow = look.needsShadow,
-            card = card, small = small)
+            card = card, small = small, look = look)
         when (look.style) {
+            "loop" -> loop(face)
             "split" -> split(face)
             "giant" -> giant(face)
             "words" -> words(face)
@@ -51,9 +54,37 @@ object ClockRenderer {
         return board.bitmap
     }
 
+    internal fun loopFor(context: Context, look: Look, small: Boolean) = LoopRenderer(context,
+        man = if (look.card) seenOn(look.first, look.back) else look.first, ink = if (look.card) inkOn(look.back) else Look.CREAM,
+        face = if (look.card) look.back else inkOn(look.first), shadow = look.needsShadow, small = small)
+
+    /** Only the card of a clock that Android itself keeps moving. */
+    fun card(width: Int, height: Int, look: Look): Bitmap =
+        Board(width, height, look.drawnShape).apply { if (look.card) drawCard(fill(look.backPaint)) }.bitmap
+
+    /** How much of the card that clock fills. */
+    fun fit(look: Look) = when {
+        !look.card -> 1f
+        look.drawnShape == Look.SHAPE_FLOWER -> 0.8f
+        look.drawnShape in listOf(Look.SHAPE_CIRCLE, Look.SHAPE_LEAF) -> 0.92f
+        else -> 1f
+    }
+
+    /** The parts of that clock: the dial, then the hour and minute hand, and with [fixed] the second hand, all pointing up. */
+    fun parts(context: Context, side: Int, look: Look, small: Boolean, fixed: Boolean): List<Bitmap> {
+        val loop = loopFor(context, look, small)
+        return (listOf(loop::dial, loop::hourHand, loop::minuteHand) + if (fixed) listOf(loop::fixedMan) else emptyList()).map { draw ->
+            Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also {
+                val c = Canvas(it)
+                c.translate(side / 2f, side / 2f); c.scale(side / 300f, side / 300f)
+                draw(c)
+            }
+        }
+    }
+
     private class Face(
         val context: Context, val board: Board, val now: Calendar, val h24: Boolean, val color: Int,
-        val back: Int, val ink: Int, val shadow: Boolean, val card: Boolean, val small: Boolean
+        val back: Int, val ink: Int, val shadow: Boolean, val card: Boolean, val small: Boolean, val look: Look
     ) {
         val c get() = board.canvas
         val w get() = board.w
@@ -92,6 +123,12 @@ object ClockRenderer {
         hand(minute * 6f, 92f, 14f, color)
         c.drawCircle(0f, 0f, 15f, fill(color))
         c.drawCircle(0f, 0f, 5.5f, fill(if (card) back else INK))
+    }
+
+    // ── In the loop ─────────────────────────────────────────────────────────
+    private fun loop(f: Face) = with(f) {
+        c.translate(w / 2f, h / 2f)
+        loopFor(context, look, small).all(c, hour, minute, if (look.ticks) now.get(Calendar.SECOND) else null)
     }
 
     // ── Split ───────────────────────────────────────────────────────────────

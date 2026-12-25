@@ -1,6 +1,9 @@
 package com.rr.numio.widgets.ui
 
 import android.content.Context
+import android.provider.Settings
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -14,13 +17,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,7 +56,7 @@ fun rememberMinute(): Long {
 /** Width ÷ height, and whether it is about one cell small. */
 data class Shape(val ratio: Float, val small: Boolean = false)
 
-private fun usualShape(kind: Kind) = Shape(if (kind == Kind.POSTER) 2f else if (kind == Kind.ASK) 4f else 1f)
+private fun usualShape(kind: Kind) = Shape(if (kind == Kind.ASK) 4f else if (kind.wide) 2f else 1f)
 
 /** The shape of a placed widget, so its preview has the shape it has on the home screen. */
 fun placedShape(context: Context, id: Int, kind: Kind): Shape {
@@ -59,7 +65,7 @@ fun placedShape(context: Context, id: Int, kind: Kind): Shape {
 }
 
 /** Looks drawn straight on the wallpaper need something behind them in the app; cards don't. */
-fun Look.standsAlone() = card && canHideCard && kind != Kind.ASK
+fun Look.standsAlone() = kind == Kind.QUOTE && card || card && canHideCard && kind != Kind.ASK
 
 /**
  * The same drawing code as the real widget, so the preview can't differ from it.
@@ -74,10 +80,22 @@ fun WidgetPreview(
     val ratio = shape.ratio
     val context = LocalContext.current
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(look, minute, shape) {
-        picture = withContext(Dispatchers.Default) {
-            val w = if (ratio > 1.4f) size * 2 else size
-            WidgetUpdater.render(context, look, w, (w / ratio).toInt(), shape.small).asImageBitmap()
+    // The bigger previews of a clock with a second hand move too, unless animations are off on the phone
+    var second by remember { mutableLongStateOf(0L) }
+    if (look.ticks && size >= 400) LaunchedEffect(Unit) {
+        if (Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f) while (true) {
+            delay(1_000 - System.currentTimeMillis() % 1_000 + 5)
+            second = System.currentTimeMillis() / 1_000
+        }
+    }
+    val newest by rememberUpdatedState(Triple(look, minute to second, shape))
+    LaunchedEffect(Unit) {
+        // While something is dragged, only the newest state is drawn, never a queue of old ones
+        snapshotFlow { newest }.collect { (l, _, s) ->
+            picture = withContext(Dispatchers.Default) {
+                val w = if (s.ratio > 1.4f) size * 2 else size
+                WidgetUpdater.render(context, l, w, (w / s.ratio).toInt(), s.small).asImageBitmap()
+            }
         }
     }
     Box(
@@ -86,6 +104,10 @@ fun WidgetPreview(
             if (behind != null) Modifier.clip(RoundedCornerShape(26.dp)).background(behind).padding(pad) else Modifier
         )
     ) {
-        picture?.let { Image(it, contentDescription = description, modifier = Modifier.fillMaxSize()) }
+        // Comes in softly the first time it is drawn
+        val shown by animateFloatAsState(if (picture == null) 0f else 1f, tween(320), label = "shown")
+        picture?.let {
+            Image(it, contentDescription = description, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = shown; scaleX = 0.94f + 0.06f * shown; scaleY = scaleX })
+        }
     }
 }

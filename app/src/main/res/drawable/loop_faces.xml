@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A big wheel with one pose for every second. Android's clock turns it 6 degrees a second around a point far below
+     the widget, so only one pose is in sight. Each pose is turned back by its own angle, so he always stands upright. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="11400dp" android:height="11400dp" android:drawable="@drawable/loop_empty" />
+    <item android:left="5709.00dp" android:top="135.00dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="5144.55dp" android:top="164.58dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="4586.28dp" android:top="258.00dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="4040.31dp" android:top="409.29dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="3512.62dp" android:top="616.85dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="2999.16dp" android:top="907.37dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="2534.72dp" android:top="1209.66dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="2102.48dp" android:top="1556.43dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="1695.69dp" android:top="1963.81dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="1335.80dp" android:top="2407.19dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="1038.03dp" android:top="2869.00dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="786.97dp" android:top="3357.78dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="582.95dp" android:top="3891.14dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="434.51dp" android:top="4442.56dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="350.32dp" android:top="4985.56dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="319.77dp" android:top="5534.20dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="350.32dp" android:top="6104.44dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="439.00dp" android:top="6668.56dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="583.17dp" android:top="7207.90dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="779.93dp" android:top="7731.67dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="1040.11dp" android:top="8247.85dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="1350.97dp" android:top="8733.21dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="1701.36dp" android:top="9169.97dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="2094.49dp" android:top="9569.94dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="2537.86dp" android:top="9934.20dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="3015.16dp" android:top="10249.47dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="3510.96dp" android:top="10499.27dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="4029.71dp" android:top="10697.05dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="4577.03dp" android:top="10841.70dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="5136.46dp" android:top="10928.45dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="5655.00dp" android:top="10955.00dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="6209.54dp" android:top="10928.45dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="6768.97dp" android:top="10841.70dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="7316.29dp" android:top="10697.05dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="7835.04dp" android:top="10499.27dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="8330.84dp" android:top="10249.47dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="8806.62dp" android:top="9942.68dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="9250.76dp" android:top="9573.54dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="9704.71dp" android:top="9203.31dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="10083.18dp" android:top="8776.02dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="10473.45dp" android:top="8338.70dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="10733.19dp" android:top="7825.85dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="10942.45dp" android:top="7277.45dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="11092.87dp" android:top="6710.01dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="11181.54dp" android:top="6141.77dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="11211.20dp" android:top="5567.40dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="11180.28dp" android:top="4981.09dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="11087.88dp" android:top="4401.32dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="10938.74dp" android:top="3845.94dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="10733.19dp" android:top="3308.95dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="10467.45dp" android:top="2785.70dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="10148.20dp" android:top="2293.43dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="9721.98dp" android:top="1940.89dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="9322.31dp" android:top="1538.02dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="8883.04dp" android:top="1179.11dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="8409.00dp" android:top="868.06dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="7905.38dp" android:top="608.25dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="7377.69dp" android:top="402.49dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="6831.72dp" android:top="253.00dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+    <item android:left="6273.45dp" android:top="164.58dp" android:width="54.0dp" android:height="54.0dp" android:gravity="left|top" android:drawable="@drawable/loop_face" />
+</layer-list>

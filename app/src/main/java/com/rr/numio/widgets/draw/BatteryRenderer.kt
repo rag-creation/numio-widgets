@@ -2,8 +2,11 @@ package com.rr.numio.widgets.draw
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import com.rr.numio.widgets.Battery
 import com.rr.numio.widgets.Look
@@ -13,6 +16,7 @@ import kotlin.math.roundToInt
 
 /**
  * Battery widget designs, drawn on a [Board] shaped like the widget:
+ *  - Cell: a real battery with five blocks, and a bolt in it while charging
  *  - Tank: the whole tile fills up like a tank
  *  - Hundred dots: one dot for each percent
  *  - Petals: a flower with ten petals, one for each 10%
@@ -36,6 +40,7 @@ object BatteryRenderer {
         // On the wallpaper: light ink with a soft shadow, so it reads anywhere
         val ink = if (card) inkOn(look.back) else Look.CREAM
         when (look.style) {
+            "cell" -> cell(context, board, battery, color, ink, shadow = look.needsShadow, small)
             "dots" -> dots(context, board, battery, color, ink, shadow = look.needsShadow, small)
             "petals" -> petals(context, board, battery, color, ink, shadow = look.needsShadow, small)
             "ring" -> ring(context, board, battery, color, ink, shadow = look.needsShadow, small)
@@ -47,6 +52,110 @@ object BatteryRenderer {
 
     // ── helpers ─────────────────────────────────────────────────────────────
     private fun number(b: Battery) = b.percent?.toString() ?: "--"
+
+    // ── Cell ────────────────────────────────────────────────────────────────
+    private fun cell(context: Context, board: Board, b: Battery, color: Int, ink: Int, shadow: Boolean, small: Boolean) {
+        val c = board.canvas; val w = board.w; val h = board.h
+        val note = when {
+            small || b.percent == null -> ""
+            b.charging -> if (b.percent == 100) "Full" else "Charging"
+            b.low -> "Low battery"
+            else -> "Battery"
+        }
+        when {
+            // 4×1: the number first, and one long battery after it
+            w > h * 2.2f -> {
+                val number = level(context, c, b, 44f, 150f, 138f, w * 0.34f, ink, shadow, Paint.Align.LEFT)
+                val end = maxOf(number, 48f + note(context, c, note, 48f, 248f, 34f, w * 0.34f, ink, shadow, Paint.Align.LEFT))
+                battery(c, RectF(end + 44f, 66f, w - 40f, h - 66f), b, color, ink, shadow, 10)
+            }
+            w > h * 1.2f -> {
+                battery(c, RectF(40f, 40f, 40f + 114f, h - 40f), b, color, ink, shadow, 5)
+                val x = 190f; val room = w - x - 32f
+                level(context, c, b, x, 134f, 122f, room, ink, shadow, Paint.Align.LEFT)
+                note(context, c, note, x + 3f, 216f, 30f, room, ink, shadow, Paint.Align.LEFT)
+            }
+            h > w * 1.2f -> {
+                val foot = if (small) 150f else 160f
+                val tall = h - 40f - foot; val wide = (tall * 0.52f).coerceAtMost(150f)
+                battery(c, RectF(w / 2f - wide / 2f, 40f, w / 2f + wide / 2f, 40f + tall), b, color, ink, shadow, 5)
+                level(context, c, b, w / 2f, h - if (small) 78f else 104f, if (small) 118f else 84f, w - 60f, ink, shadow, Paint.Align.CENTER, sign = !small)
+                note(context, c, note, w / 2f, h - 33f, 25f, w - 60f, ink, shadow, Paint.Align.CENTER)
+            }
+            else -> {
+                battery(c, RectF(56f, 44f, 244f, 134f), b, color, ink, shadow, 5)
+                level(context, c, b, 150f, if (small) 204f else 188f, if (small) 118f else 84f, 220f, ink, shadow, Paint.Align.CENTER, sign = !small)
+                note(context, c, note, 150f, 254f, 25f, 220f, ink, shadow, Paint.Align.CENTER)
+            }
+        }
+    }
+
+    /** The number with a smaller percent sign, its digits centred on [y]. Returns where it ends. */
+    private fun level(context: Context, c: Canvas, b: Battery, x: Float, y: Float, size: Float, room: Float, ink: Int, shadow: Boolean, align: Paint.Align, sign: Boolean = true): Float {
+        val p = text(context, R.font.inter_tight, size, ink, Paint.Align.LEFT, shadow).apply { letterSpacing = -0.03f }
+        val s = if (sign && b.percent != null) "%" else ""
+        val half = Paint(p)
+        fun wide(): Float { half.textSize = p.textSize * 0.52f; return p.measureText(number(b)) + if (s.isEmpty()) 0f else half.measureText(s) + p.textSize * 0.05f }
+        while (wide() > room && p.textSize > 8f) p.textSize *= 0.96f
+        val all = wide()
+        val left = if (align == Paint.Align.CENTER) x - all / 2f else x
+        val line = middle(p, y)
+        c.drawText(number(b), left, line, p)
+        if (s.isNotEmpty()) c.drawText(s, left + p.measureText(number(b)) + p.textSize * 0.05f, line, half)
+        return left + all
+    }
+
+    private fun note(context: Context, c: Canvas, words: String, x: Float, y: Float, size: Float, room: Float, ink: Int, shadow: Boolean, align: Paint.Align): Float {
+        if (words.isEmpty()) return 0f
+        val p = text(context, R.font.inter_tight, size, faint(ink, 200), align, shadow)
+        fitWidth(p, words, room)
+        c.drawText(words, x, y, p)
+        return p.measureText(words)
+    }
+
+    /** A battery in [box], standing up or lying down, whichever way the box is longer. */
+    private fun battery(c: Canvas, box: RectF, b: Battery, color: Int, ink: Int, shadow: Boolean, blocks: Int) {
+        val lying = box.width() > box.height()
+        val w = min(box.width(), box.height()); val h = maxOf(box.width(), box.height())
+        c.saveLayer(null, null)
+        c.save()
+        // Drawn standing up, and turned so the tip points to the right
+        if (lying) { c.translate(box.right, box.top); c.rotate(90f) } else c.translate(box.left, box.top)
+        val line = w * 0.075f
+        val tip = w * 0.12f
+        c.drawRoundRect(RectF(w * 0.29f, 0f, w * 0.71f, tip + line * 2f), w * 0.07f, w * 0.07f, fill(ink, shadow))
+        val body = RectF(0f, tip, w, h)
+        val corner = w * 0.21f
+        c.drawRoundRect(body, corner, corner, Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
+        val rim = RectF(body).apply { inset(line / 2f, line / 2f) }
+        c.drawRoundRect(rim, corner - line / 2f, corner - line / 2f, fill(ink, shadow).apply { style = Paint.Style.STROKE; strokeWidth = line })
+
+        val inside = RectF(body).apply { inset(line * 1.85f, line * 1.85f) }
+        val gap = line * 0.75f
+        val tall = (inside.height() - gap * (blocks - 1)) / blocks
+        val round = Path().apply { addRoundRect(inside, corner - line * 1.6f, corner - line * 1.6f, Path.Direction.CW) }
+        for (i in 0 until blocks) {
+            // The last block is only as high as what is left in it
+            val share = ((b.percent ?: 0) * blocks / 100f - i).coerceIn(0f, 1f)
+            if (share == 0f) break
+            val bottom = inside.bottom - i * (tall + gap)
+            val block = Path().apply { addRoundRect(RectF(inside.left, bottom - maxOf(tall * share, 3f), inside.right, bottom), 3f, 3f, Path.Direction.CW) }
+            block.op(round, Path.Op.INTERSECT)
+            c.drawPath(block, fill(color))
+        }
+        c.restore()
+        if (b.charging) {
+            // The bolt stands free of the blocks behind it
+            val size = min(w * 0.6f, h * 0.5f)
+            val x = box.centerX() - if (lying) tip / 2f else 0f; val y = box.centerY() + if (lying) 0f else tip / 2f
+            bolt(c, x, y, size, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL_AND_STROKE; strokeWidth = line * 2.2f; strokeJoin = Paint.Join.ROUND
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+            })
+            bolt(c, x, y, size, fill(ink))
+        }
+        c.restore()
+    }
 
     // ── Tank ────────────────────────────────────────────────────────────────
     private fun tank(context: Context, board: Board, b: Battery, color: Int, ink: Int, shadow: Boolean, small: Boolean, card: Boolean) {

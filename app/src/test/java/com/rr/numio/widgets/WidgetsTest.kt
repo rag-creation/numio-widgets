@@ -1,5 +1,6 @@
 package com.rr.numio.widgets
 
+import androidx.activity.compose.setContent
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -33,12 +34,55 @@ class WidgetsTest {
 
     @Test fun looksSurviveSaving() {
         val look = Look(Kind.TYPE, "tall", first = 0xFF123456.toInt(), second = -1, back = 5, card = false, seeThrough = true,
-            layout = "badge", outline = true, shape = Look.SHAPE_LEAF, south = true, moonName = false, glow = true, cool = true, apps = listOf("a.b", "c.d"), oneColour = false, hours = Look.HOURS_24)
+            layout = "badge", outline = true, shape = Look.SHAPE_LEAF, south = true, moonName = false, glow = true, cool = true, apps = listOf("a.b", "c.d"), oneColour = false, hours = Look.HOURS_24, seconds = false)
         assertEquals(look, Look.fromJson(look.toJson()))
         assertNull(Look.fromJson("rubbish"))
         assertNull(Look.fromJson(null))
         // A design that no longer exists falls back instead of crashing
         assertEquals("sketch", Look.fromJson("""{"kind":"POSTER","style":"gone"}""")?.style)
+    }
+
+    /** The clock with a second hand, drawn by Android's own clock from what is sent to the home screen. */
+    @Test @Config(sdk = [31, 35]) fun secondHandClock() {
+        val out = File("build/previews").apply { mkdirs() }
+        val base = Look(Kind.CLOCK, "loop", first = 0xFF191815.toInt(), back = Look.CREAM)
+        assertTrue(base.ticks && !base.copy(seconds = false).ticks)
+        for ((n, l) in listOf("card" to base, "clear" to base.copy(card = false, first = Look.AMBER), "circle" to base.copy(shape = Look.SHAPE_CIRCLE), "flower" to base.copy(shape = Look.SHAPE_FLOWER)))
+            for ((w, h) in listOf(350 to 350, 350 to 521, 900 to 1000)) {
+                val activity = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+                val root = WidgetUpdater.views(context, l, w, h).apply(activity, android.widget.FrameLayout(activity))
+                activity.setContentView(root, android.view.ViewGroup.LayoutParams(w, h))
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(30))
+                root.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+                root.layout(0, 0, w, h)
+                val pic = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); root.draw(Canvas(pic))
+                File(out, "tick_${android.os.Build.VERSION.SDK_INT}_${n}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                // The ring really reaches the edges, so the clock isn't smaller than its card
+                if (n == "clear") { val y = h / 2; assertTrue("$w $h", (0 until w / 8).any { pic.getPixel(it, y) ushr 24 > 200 }) }
+                activity.finish()
+            }
+        // The wheel shows the right pose, upright and alone, at every second. The app's own drawing is the example.
+        val activity = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+        val side = 300
+        val sheet = Bitmap.createBitmap(10 * side, 6 * side, Bitmap.Config.ARGB_8888)
+        val root = WidgetUpdater.views(context, base, side, side).apply(activity, android.widget.FrameLayout(activity))
+        activity.setContentView(root, android.view.ViewGroup.LayoutParams(side, side))
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(30))
+        val exact = android.view.View.MeasureSpec.makeMeasureSpec(side, android.view.View.MeasureSpec.EXACTLY)
+        root.measure(exact, exact); root.layout(0, 0, side, side)
+        fun set(id: Int, field: String, value: Float) = android.widget.AnalogClock::class.java.getDeclaredField(field).apply { isAccessible = true }.setFloat(root.findViewById(id), value)
+        for (s in 0..59) {
+            for (id in listOf(R.id.widget_clock, R.id.widget_faces, R.id.widget_men)) { set(id, "mSeconds", s.toFloat()); set(id, "mMinutes", 9f + s / 60f); set(id, "mHour", 10f + 9f / 60f) }
+            val pic = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888); root.draw(Canvas(pic))
+            Canvas(sheet).drawBitmap(pic, s % 10 * side.toFloat(), s / 10 * side.toFloat(), null)
+            val at = java.util.Calendar.getInstance().apply { set(2026, 11, 25, 10, 9, s) }.timeInMillis
+            val example = Now.at(at) { WidgetUpdater.render(context, base, side, side) }
+            var wrong = 0
+            for (y in 0 until side step 2) for (x in 0 until side step 2)
+                if (kotlin.math.abs(android.graphics.Color.green(pic.getPixel(x, y)) - android.graphics.Color.green(example.getPixel(x, y))) > 150) wrong++
+            assertTrue("second $s: $wrong points differ", wrong < 120)
+        }
+        File(out, "wheel_${android.os.Build.VERSION.SDK_INT}.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun eachWidgetKeepsItsOwnLook() {
@@ -162,6 +206,279 @@ class WidgetsTest {
         }
     }
 
+    @Test fun photosAreCopiedSafely() {
+        val big = Bitmap.createBitmap(3000, 2000, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF336699.toInt()) }
+        val bytes = java.io.ByteArrayOutputStream().also { big.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
+        val name = Photos.add(context) { bytes.inputStream() }!!
+        val copy = Photos.load(context, name, 5000)!!
+        assertEquals(Photos.LONG_SIDE, copy.width); assertEquals(933, copy.height, 1)
+        val file = File(File(context.noBackupFilesDir, "photos"), name)
+        assertTrue(file.isFile)
+
+        // Not a photo, gone, or a trick name: no crash, nothing shown
+        assertNull(Photos.add(context) { "hello".byteInputStream() })
+        assertNull(Photos.add(context) { null })
+        assertNull(Photos.load(context, "gone.jpg", 100)); assertNull(Photos.load(context, "../x.jpg", 100))
+        WidgetUpdater.render(context, Look.default(Kind.PHOTO).copy(photos = listOf("gone.jpg")), 300, 300)
+
+        // Tidying keeps photos in use and fresh ones, and removes old unused ones
+        val spare = Photos.add(context) { bytes.inputStream() }!!
+        val spareFile = File(file.parentFile, spare)
+        val look = Look.default(Kind.PHOTO, "stamp").copy(photos = listOf(name), hourly = true)
+        LookStore.save(context, 77, look)
+        assertEquals(look, LookStore.get(context, 77))
+        Photos.tidy(context)
+        assertTrue(file.exists() && spareFile.exists())
+        Photos.tidy(context, System.currentTimeMillis() + 2 * 86_400_000L)
+        assertTrue(file.exists()); assertFalse(spareFile.exists())
+        LookStore.remove(context, intArrayOf(77))
+    }
+
+    private fun assertEquals(expected: Int, actual: Int, off: Int) = assertTrue("$actual", kotlin.math.abs(expected - actual) <= off)
+
+    /** Photos taken with the phone held upright are stored sideways, with a note to turn them. */
+    @Test fun sidewaysPhotosAreTurned() {
+        val wide = Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF0000FF.toInt()) }
+        Canvas(wide).drawRect(0f, 0f, 200f, 200f, android.graphics.Paint().apply { color = 0xFFFF0000.toInt() })
+        val f = File(context.cacheDir, "side.jpg")
+        f.outputStream().use { wide.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        android.media.ExifInterface(f.path).apply { setAttribute(android.media.ExifInterface.TAG_ORIENTATION, "6"); saveAttributes() }
+        val copy = Photos.load(context, Photos.add(context) { f.inputStream() }!!, 5000)!!
+        assertEquals(200, copy.width); assertEquals(400, copy.height)
+        // The left half is on top now
+        assertTrue(android.graphics.Color.red(copy.getPixel(100, 50)) > 200)
+        assertTrue(android.graphics.Color.blue(copy.getPixel(100, 350)) > 200)
+    }
+
+    @Test fun photosTakeTurns() {
+        val zone = java.time.ZoneId.of("Asia/Dubai")
+        val t = java.time.LocalDateTime.of(2026, 12, 24, 23, 30).atZone(zone).toInstant().toEpochMilli()
+        val look = Look.default(Kind.PHOTO).copy(photos = listOf("a", "b", "c"))
+        assertEquals(Photos.now(look, 1, t, zone), Photos.now(look, 1, t - 3_600_000, zone))
+        assertTrue(Photos.now(look, 1, t, zone) != Photos.now(look, 1, t + 3_600_000, zone))
+        assertTrue(Photos.now(look.copy(hourly = true), 1, t, zone) != Photos.now(look.copy(hourly = true), 1, t - 3_600_000, zone))
+        assertEquals(3, Photos.now(look, 3, t, zone).toSet().size)
+        assertEquals(emptyList<String>(), Photos.now(look.copy(photos = emptyList()), 1, t, zone))
+    }
+
+    @Test fun drawPhotoFrames() {
+        val out = File("build/previews").apply { mkdirs() }
+        val moon = Photos.add(context) { context.resources.openRawResource(R.drawable.moon_photo) }!!
+        for ((style, _) in Look.styles(Kind.PHOTO)) for ((name, look) in listOf(
+            "scene" to Look.default(Kind.PHOTO, style), "moon" to Look.default(Kind.PHOTO, style).copy(photos = listOf(moon), title = "Our moon"),
+            "clear" to Look.default(Kind.PHOTO, style).copy(card = false, first = 0xFF4C7DFF.toInt(), shape = Look.SHAPE_LEAF)))
+            for ((w, h) in listOf(350 to 521, 350 to 350, 740 to 370, 160 to 236)) {
+                val pic = WidgetUpdater.render(context, look, w, h, small = w == 160)
+                File(out, "photo_${style}_${name}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+    }
+
+    /** A rough rub over a blob on a busy background must give its real shape. */
+    @Test fun findsTheEdge() {
+        val out = File("build/previews").apply { mkdirs() }
+        val w = 480; val h = 360; val rnd = kotlin.random.Random(3)
+        val truth = BooleanArray(w * h) { val x = it % w; val y = it / w
+            (x - 240) * (x - 240) / 6400f + (y - 130) * (y - 130) / 4900f < 1 || (y > 170 && kotlin.math.abs(x - 240) < 60 + (y - 170) * 0.5f) }
+        val rgb = IntArray(w * h) { i -> val x = i % w; val y = i / w; val n = rnd.nextInt(-14, 15)
+            fun c(r: Int, g: Int, b: Int) = (255 shl 24) or ((r + n).coerceIn(0, 255) shl 16) or ((g + n).coerceIn(0, 255) shl 8) or (b + n).coerceIn(0, 255)
+            if (truth[i]) (if (y < 165) c(190, 130, 95) else if ((x / 16 + y / 16) % 2 == 0) c(40, 55, 95) else c(90, 100, 120))
+            else if (y / 40 % 3 == 0) c(215, 190, 70) else c(205, 95, 105) }
+        val rub = BooleanArray(w * h) { val x = it % w; val y = it / w
+            (x - 246) * (x - 246) + (y - 136) * (y - 136) < 68 * 68 || (y > 160 && kotlin.math.abs(x - 235) < 66 + (y - 170) * 0.42f) }
+        val none = BooleanArray(w * h)
+        val began = System.nanoTime()
+        val a = FrontFinder(w, h, rgb).find(rub, none, none)
+        println("Edge found in ${(System.nanoTime() - began) / 1_000_000} ms")
+        fun match(f: (Int) -> Boolean): Float { var both = 0; var any = 0; for (i in truth.indices) { if (truth[i] && f(i)) both++; if (truth[i] || f(i)) any++ }; return both / any.toFloat() }
+        val rough = match { rub[it] }; val found = match { a[it] > 0.5f }
+        assertTrue("rub $rough, found $found", found > 0.96f && found > rough + 0.05f)
+        val pic = Bitmap.createBitmap(IntArray(w * h) { if (a[it] > 0.5f) rgb[it] else 0xFF78C88C.toInt() }, w, h, Bitmap.Config.ARGB_8888)
+        File(out, "edge.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        // Rubbing out wins, nothing rubbed gives nothing, and rubbing everything is fine too
+        val back = BooleanArray(w * h) { it % w < 240 }
+        val half = FrontFinder(w, h, rgb).find(rub, none, back)
+        assertTrue(half.indices.none { back[it] && half[it] > 0f })
+        assertTrue(FrontFinder(w, h, rgb).find(none, none, none).all { it == 0f })
+        FrontFinder(w, h, rgb).find(BooleanArray(w * h) { true }, none, none)
+        FrontFinder(1, 1, intArrayOf(5)).find(booleanArrayOf(true), booleanArrayOf(true), booleanArrayOf(false))
+
+        // And the clock really goes behind it
+        val png = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(rgb, w, h, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
+        val photo = Photos.add(context) { png.inputStream() }!!
+        val front = Photos.addFront(context, Bitmap.createBitmap(FrontFinder(w, h, rgb).picture(a), w, h, Bitmap.Config.ARGB_8888))!!
+        val look = Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = listOf(photo), fronts = mapOf(photo to front), first = Look.CREAM)
+        assertEquals(look, Look.fromJson(look.toJson()))
+        for ((n, l) in listOf("one" to look, "two" to look.copy(twoRows = true, place = 0.5f, font = "round"), "low" to look.copy(place = 1f, size = 0.5f), "none" to look.copy(fronts = emptyMap()),
+            "alone" to look.copy(scene = false, font = "tube", dated = true, size = 1f), "long" to look.copy(font = "tube", size = 1f, place = 0f), "hollow" to look.copy(scene = false, font = "hollow", twoRows = true), "moon" to look.copy(photos = emptyList()), "grow" to look.copy(photos = emptyList(), font = "tube", place = 0f, size = 1f, dated = true), "grow2" to look.copy(photos = emptyList(), font = "inline", place = 0f, size = 1f, scene = false)))
+            for ((pw, ph) in listOf(350 to 521, 350 to 350, 740 to 370, 160 to 160)) {
+                val p = WidgetUpdater.render(context, l, pw, ph)
+                File(out, "depth_${n}_${pw}x$ph.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        LookStore.save(context, 78, look)
+        Photos.tidy(context, System.currentTimeMillis() + 2 * 86_400_000L)
+        assertTrue(Photos.load(context, front, 100) != null)
+        LookStore.remove(context, intArrayOf(78))
+    }
+
+    /** Rubs over the photo like a finger would, presses Done, and gets the shape back. */
+    @Test @Config(sdk = [35], qualifiers = "w411dp-h914dp-night-xhdpi") fun paintingScreenWorks() {
+        val out = File("build/previews").apply { mkdirs() }
+        val b = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888)
+        Canvas(b).apply {
+            drawColor(0xFFCF6A74.toInt()); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.color = 0xFFE0C04A.toInt(); for (y in 0..7) drawRect(0f, y * 100f, 600f, y * 100f + 30f, p)
+            p.color = 0xFF2B4C7E.toInt(); drawOval(150f, 420f, 450f, 1000f, p)
+            p.color = 0xFF8A5A3C.toInt(); drawOval(215f, 220f, 385f, 460f, p)
+        }
+        val bytes = java.io.ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
+        val photo = Photos.add(context) { bytes.inputStream() }!!
+        var got: String? = "nothing yet"
+        val a = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+        a.setContent { com.rr.numio.widgets.ui.WidgetsTheme { com.rr.numio.widgets.ui.FrontPainter(photo, null, onBack = { got = "back" }) { got = it } } }
+        fun wait(n: Int = 40) = repeat(n) { Thread.sleep(40); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(40)) }
+        val v = a.window.decorView
+        fun shot(name: String) { val pic = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(pic)); File(out, "screen_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        var clock = android.os.SystemClock.uptimeMillis()
+        fun touch(action: Int, x: Float, y: Float, down: Long) { clock += 12; android.view.MotionEvent.obtain(down, clock, action, x, y, 0).let { v.dispatchTouchEvent(it); it.recycle() } }
+        fun drag(vararg at: Pair<Float, Float>, lift: Boolean = true) {
+            val down = clock
+            touch(android.view.MotionEvent.ACTION_DOWN, at[0].first, at[0].second, down)
+            for (i in 1 until at.size) for (s in 1..8) touch(android.view.MotionEvent.ACTION_MOVE,
+                at[i - 1].first + (at[i].first - at[i - 1].first) * s / 8f, at[i - 1].second + (at[i].second - at[i - 1].second) * s / 8f, down)
+            if (lift) touch(android.view.MotionEvent.ACTION_UP, at.last().first, at.last().second, down)
+        }
+        wait()
+        val x = v.width / 2f; val y = v.height * 0.46f; val u = v.width / 600f
+        drag(x to y - 60 * u, x to y + 60 * u, x - 60 * u to y + 170 * u, x - 90 * u to y + 330 * u, x + 90 * u to y + 330 * u, x + 60 * u to y + 170 * u, x to y + 200 * u, x to y + 330 * u)
+        wait(100)
+        shot("paint")
+        assertEquals("nothing yet", got)
+        for ((n, page) in listOf<Pair<String, @androidx.compose.runtime.Composable () -> Unit>>(
+            "place" to { com.rr.numio.widgets.ui.ClockPlace(Look.default(Kind.PHOTO, "clock").copy(layout = "depth", font = "tube", dated = true)) {} })) {
+            val b2 = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+            b2.setContent { com.rr.numio.widgets.ui.WidgetsTheme { page() } }
+            wait(10)
+            val v2 = b2.window.decorView; val pic = Bitmap.createBitmap(v2.width, v2.height, Bitmap.Config.ARGB_8888); v2.draw(Canvas(pic))
+            File(out, "screen_$n.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            b2.finish()
+        }
+        drag(v.width - 100f to 70f)
+        wait()
+        val mask = Photos.load(context, got ?: "", 5000)
+        assertTrue("got $got", mask != null)
+        fun solid(px: Int, py: Int) = mask!!.getPixel(px * mask.width / 600, py * mask.height / 800) ushr 24
+        assertTrue("face ${solid(300, 330)}, body ${solid(300, 650)}, sky ${solid(60, 80)}", solid(300, 330) > 200 && solid(300, 650) > 200 && solid(60, 80) < 50)
+        a.finish()
+    }
+
+    /** A person without a background keeps the see-through parts; a normal PNG becomes a normal photo. */
+    @Test fun cutOutsStayCutOut() {
+        val out = File("build/previews").apply { mkdirs() }
+        fun png(b: Bitmap) = java.io.ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val b = Bitmap.createBitmap(900, 1200, Bitmap.Config.ARGB_8888)
+        Canvas(b).apply {
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.color = 0xFF2B4C7E.toInt(); drawOval(150f, 640f, 750f, 1500f, p)
+            p.color = 0xFF8A5A3C.toInt(); drawOval(310f, 250f, 590f, 680f, p)
+            p.color = 0xFF1C1410.toInt(); drawArc(290f, 200f, 610f, 620f, 180f, 180f, true, p)
+        }
+        val name = Photos.add(context) { png(b).inputStream() }!!
+        assertTrue(Photos.isCutOut(name))
+        val copy = Photos.load(context, name, 5000)!!
+        assertTrue(copy.hasAlpha() && copy.getPixel(2, 2) ushr 24 == 0)
+        assertEquals(600, copy.width, 4)                    // the empty space around it is gone
+        assertEquals(-1, Photos.onWhite(copy).getPixel(2, 2))
+        val plain = Photos.add(context) { png(Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF336699.toInt()) }).inputStream() }!!
+        assertFalse(Photos.isCutOut(plain))
+        val look = Look.default(Kind.PHOTO, "clock").copy(layout = "behind", photos = listOf(name))
+        for ((n, l) in listOf("clear" to look.copy(card = false, first = Look.CREAM), "card" to look.copy(font = "serif"), "whole" to look.copy(card = false, photos = listOf(plain)), "moon" to look.copy(photos = emptyList())))
+            for ((w, h) in listOf(350 to 521, 350 to 350, 740 to 300, 160 to 160)) {
+                val pic = WidgetUpdater.render(context, l, w, h)
+                File(out, "behind_${n}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+    }
+
+    @Test fun drawPhotoClocks() {
+        val out = File("build/previews").apply { mkdirs() }
+        // A stand-in for a photo of a person: bright, with a dark figure in the middle
+        val b = Bitmap.createBitmap(900, 1200, Bitmap.Config.ARGB_8888)
+        Canvas(b).apply {
+            drawColor(0xFFE8D9BE.toInt())
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.color = 0xFF2B4C7E.toInt(); drawOval(150f, 640f, 750f, 1500f, p)
+            p.color = 0xFF8A5A3C.toInt(); drawOval(310f, 250f, 590f, 640f, p)
+            p.color = 0xFF1C1410.toInt(); drawArc(290f, 200f, 610f, 620f, 180f, 180f, true, p)
+        }
+        val bytes = java.io.ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+        val name = Photos.add(context) { bytes.inputStream() }!!
+        val at = java.time.LocalDateTime.of(2026, 12, 24, 21, 18).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val thin = java.time.LocalDateTime.of(2026, 12, 24, 11, 11).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        fun one(name: String, look: Look, w: Int = 350, h: Int = 521) = Now.at(at) { WidgetUpdater.render(context, look, w, h) }
+            .let { pic -> File(out, "pclock_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val base = Look.default(Kind.PHOTO, "clock").copy(photos = listOf(name), card = false)
+        // Every drawn digit, short and tall
+        for ((font, _) in com.rr.numio.widgets.draw.PhotoRenderer.FONTS.filter { it.first in com.rr.numio.widgets.draw.PhotoRenderer.GROWING }) {
+            val style = com.rr.numio.widgets.draw.TubeDigits.style(font)!!
+            val page = Bitmap.createBitmap(1300, 520, Bitmap.Config.ARGB_8888)
+            val c = Canvas(page).apply { drawColor(0xFF1D1D25.toInt()) }; val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = -1 }
+            for ((row, h) in listOf(170f, 290f).withIndex()) "0123456789:".forEachIndexed { i, ch ->
+                c.save(); c.translate(15f + i * 116f, 15f + row * 190f); c.drawPath(com.rr.numio.widgets.draw.TubeDigits.outline(ch, 58f, h, style), ink); c.restore()
+            }
+            File(out, "tubes_$font.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        for ((font, _) in com.rr.numio.widgets.draw.PhotoRenderer.FONTS) one("font_$font", base.copy(font = font))
+        for ((pattern, _) in com.rr.numio.widgets.draw.PhotoRenderer.PATTERNS) {
+            one("pattern_$pattern", base.copy(pattern = pattern, first = 0xFFFF7A5C.toInt()))
+            one("pattern_${pattern}_card", base.copy(pattern = pattern, card = true, font = "serif"), 350, 350)
+        }
+        for ((key, _) in com.rr.numio.widgets.draw.PhotoRenderer.CLOCKS) {
+            val look = Look.default(Kind.PHOTO, "clock").copy(layout = key, photos = listOf(name))
+            for ((n, l, t) in listOf(Triple("card", look, at), Triple("clear", look.copy(card = false), at), Triple("thin", look.copy(card = false), thin)))
+                for ((w, h) in listOf(350 to 521, 350 to 350, 740 to 300, 160 to 160)) {
+                    val pic = Now.at(t) { WidgetUpdater.render(context, l, w, h) }
+                    File(out, "pclock_${key}_${n}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+        }
+    }
+
+    @Test fun quotesTakeTurns() {
+        val zone = java.time.ZoneId.of("Asia/Dubai")
+        val day = java.time.LocalDateTime.of(2026, 12, 24, 23, 59).atZone(zone).toInstant().toEpochMilli()
+        val two = Look.default(Kind.QUOTE).copy(texts = listOf("one", " ", "two"), authors = listOf("A", "", "B"))
+        val a = Quotes.today(two, day, zone); val b = Quotes.today(two, day + 60_000, zone)
+        assertEquals(setOf(Quote("one", "A"), Quote("two", "B")), setOf(a, b))
+        assertEquals(a, Quotes.today(two, day - 80_000_000, zone))
+        assertEquals("Your words here", Quotes.today(two.copy(texts = listOf("", "  ")), day, zone).text)
+        assertEquals("“Don’t” – she said…", Quotes.typeset(" \"Don't\"  - she said... "))
+        val look = two.copy(texts = listOf("Say \"hi\"\nto അമ്മ 💛", ""), authors = listOf("Me", ""))
+        assertEquals(look, Look.fromJson(look.toJson()))
+    }
+
+    /** Short, long, one very long word, Malayalam and emoji, with and without a name, in the sizes a launcher can give. */
+    @Test fun drawQuotes() {
+        val out = File("build/previews").apply { mkdirs() }
+        val long = "The river does not hurry, and still every evening it carries the whole sky home with it, one small wave after another, asking for nothing"
+        val words = listOf("own" to null, "short" to Quote("Hi"), "named" to Quote("Begin again", "Anna K."), "long" to Quote(long, "An old boatman with a long name"),
+            "word" to Quote("Incomprehensibilities"), "ml" to Quote("നിലാവുള്ള രാത്രി പുഴ പാടുന്നു", "അമ്മ"), "emoji" to Quote("Tea ☕ first, then the world 🌍"))
+        for ((style, _) in Look.styles(Kind.QUOTE)) {
+            val look = Look.default(Kind.QUOTE, style)
+            for ((name, q) in words) for ((w, h) in listOf(740 to 370, 370 to 370, 350 to 521, 740 to 236)) {
+                val l = if (q == null) look else look.copy(texts = listOf(q.text), authors = listOf(q.by))
+                val pic = WidgetUpdater.render(context, l, w, h)
+                File(out, "quote_${style}_${name}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            for ((n, c) in listOf(0xFF191815, 0xFFF1EEE6, 0xFF7FB069, 0xFF1F3A8A).withIndex()) {
+                val pic = WidgetUpdater.render(context, look.copy(first = c.toInt(), back = if (n == 0) Look.CREAM else Look.DARK), 740, 370)
+                File(out, "quote_${style}_colour${n}.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
+        for ((key, _) in com.rr.numio.widgets.draw.QuoteRenderer.PATTERNS) {
+            val pic = WidgetUpdater.render(context, Look.default(Kind.QUOTE, "big").copy(layout = key, card = false), 740, 370)
+            File(out, "quote_pattern_$key.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
     @Test fun drawStars() {
         val out = File("build/previews").apply { mkdirs() }
         val star = Look.default(Kind.STAR)
@@ -282,6 +599,8 @@ class WidgetsTest {
     @Test @Config(sdk = [35], qualifiers = "w411dp-h914dp-night-xhdpi") fun screensDark() = screens(night = true)
 
     private fun screens(night: Boolean) {
+        // Like a phone with animations turned off. Something that sways forever would never let the test go on.
+        android.provider.Settings.Global.putFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         val out = File("build/previews").apply { mkdirs() }
         LookStore.save(context, 7, Look(Kind.ASK, "pill", first = 0xFFA8C8E8.toInt(), back = 0xFF131C2B.toInt(), apps = List(3) { context.packageName }))
         giveIcon()
@@ -303,21 +622,53 @@ class WidgetsTest {
         if (night) {
             shot("home_dark", com.rr.numio.widgets.ui.MainActivity::class.java)
             shot("edit_countdown", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN, "pookalam").copy(day = "2027-08-25", title = "Onam"))
+            shot("edit_quote", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.QUOTE, "big").copy(texts = listOf("Make small things every day", "Follow the moon")))
+            val mine = context.resources.openRawResource(R.drawable.moon_photo).readBytes()
+            val names = List(3) { Photos.add(context) { mine.inputStream() }!! }
+            shot("edit_photo", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "stamp").copy(photos = names, title = "Full moon"))
+            shot("edit_depth", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = names.take(1)))
+            shot("edit_type_dark", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.TYPE, "tall"))
             shot("edit_star", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR))
             shot("edit_moon", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.MOON, "photo", card = false, glow = true, moonName = false))
         } else {
             shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)
             shot("home", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 300)
-            shot("edit_type", com.rr.numio.widgets.ui.EditActivity::class.java, com.rr.numio.widgets.ui.Showcase.all.first { it.look.style == "pixel" && it.look.kind == Kind.TYPE }.look, wait = 200)
+            shot("edit_type", com.rr.numio.widgets.ui.EditActivity::class.java, com.rr.numio.widgets.ui.Showcase.of(com.rr.numio.widgets.ui.Group.CLOCKS).first { it.look.style == "pixel" && it.look.kind == Kind.TYPE }.look, wait = 200)
         }
     }
 
     /** The wall in the app must show every design, and nothing twice. */
     @Test fun wallShowsEveryDesign() {
-        val shown = com.rr.numio.widgets.ui.Showcase.all
+        val shown = com.rr.numio.widgets.ui.Group.entries.drop(1).flatMap { com.rr.numio.widgets.ui.Showcase.of(it) }.distinct()
         for (kind in Kind.entries) for ((style, _) in Look.styles(kind))
             assertTrue("$kind $style is missing", shown.any { it.look.kind == kind && it.look.style == style })
-        assertEquals(shown.size, shown.map { it.key }.toSet().size)
+        for (g in com.rr.numio.widgets.ui.Group.entries.drop(1)) com.rr.numio.widgets.ui.Showcase.of(g).let { l -> assertEquals(l.size, l.map { it.key }.toSet().size) }
+        // The first page is only a taste: every kind once, but not much more
+        val first = com.rr.numio.widgets.ui.Showcase.blocks.flatMap { it.shows }
+        assertTrue("${first.size}", first.size in 15..24)
+        assertEquals(first.size, first.map { it.key }.toSet().size)
+        val kinds = (first + com.rr.numio.widgets.ui.Showcase.heroes.map { it.show }).map { it.look.kind }.toSet()
+        assertEquals(Kind.entries.toSet(), kinds)
+    }
+
+    /** A dark thing cut out of a light wall must not keep a light line around it. */
+    @Test fun noLightLineAroundDarkThings() {
+        val w = 300; val h = 300
+        // Drawn four times too big and made smaller, so the edge is mixed like in a real photo
+        val big = Bitmap.createBitmap(w * 4, h * 4, Bitmap.Config.ARGB_8888)
+        Canvas(big).apply { drawColor(0xFFF0E6D2.toInt()); drawCircle(600f, 600f, 380f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0A1450.toInt() }) }
+        val rgb = IntArray(w * h).also { Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(big, w * 2, h * 2, true), w, h, true).getPixels(it, 0, w, 0, 0, w, h) }
+        val rub = BooleanArray(w * h) { val x = it % w - 154; val y = it / w - 146; x * x + y * y < 92 * 92 }
+        rub[5 * w + 5] = true
+        val finder = FrontFinder(w, h, rgb); val none = BooleanArray(w * h)
+        val pic = finder.picture(finder.find(rub, none, none))
+        // On a black wallpaper nothing may be brighter than the thing itself
+        var worst = 0
+        for (p in pic) { val a = p ushr 24; worst = maxOf(worst, (p shr 16 and 255) * a / 255) }
+        assertTrue("brightest red $worst", worst < 45)
+        val area = pic.count { it ushr 24 > 127 }
+        assertTrue("area $area", area in 26500..29500)         // pi * 95 * 95 = 28353
+        assertEquals(0, pic[5 * w + 5] ushr 24)
     }
 
     @Test fun askBarColoursStayVisible() {
@@ -374,7 +725,7 @@ class WidgetsTest {
     /** Draws every design into app/build/previews, to look at after a build. */
     @Test fun drawEveryDesign() {
         val out = File("build/previews").apply { mkdirs() }
-        fun save(name: String, look: Look, b: Battery = Battery(73, false), w: Int = if (look.kind == Kind.POSTER) 800 else 400, h: Int = 400, small: Boolean = false) {
+        fun save(name: String, look: Look, b: Battery = Battery(73, false), w: Int = if (look.kind.wide) 800 else 400, h: Int = 400, small: Boolean = false) {
             val picture = WidgetUpdater.render(context, look, w, h, small, b)
             val page = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             Canvas(page).apply { drawColor(0xFF4A5A5E.toInt()); drawBitmap(picture, 0f, 0f, null) }
@@ -394,7 +745,7 @@ class WidgetsTest {
         }
         for (layout in listOf("side", "badge")) save("TYPE_layout_$layout", Look(Kind.TYPE, "joti", layout = layout))
         // The tall and wide shapes launchers really give
-        for (kind in Kind.entries - Kind.POSTER - Kind.ASK) for ((style, _) in Look.styles(kind)) {
+        for (kind in Kind.entries - Kind.POSTER - Kind.QUOTE - Kind.ASK) for ((style, _) in Look.styles(kind)) {
             save("tall_${kind}_$style", Look.default(kind, style), Battery(33, true), 400, 595)
             save("none_${kind}_$style", Look.default(kind, style).copy(card = false), Battery(33, false), 350, 521)
             save("see_${kind}_$style", Look.default(kind, style).copy(seeThrough = true), Battery(33, false), 350, 521)
@@ -412,6 +763,19 @@ class WidgetsTest {
             File(out, "water_${font}_$layout.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         save("water_wide", Look(Kind.TYPE, "pixel", layout = "water"), w = 700, h = 300)
+        // The little man has a pose for every minute, and never leaves the card
+        val loop = Look(Kind.CLOCK, "loop", first = 0xFF191815.toInt(), back = Look.CREAM, seconds = false)
+        val sheet = Bitmap.createBitmap(10 * 160, 6 * 160, Bitmap.Config.ARGB_8888)
+        for (m in 0..59) {
+            val (x, y, w, h) = com.rr.numio.widgets.draw.LoopPoses.boxes[m]
+            assertTrue("minute $m", x > -139 && y > -139 && x + w < 139 && y + h < 139)
+            val at = java.util.Calendar.getInstance().apply { set(2026, 11, 25, 10, m, 0) }.timeInMillis
+            Canvas(sheet).drawBitmap(Now.at(at) { WidgetUpdater.render(context, loop, 156, 156) }, m % 10 * 160f, m / 10 * 160f, null)
+        }
+        File(File("build/previews").apply { mkdirs() }, "loop.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val cell = Look(Kind.BATTERY, "cell", first = 0xFF191815.toInt(), back = Look.CREAM)
+        for ((n, b) in listOf("73" to Battery(73, false), "low" to Battery(9, false), "charging" to Battery(48, true), "full" to Battery(100, true), "one" to Battery(1, false), "unknown" to Battery(null, false)))
+            for ((w, h) in listOf(350 to 350, 350 to 521, 350 to 236, 740 to 236)) save("cell_${n}_${w}x$h", cell, b, w, h)
         save("BATTERY_tank_low", Look(Kind.BATTERY, "tank"), Battery(12, false))
         save("BATTERY_tank_full", Look(Kind.BATTERY, "tank", back = Look.CREAM), Battery(100, true))
         save("BATTERY_petals_full", Look(Kind.BATTERY, "petals", back = Look.CREAM), Battery(100, true))

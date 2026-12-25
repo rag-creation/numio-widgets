@@ -18,6 +18,10 @@
     <string name="widget_star_about">A glowing paper star from Kerala, with the time</string>
     <string name="widget_countdown">Countdown</string>
     <string name="widget_countdown_about">Days until New Year, Christmas or your own day</string>
+    <string name="widget_quote">Quote</string>
+    <string name="widget_quote_about">Your own words, set like a poster, a magazine, a label or an index card</string>
+    <string name="widget_photo">Photo frame</string>
+    <string name="widget_photo_about">Your photos on a stamp, on film, as pixel art and more</string>
     <string name="widget_ask">Ask bar</string>
     <string name="widget_ask_about">Write something and send it to any app, or open your favourite apps</string>
 </resources>

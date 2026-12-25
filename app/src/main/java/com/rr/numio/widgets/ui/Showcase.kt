@@ -3,20 +3,35 @@ package com.rr.numio.widgets.ui
 import androidx.compose.ui.graphics.Color
 import com.rr.numio.widgets.Kind
 import com.rr.numio.widgets.Look
+import com.rr.numio.widgets.draw.PhotoRenderer
 
 /** One widget on the wall in the app: how it looks there, and how tall it stands. */
 data class Show(val look: Look, val ratio: Float = 1f, val behind: Color? = null) {
-    val key = "${look.kind}_${look.style}_${look.layout}"
+    val key = "${look.kind}_${look.style}_${look.layout}_${look.font}_${look.pattern}"
 }
 
-/** The filters above the wall. */
+/** The filters above the wall. The first shows a few of the best, the others every design. */
 enum class Group(val label: String, vararg val kinds: Kind) {
-    ALL("All", *Kind.entries.toTypedArray()),
+    BEST("Best", *Kind.entries.toTypedArray()),
     CLOCKS("Clocks", Kind.POSTER, Kind.TYPE, Kind.CLOCK),
-    BATTERY("Battery", Kind.BATTERY),
-    SKY("Moon and days", Kind.MOON, Kind.YEAR, Kind.DATE),
-    FESTIVE("Festive", Kind.STAR, Kind.COUNTDOWN),
-    ASK("Ask bar", Kind.ASK)
+    PHOTOS("Photos", Kind.PHOTO),
+    WORDS("Quotes", Kind.QUOTE),
+    DAYS("Sky and days", Kind.MOON, Kind.STAR, Kind.COUNTDOWN, Kind.YEAR, Kind.DATE),
+    HANDY("Battery and ask", Kind.BATTERY, Kind.ASK)
+}
+
+/** A big one at the top, on its own colour and with a line about it. */
+data class Hero(val show: Show, val title: String, val about: String, val back: Color, val sways: Boolean = false)
+
+/** A group of tiles on the first page. */
+sealed interface Block {
+    val shows: List<Show>
+
+    data class Wide(val show: Show) : Block { override val shows get() = listOf(show) }
+    /** Next to each other, equally big */
+    data class Row(override val shows: List<Show>) : Block
+    /** One big one with two small ones beside it */
+    data class Side(val big: Show, val top: Show, val bottom: Show, val left: Boolean = true) : Block { override val shows get() = listOf(big, top, bottom) }
 }
 
 object Showcase {
@@ -40,10 +55,13 @@ object Showcase {
     private fun type(font: String, first: Int, second: Int, back: Int, layout: String = "stacked", shape: String = Look.SHAPE_FILL) =
         Look(Kind.TYPE, font, first = first, second = second, back = back, layout = layout, shape = shape)
 
+    private fun photoClock(layout: String = "stacked", font: String = "tall", pattern: String = "plain") =
+        Look.default(Kind.PHOTO, "clock").copy(layout = layout, font = font, pattern = pattern)
+
     private fun of(kind: Kind, style: String, first: Int, back: Int, shape: String = Look.SHAPE_FILL) =
         Look(kind, style, first = first, back = back, shape = shape)
 
-    /** Every design once. The wall takes them in this order, see [arrange]. */
+    /** Every design once, for the filters. They come in this order, see [arrange]. */
     private val designs: List<Show> = listOf(
         Show(Look.default(Kind.STAR), TALL),
         Show(Look.default(Kind.STAR, "burst").copy(first = AMBER, second = 0xFFFFF1C0.toInt(), back = BRICK, time = false)),
@@ -52,6 +70,11 @@ object Showcase {
         Show(Look.default(Kind.COUNTDOWN, "fireworks"), TALL),
         Show(Look.default(Kind.COUNTDOWN, "flip").copy(first = INK, back = CREAM)),
         Show(Look.default(Kind.COUNTDOWN, "words").copy(first = BRICK, back = PINK), TALL),
+        Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
+        Show(Look.default(Kind.PHOTO, "torn"), TALL, Color(0xFF33503F)),
+        Show(Look.default(Kind.PHOTO, "pixel")),
+        Show(Look.default(Kind.QUOTE, "swiss"), 2f),
+        Show(Look.default(Kind.QUOTE, "editorial"), 2f),
         Show(type("pixel", CORAL, WHITE, NIGHT), TALL),
         Show(of(Kind.MOON, "photo", AMBER, NIGHT, Look.SHAPE_CIRCLE)),
         Show(of(Kind.BATTERY, "petals", PINK, PLUM)),
@@ -60,10 +83,11 @@ object Showcase {
         Show(of(Kind.BATTERY, "tank", MOONLIGHT, NIGHT)),
         Show(of(Kind.YEAR, "garden", AMBER, FOREST), TALL),
         Show(of(Kind.CLOCK, "dial", AMBER, INK, Look.SHAPE_FLOWER)),
-        Show(Look(Kind.ASK, "pill", first = AMBER), 4.6f, Color(0xFF33503F)),
+        Show(Look(Kind.ASK, "pill", first = AMBER, back = INK), 4.6f, Color(AMBER)),
         Show(type("choko", AMBER, CREAM, BRICK), TALL),
         Show(Look(Kind.DATE, "tearoff", first = CORAL), 1f, Color(MOONLIGHT)),
         Show(of(Kind.CLOCK, "split", AMBER, INK), TALL),
+        Show(of(Kind.CLOCK, "loop", INK, CREAM)),
         Show(of(Kind.BATTERY, "ring", AMBER, COBALT, Look.SHAPE_CIRCLE)),
         Show(Look(Kind.POSTER, "bloom"), 2f),
         Show(of(Kind.CLOCK, "giant", LAVENDER, INK)),
@@ -73,10 +97,16 @@ object Showcase {
         Show(of(Kind.BATTERY, "words", INK, AMBER, Look.SHAPE_LEAF)),
         Show(Look(Kind.POSTER, "sadhya"), 2f, Color(0xFF7A2E2A)),
         Show(of(Kind.BATTERY, "dots", LEAF, INK), TALL),
+        Show(of(Kind.BATTERY, "cell", INK, CREAM), TALL),
         Show(of(Kind.CLOCK, "orbit", CORAL, CREAM, Look.SHAPE_CIRCLE)),
         Show(Look(Kind.DATE, "pill", first = LAVENDER), TALL, Color(0xFF2C2540)),
         Show(type("serif", INK, BRICK, PINK), TALL),
         Show(Look(Kind.POSTER, "bubble"), 2f),
+        Show(Look.default(Kind.QUOTE, "labels").copy(first = INK), 2f),
+        Show(Look.default(Kind.QUOTE, "card"), 2f),
+        Show(Look.default(Kind.QUOTE, "cutout").copy(back = PINK), 2f),
+        Show(Look.default(Kind.QUOTE, "big").copy(second = CORAL, back = FOREST), 2f),
+        Show(Look.default(Kind.QUOTE, "cinema"), 2f),
         Show(type("joti", CORAL, INK, CREAM, shape = Look.SHAPE_LEAF)),
         Show(of(Kind.CLOCK, "quiet", AMBER, FOREST), TALL),
         Show(of(Kind.MOON, "dots", MOONLIGHT, INK)),
@@ -85,6 +115,17 @@ object Showcase {
         Show(type("pirata", CREAM, AMBER, INK), TALL),
         Show(type("mono", INK, PLUM, LAVENDER), 1f),
         Show(Look(Kind.POSTER, "marker"), 2f, Color(0xFF1F5A5E)),
+        Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)),
+        Show(photoClock(font = "serif").copy(back = FOREST), TALL),
+        Show(photoClock().copy(back = CREAM)),
+        Show(photoClock(font = "round").copy(back = NIGHT), TALL),
+        Show(photoClock("tiles", "block").copy(first = CORAL)),
+        Show(photoClock(font = "wide", pattern = "blinds").copy(back = LAVENDER)),
+        Show(photoClock("cut"), TALL, Color(MOONLIGHT)),
+        Show(photoClock("depth", "tube")),
+        Show(photoClock("dial"), 1f, Color(BRICK)),
+        Show(photoClock("duo", "joti").copy(first = AMBER, back = NIGHT), TALL),
+        Show(Look.default(Kind.PHOTO, "shape").copy(shape = Look.SHAPE_FLOWER), 1f, Color(PLUM)),
         Show(type("moirai", AMBER, CREAM, PLUM), 1f),
         Show(type("tall", INK, BRICK, AMBER, layout = "badge"), TALL),
         Show(Look(Kind.POSTER, "bold"), 2f, Color(PLUM))
@@ -112,17 +153,48 @@ object Showcase {
         }
     }
 
-    val all: List<Show> = arrange(designs)
+    val heroes = listOf(
+        Hero(Show(photoClock("depth", "tube").copy(scene = false, place = 0f, size = 1f)), "Behind you", "The time inside your own photo", Color(BRICK)),
+        Hero(Show(Look.default(Kind.STAR).copy(card = false, time = false)), "A star for tonight", "Its light changes every minute", Color(NIGHT), sways = true),
+        Hero(Show(of(Kind.CLOCK, "loop", INK, AMBER)), "In the loop", "He holds on, every second of the day", Color(AMBER)),
+        Hero(Show(Look.default(Kind.PHOTO, "torn")), "Taped to your screen", "Your photo, torn out by hand", Color(FOREST)),
+        Hero(Show(Look.default(Kind.QUOTE, "big").copy(card = false, first = CREAM, second = AMBER), 1f), "Say it big", "Your own words, set seven ways", Color(BRICK)),
+        Hero(Show(Look.default(Kind.COUNTDOWN, "fireworks").copy(card = false)), "Something to look forward to", "Days until New Year, or your own day", Color(PLUM))
+    )
 
-    fun of(group: Group): List<Show> = if (group == Group.ALL) all else arrange(designs.filter { it.look.kind in group.kinds })
+    /** The first page: every kind of widget, few of each, in different sizes. */
+    val blocks: List<Block> = listOf(
+        Block.Side(Show(type("pixel", CORAL, WHITE, NIGHT), TALL), Show(of(Kind.MOON, "photo", AMBER, NIGHT, Look.SHAPE_CIRCLE)), Show(of(Kind.BATTERY, "ring", AMBER, COBALT, Look.SHAPE_CIRCLE))),
+        Block.Wide(Show(Look(Kind.POSTER, "marker"), 1.45f, Color(COBALT))),
+        Block.Row(listOf(Show(Look.default(Kind.COUNTDOWN, "pookalam").copy(back = FOREST)), Show(Look.default(Kind.COUNTDOWN, "flip").copy(first = INK, back = CREAM)))),
+        Block.Wide(Show(Look.default(Kind.QUOTE, "editorial"), 2f)),
+        Block.Side(Show(photoClock("depth", "tube").copy(place = 0f, size = 1f, dated = true), TALL), Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
+            Show(Look(Kind.DATE, "tearoff", first = CORAL), 1f, Color(MOONLIGHT)), left = false),
+        Block.Wide(Show(Look(Kind.ASK, "pill", first = AMBER, back = INK), 4.6f, Color(AMBER))),
+        Block.Row(listOf(Show(of(Kind.CLOCK, "loop", INK, CREAM)), Show(of(Kind.BATTERY, "petals", PINK, PLUM)), Show(of(Kind.CLOCK, "orbit", CORAL, CREAM, Look.SHAPE_CIRCLE)))),
+        Block.Wide(Show(Look.default(Kind.QUOTE, "swiss"), 2f)),
+        Block.Side(Show(of(Kind.YEAR, "garden", AMBER, FOREST), TALL), Show(of(Kind.CLOCK, "giant", LAVENDER, INK)), Show(Look.default(Kind.STAR, "pixel").copy(back = INK, time = false))),
+        Block.Wide(Show(Look(Kind.POSTER, "sketch"), 2f)),
+        Block.Row(listOf(Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)), Show(of(Kind.CLOCK, "words", CORAL, CREAM), TALL)))
+    )
+
+    fun of(group: Group): List<Show> = if (group == Group.BEST) blocks.flatMap { it.shows } else arrange(designs.filter { it.look.kind in group.kinds || (group == Group.CLOCKS && it.look.kind == Kind.PHOTO && it.look.style == "clock") })
+
+    /** The heading of the settings screen */
+    fun title(look: Look): String = if (look.kind == Kind.PHOTO && look.style == "clock") "Photo clock" else look.kind.label
 
     /** Short names under the pictures. Clocks go by their design alone. */
     fun name(look: Look): String {
         val style = Look.styles(look.kind).firstOrNull { it.first == look.style }?.second ?: ""
         return when {
             look.isReflection && look.kind == Kind.TYPE -> "Water reflection"
+            look.kind == Kind.PHOTO && look.style == "clock" -> "Photo clock, " + when {
+                look.layout != "stacked" -> PhotoRenderer.CLOCKS.firstOrNull { it.first == look.layout }?.second?.lowercase() ?: ""
+                look.pattern != "plain" -> PhotoRenderer.PATTERNS.firstOrNull { it.first == look.pattern }?.second?.lowercase() ?: ""
+                else -> "digits"
+            }
             look.kind == Kind.YEAR -> "Year garden"
-            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
+            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.PHOTO, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
             else -> style
         }
     }

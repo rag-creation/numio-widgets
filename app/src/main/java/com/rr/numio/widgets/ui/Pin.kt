@@ -23,7 +23,7 @@ fun pin(context: Context, look: Look) {
     }
     LookStore.setPending(context, look)
     val (w, h) = when (look.kind) {
-        Kind.POSTER -> 600 to 300
+        Kind.POSTER, Kind.QUOTE -> 600 to 300
         Kind.ASK -> 600 to 130
         else -> 300 to 300
     }

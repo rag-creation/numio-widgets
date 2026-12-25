@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A clock that Android moves itself, so it can have a second hand. The dial and hands are set from the app.
+     The little man is on two big wheels, one for his face and one for his lines, see drawable/loop_men. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
+
+    <FrameLayout
+        android:id="@+id/widget_square"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center">
+
+        <AnalogClock
+            android:id="@+id/widget_clock"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <AnalogClock
+            android:id="@+id/widget_faces"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center_horizontal|top"
+            android:dial="@drawable/loop_wheel_size"
+            android:hand_hour="@drawable/loop_none"
+            android:hand_minute="@drawable/loop_none"
+            android:hand_second="@drawable/loop_faces"
+            android:importantForAccessibility="no" />
+
+        <AnalogClock
+            android:id="@+id/widget_men"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center_horizontal|top"
+            android:dial="@drawable/loop_wheel_size"
+            android:hand_hour="@drawable/loop_none"
+            android:hand_minute="@drawable/loop_none"
+            android:hand_second="@drawable/loop_men"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+</FrameLayout>
