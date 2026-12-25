@@ -86,7 +86,9 @@ I filmed the moon myself. The moon's phase is worked out on the phone, with form
 Jean Meeus, *Astronomical Algorithms*.
 The wallpapers in the screenshots are not part of the app. I made the night river with ChatGPT. The sunset is
 [Sailboat on blue water with palm trees](https://unsplash.com/illustrations/sailboat-on-blue-water-with-palm-trees-c2ExyhhI2lw) by [Anna Magenta](https://unsplash.com/@annamagenta82) on Unsplash, used under the [Unsplash License](https://unsplash.com/license).
+The green wall was drawn by Claude.
 
+The shadow characters, like the man in front of the clock, were drawn by Claude for this app.
 The little man in the "In the loop" clock and the Cell battery started from pictures I made with ChatGPT, and were drawn anew in code.
 The back arrow is based on [Feather](https://github.com/feathericons/feather) by Cole Bemis, MIT licence
 ([licenses/MIT-Feather.txt](licenses/MIT-Feather.txt)).
