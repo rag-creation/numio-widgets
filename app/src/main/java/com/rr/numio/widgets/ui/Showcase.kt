@@ -114,7 +114,7 @@ object Showcase {
         Show(type("mono", INK, PLUM, LAVENDER), 1f),
         Show(Look(Kind.POSTER, "marker"), 2f, Color(0xFF1F5A5E)),
         Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)),
-        Show(photoClock(font = "serif", pattern = "two").copy(first = AMBER, back = FOREST), TALL),
+        Show(photoClock(font = "serif").copy(back = FOREST), TALL),
         Show(photoClock().copy(back = CREAM)),
         Show(photoClock(font = "round").copy(back = NIGHT), TALL),
         Show(photoClock("tiles", "block").copy(first = CORAL)),
@@ -154,7 +154,7 @@ object Showcase {
     val heroes = listOf(
         Hero(Show(photoClock("depth", "tube").copy(scene = false, place = 0f, size = 1f)), "Behind you", "The time inside your own photo", Color(BRICK)),
         Hero(Show(Look.default(Kind.STAR).copy(card = false, time = false)), "A star for tonight", "Its light changes every minute", Color(NIGHT), sways = true),
-        Hero(Show(photoClock(font = "tall", pattern = "two").copy(card = false, first = AMBER)), "You, in the time", "Your photo inside the digits", Color(FOREST)),
+        Hero(Show(Look.default(Kind.PHOTO, "torn")), "Taped to your screen", "Your photo, torn out by hand", Color(FOREST)),
         Hero(Show(Look.default(Kind.QUOTE, "big").copy(card = false, first = CREAM, second = AMBER), 1f), "Say it big", "Your own words, set seven ways", Color(BRICK)),
         Hero(Show(Look.default(Kind.COUNTDOWN, "fireworks").copy(card = false)), "Something to look forward to", "Days until New Year, or your own day", Color(PLUM))
     )
