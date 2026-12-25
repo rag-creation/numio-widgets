@@ -83,7 +83,7 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
                         var small by remember(name) { mutableStateOf<Bitmap?>(null) }
                         LaunchedEffect(name) { small = withContext(Dispatchers.IO) { Photos.load(context, name, 200) } }
                         val size = Modifier.size(96.dp).clip(LeafShape).background(MaterialTheme.colorScheme.outline)
-                            .then(if (inside) Modifier.clickable(onClickLabel = "Paint what is in front") { onPaint(name) } else Modifier)
+                            .then(if (inside && !Photos.isCutOut(name)) Modifier.clickable(onClickLabel = "Paint what is in front") { onPaint(name) } else Modifier)
                         small?.let { Image(it.asImageBitmap(), "Your photo", size, contentScale = ContentScale.Crop) } ?: Box(size)
                         Box(
                             contentAlignment = Alignment.TopEnd,
@@ -115,8 +115,9 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
             }
         }
         if (inside && look.photos.isNotEmpty()) Panel {
-            PaintButton(look, onPaint)
-            if (look.photos.any { it in look.fronts }) Toggle("Keep the background", look.scene) { onChange(look.copy(scene = it)) }
+            if (look.photos.all { Photos.isCutOut(it) }) Hint("This picture has no background, so the clock goes behind it by itself. There is nothing to paint.")
+            else PaintButton(look, onPaint)
+            if (look.photos.any { it in look.fronts && !Photos.isCutOut(it) }) Toggle("Keep the background", look.scene) { onChange(look.copy(scene = it)) }
         }
         if (look.style == "clock" && look.layout == "behind" && look.photos.none { Photos.isCutOut(it) }) Panel {
             Hint("To stand in front of the clock, use a photo without its background. In many gallery apps you can hold your finger " +
@@ -134,8 +135,8 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
 /** Opens the painting screen for the photo that still needs it, or the one that is shown now. */
 @Composable
 internal fun PaintButton(look: Look, onPaint: (String) -> Unit) {
-    val next = look.photos.firstOrNull { it !in look.fronts }
-    Button(onClick = { onPaint(next ?: Photos.now(look).first()) }, shape = LeafShape, modifier = Modifier.fillMaxWidth()) {
+    val next = Photos.unpainted(look).firstOrNull()
+    Button(onClick = { onPaint(next ?: (Photos.now(look) + look.photos).first { !Photos.isCutOut(it) }) }, shape = LeafShape, modifier = Modifier.fillMaxWidth()) {
         Text(if (next != null) "Paint what's in front" else "Change what's in front", fontSize = 16.sp)
     }
     Hint(if (look.photos.size > 1) "Each photo needs its own. Tap one of your photos to paint it." else if (next != null) "Rub over yourself, and the clock goes behind you." else "Tap to fix the edge.")

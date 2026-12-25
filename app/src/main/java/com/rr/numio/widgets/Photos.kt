@@ -69,6 +69,9 @@ object Photos {
     /** True for a photo whose background was removed before it was picked. */
     fun isCutOut(name: String) = name.endsWith(CUT_OUT)
 
+    /** The photos where nobody has said yet what stands in front. A cut-out says it by itself. */
+    fun unpainted(look: Look) = look.photos.filter { it !in look.fronts && !isCutOut(it) }
+
     /** Puts a cut-out on white, for frames that need a whole picture. */
     fun onWhite(b: Bitmap): Bitmap {
         if (!b.hasAlpha()) return b

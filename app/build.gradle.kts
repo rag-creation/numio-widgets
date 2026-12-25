@@ -30,6 +30,8 @@ android {
         // Test builds install as a separate "Widgets Test" app
         debug {
             applicationIdSuffix = ".test"
+            // Shown on the About page, to tell test builds apart. Set by GitHub, empty anywhere else.
+            System.getenv("GITHUB_RUN_NUMBER")?.let { versionNameSuffix = " test $it" }
             resValue("string", "app_name", "Widgets Test")
         }
         release {

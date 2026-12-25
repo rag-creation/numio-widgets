@@ -253,7 +253,7 @@ private fun Designs(look: Look, minute: Long, onPaint: (String) -> Unit, set: (L
     if (look.kind == Kind.QUOTE && look.style == "big") Pictures("Pattern", QuoteRenderer.PATTERNS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
     if (photoClock) {
         Pictures("Clock", PhotoRenderer.CLOCKS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
-        if (look.layout == "depth" && look.photos.isNotEmpty() && look.photos.any { it !in look.fronts })
+        if (look.layout == "depth" && Photos.unpainted(look).isNotEmpty())
             Panel(Modifier.padding(horizontal = 16.dp)) { PaintButton(look, onPaint) }
         if (look.layout != "dial") Pictures("Font", PhotoRenderer.FONTS, look.font, minute, { look.copy(font = it) }) { set(look.copy(font = it)) }
         if (look.layout == "stacked" || look.layout == "duo")

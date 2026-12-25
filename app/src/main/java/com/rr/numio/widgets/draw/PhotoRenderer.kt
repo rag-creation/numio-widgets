@@ -55,8 +55,9 @@ object PhotoRenderer {
         val pixels = max(board.bitmap.width, board.bitmap.height)
         val film = look.style == "film"
         val behind = look.style == "clock" && look.layout == "behind"
+        val alone = look.style == "clock" && look.layout == "depth"
         val names = Photos.now(look, if (film) 3 else 1)
-        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1)?.let { b -> if (behind) b else Photos.onWhite(b) } } 
+        val pictures = List(if (film) 3 else 1) { i -> names.getOrNull(i)?.let { Photos.load(context, it, pixels / if (film) 2 else 1)?.let { b -> if (behind || (alone && Photos.isCutOut(it))) b else Photos.onWhite(b) } } 
             ?: if (behind) People.cutOut(look.card && ColorUtils.calculateLuminance(look.back) < 0.2)
             else People.picture(if (look.style == "clock" && look.layout == "depth") People.FRONT else (EXAMPLES[look.style] ?: People.CURLS) + i) }
         when (look.style) {
@@ -398,7 +399,11 @@ object PhotoRenderer {
             "cut" -> return cut(context, c, board, look, photo, hour, minute)
             "tiles" -> return tiles(context, c, board, look, photo, hour + minute)
             "dial" -> return dial(c, board, look, photo)
-            "depth" -> return depth(context, c, board, look, photo, hour, minute)
+            "depth" -> return if (photo.hasAlpha() && Photos.now(look).firstOrNull()?.let { Photos.isCutOut(it) } == true) {
+                // Someone cut out already stands in front, and there is no background to keep
+                val set = standing(photo, board)
+                depth(context, c, board, look.copy(scene = false), set, hour, minute, set)
+            } else depth(context, c, board, look, photo, hour, minute, null)
             "behind" -> return behind(context, c, board, look, photo, "$hour:$minute")
         }
         if (look.card) { board.drawCard(fill(look.backPaint)); board.fitInside(round = false) }
@@ -439,9 +444,9 @@ object PhotoRenderer {
     }
 
     /** The clock inside the photo: behind what was rubbed in, and in front of everything else. */
-    private fun depth(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, hour: String, minute: String) {
+    private fun depth(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, hour: String, minute: String, cutOut: Bitmap?) {
         val name = Photos.now(look).firstOrNull()
-        val mask = if (name == null) People.front() else look.fronts[name]?.let { Photos.load(context, it, 700) }
+        val mask = cutOut ?: if (name == null) People.front() else look.fronts[name]?.let { Photos.load(context, it, 700) }
         val front = mask?.takeIf { it.hasAlpha() }
         val all = board.card
         c.saveLayer(null, null)
@@ -473,17 +478,32 @@ object PhotoRenderer {
             }
         } else paths.forEach { it.offset(0f, top - b.top) }
         paths.forEach { c.drawPath(it, color) }
+        // Written last if there is no free place for it at all, so it can always be read
+        var onTop: (() -> Unit)? = null
         if (date != null) {
             if (!look.scene) date.setShadowLayer(4f, 1f, 2f, SHADOW)
-            val day = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMMM"), Locale.getDefault()).format(Now.date())
-            fitWidth(date, day, w)
-            // Over the middle of the clock, or at the side that is free
-            val y = top - date.textSize * 0.42f; val half = date.measureText(day) / 2f
-            val space = front?.let { Space(it, board, all) }
-            val x = listOf(board.w / 2f, left + half + 4f, left + w - half - 4f).let { places ->
-                places.firstOrNull { space == null || space.free(it - half..it + half, y - date.textSize) > y } ?: places[1]
+            fun day(skeleton: String) = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton), Locale.getDefault()).format(Now.date())
+            fitWidth(date, day("EEEdMMMM"), w)
+            val y = top - date.textSize * 0.42f
+            val free = front?.let { Space(it, board, all).gaps(y - date.textSize, y + date.textSize * 0.25f, left, left + w) } ?: listOf(left..left + w)
+            // Over the middle of the clock, or in the widest free place. A shorter date if the long one doesn't fit.
+            val place = listOf("EEEdMMMM", "EEEdMMM", "EEEd").firstNotNullOfOrNull { skeleton ->
+                val words = day(skeleton); val half = date.measureText(words) / 2f + 4f
+                val middle = board.w / 2f
+                if (free.any { it.start <= middle - half && it.endInclusive >= middle + half }) words to middle
+                else free.filter { it.endInclusive - it.start >= half * 2f }.maxByOrNull { it.endInclusive - it.start }?.let {
+                    words to when {
+                        it.start <= left -> left + half
+                        it.endInclusive >= left + w -> left + w - half
+                        else -> (it.start + it.endInclusive) / 2f
+                    }
+                }
             }
-            c.drawText(day, x, y, date)
+            if (place != null) c.drawText(place.first, place.second, y, date)
+            else onTop = {
+                date.setShadowLayer(4f, 1f, 2f, SHADOW)
+                c.drawText(day("EEEdMMMM"), board.w / 2f, y, date)
+            }
         }
 
         if (front != null) {
@@ -499,10 +519,23 @@ object PhotoRenderer {
             c.restore()
             c.restore()
         }
+        onTop?.invoke()
         // Rounded at the very end, so every edge is smooth
         if (look.scene || front == null) c.drawPath(Path().apply { fillType = Path.FillType.INVERSE_WINDING; addRoundRect(all, Board.CORNER, Board.CORNER, Path.Direction.CW) },
             Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
         c.restore()
+    }
+
+    /** A cut-out on a see-through picture as big as the board, standing at the bottom with room for the clock above. */
+    private fun standing(photo: Bitmap, board: Board): Bitmap {
+        val all = board.card
+        val k = min(board.bitmap.width, board.bitmap.height) / min(board.w, board.h)
+        val out = Bitmap.createBitmap((all.width() * k).roundToInt(), (all.height() * k).roundToInt(), Bitmap.Config.ARGB_8888)
+        val s = min(out.height * (if (board.wide) 0.84f else 0.72f) / photo.height, out.width * 0.94f / photo.width)
+        val w = photo.width * s; val h = photo.height * s
+        Canvas(out).drawBitmap(photo, null, RectF((out.width - w) / 2f, out.height - h, (out.width + w) / 2f, out.height.toFloat()),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        return out
     }
 
     /** Where the thing in front is on the board, one step per unit. */
@@ -520,7 +553,26 @@ object PhotoRenderer {
             for (y in from.toInt().coerceIn(0, h - 1) until h) for (i in a..b) if (px[y * w + i] ushr 24 > 110) return y.toFloat()
             return h.toFloat()
         }
+
+        /** The free places between these heights and sides, a little away from the thing in front. */
+        fun gaps(top: Float, bottom: Float, left: Float, right: Float): List<ClosedFloatingPointRange<Float>> {
+            val rows = top.toInt().coerceIn(0, h - 1)..bottom.toInt().coerceIn(0, h - 1)
+            val gaps = mutableListOf<ClosedFloatingPointRange<Float>>()
+            var start = left; var x = left.toInt().coerceAtLeast(0)
+            val end = right.toInt().coerceAtMost(w - 1)
+            while (x <= end) {
+                if (rows.any { px[it * w + x] ushr 24 > 60 }) {
+                    if (x - AWAY > start) gaps += start..x - AWAY
+                    start = x + AWAY
+                }
+                x++
+            }
+            if (right > start) gaps += start..right
+            return gaps
+        }
     }
+
+    private const val AWAY = 5f
 
     /** The time at the back, and the photo standing in front of it. Best with a person cut out of the background. */
     private fun behind(context: Context, c: Canvas, board: Board, look: Look, photo: Bitmap, time: String) {

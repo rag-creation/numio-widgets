@@ -14,8 +14,9 @@
 > Early test version. Not released yet.
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="300" alt="A home screen at night with a glowing paper star, the moon, a pixel clock, a battery ring and the Ask bar" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="300" alt="A sunset home screen with a clock mirrored in the water, a battery and the Ask bar" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="230" alt="A home screen at night with a glowing paper star, the moon, a pixel clock, a battery ring and the Ask bar" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="230" alt="A sunset home screen with a clock mirrored in the water, a battery and the Ask bar" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="230" alt="A big clock that goes behind someone's head, with its last digit growing down beside him" />
 </p>
 
 ## ✨ Widgets
