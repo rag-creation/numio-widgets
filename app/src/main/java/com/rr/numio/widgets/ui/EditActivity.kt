@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -58,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import com.rr.numio.widgets.Kind
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.LookStore
+import com.rr.numio.widgets.Photos
 import com.rr.numio.widgets.R
 import com.rr.numio.widgets.WidgetUpdater
 import com.rr.numio.widgets.draw.PhotoRenderer
@@ -73,6 +77,7 @@ class EditActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Photos.editing(true)
         val new = Look.fromJson(intent.getStringExtra(NEW))
         if (new != null) {
             setContent {
@@ -109,6 +114,11 @@ class EditActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        Photos.editing(false)
+    }
+
     companion object {
         /** A look to start a new widget from */
         const val NEW = "new_look"
@@ -122,7 +132,7 @@ private val BEHIND = listOf(Color(0xFF14213A) to "Dark wallpaper", Color(0xFFDCE
 private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit, onDone: (Look) -> Unit) {
     // Kept as text so it survives turning the phone
     var json by rememberSaveable { mutableStateOf(start.toJson()) }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableStateOf(Page.of(start).first()) }
     var behind by rememberSaveable { mutableIntStateOf(0) }
     val look = Look.fromJson(json) ?: start
     val minute = rememberMinute()
@@ -145,7 +155,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
             IconButton(onClick = onBack) {
                 Icon(painterResource(R.drawable.ic_back), "Back", tint = MaterialTheme.colorScheme.onBackground)
             }
-            Text(look.kind.label, fontFamily = Serif, fontSize = 26.sp, color = MaterialTheme.colorScheme.onBackground,
+            Text(Showcase.title(look), fontFamily = Serif, fontSize = 26.sp, color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f).padding(start = 4.dp).semantics { heading() })
             Button(onClick = { onDone(look) }, shape = LeafShape, modifier = Modifier.padding(end = 8.dp)) {
                 Text(action, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -153,12 +163,19 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
         }
 
         // The preview stays in view while the options scroll
+        val movable = look.kind == Kind.PHOTO && look.style == "clock" && look.layout == "depth"
         Box(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(if (typing) 140.dp else 250.dp)
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(if (typing) 140.dp else 270.dp)
                 .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 46.dp, bottomEnd = 10.dp, bottomStart = 46.dp))
                 .background(BEHIND[behind].first)
+                .then(if (!movable) Modifier else Modifier.pointerInput(Unit) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        val now = Look.fromJson(json) ?: return@detectTransformGestures
+                        set(now.copy(place = (now.place + pan.y / (this.size.height * 0.5f)).coerceIn(0f, 1f), size = (now.size * zoom).coerceIn(0.3f, 1f)))
+                    }
+                })
         ) {
-            val size = if (shape.ratio > 1.3f) Modifier.fillMaxWidth().padding(horizontal = if (typing) 70.dp else 20.dp) else Modifier.height(if (typing) 116.dp else 210.dp)
+            val size = if (shape.ratio > 1.3f) Modifier.fillMaxWidth().padding(horizontal = if (typing) 70.dp else 20.dp) else Modifier.height(if (typing) 116.dp else 236.dp)
             WidgetPreview(look, minute, "Preview", size.align(Alignment.Center), shape, behind = null, size = 560)
             if (!typing) Column(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
                 BEHIND.forEachIndexed { i, (color, name) ->
@@ -171,72 +188,111 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
             }
         }
 
-        val more = hasDetails(look)
-        Tabs(if (more) listOf("Design", "Colour", "Details") else listOf("Design", "Colour"), tab.coerceAtMost(if (more) 2 else 1),
-            Modifier.padding(top = 14.dp, bottom = 4.dp)) { tab = it }
+        val pages = Page.of(look)
+        val shown = if (page in pages) page else pages.first()
+        Tabs(pages.map { it.label(look.kind) }, pages.indexOf(shown), Modifier.padding(top = 14.dp, bottom = 2.dp)) { page = pages[it] }
 
-        Column(
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 14.dp)
-        ) {
-            val side = Modifier.padding(horizontal = 16.dp)
-            when {
-                tab == 0 -> {
-                    if (look.kind == Kind.ASK) Box(side) { AppChoice(look.apps) { set(look.copy(apps = it)) } }
-                    if (look.kind == Kind.COUNTDOWN) Column(side) { DayChoice(look) { set(it) } }
-                    if (look.kind == Kind.PHOTO) Column(side) { PhotoChoice(look, onPaint = { painting = it }) { set(it) } }
-                    if (look.kind == Kind.QUOTE) Column(side) { WordsChoice(look) { set(it) } }
-                    val styles = Look.styles(look.kind)
-                    if (styles.size > 1) Pictures(if (look.kind == Kind.TYPE) "Font" else "Design", styles, look.style, minute,
-                        { look.copy(style = it, layout = if (look.isReflection) "stacked" else look.layout) }) { set(look.copy(style = it)) }
-                    if (look.kind == Kind.TYPE) Pictures("Layout", TypeFonts.layouts, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
-                    if (look.kind == Kind.QUOTE && look.style == "big") Pictures("Pattern", QuoteRenderer.PATTERNS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
-                    if (look.kind == Kind.PHOTO && look.style == "clock") {
-                        if (look.layout != "dial") Pictures("Font", PhotoRenderer.FONTS, look.font, minute, { look.copy(font = it) }) { set(look.copy(font = it)) }
-                        if (look.layout == "stacked" || look.layout == "duo")
-                            Pictures("Pattern", PhotoRenderer.PATTERNS, look.pattern, minute, { look.copy(pattern = it) }) { set(look.copy(pattern = it)) }
-                        Pictures("Layout", PhotoRenderer.CLOCKS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
-                    }
-                    if (look.usesShape) Pictures("Shape", look.shapes, look.drawnShape, minute, { look.copy(shape = it) }) { set(look.copy(shape = it)) }
-                }
-                tab == 1 || !more -> Column(side, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    if (look.usesFirst) Colours(if (look.kind == Kind.STAR || (look.kind == Kind.QUOTE && look.style in listOf("editorial", "card"))) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
-                    if (look.usesSecond) Colours(if (look.kind == Kind.STAR) "Light" else "Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
-                    if (look.canSeeThrough) {
-                        Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),
-                            if (!look.card) "none" else if (look.seeThrough) "see" else "solid") {
-                            set(look.copy(card = it != "none", seeThrough = it == "see"))
+        // Every page starts at its top
+        key(shown) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 28.dp)
+            ) {
+                val side = Modifier.padding(horizontal = 16.dp)
+                when (shown) {
+                    Page.CONTENT -> Column(side) {
+                        when (look.kind) {
+                            Kind.PHOTO -> PhotoChoice(look, onPaint = { painting = it }) { set(it) }
+                            Kind.QUOTE -> Panel { WordsChoice(look) { set(it) } }
+                            Kind.COUNTDOWN -> Panel { DayChoice(look) { set(it) } }
+                            else -> Panel { AppChoice(look.apps) { set(look.copy(apps = it)) } }
                         }
-                    } else if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
-                    if (look.usesBack) Colours("Background colour", BACKS, look.back) { set(look.copy(back = it)) }
-                    if (look.kind == Kind.POSTER && !look.usesFirst && !look.canHideCard)
-                        Text("This one keeps its own colours.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                else -> Column(side, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    if (look.kind == Kind.ASK) Toggle("One-colour icons", look.oneColour) { set(look.copy(oneColour = it)) }
-                    if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }
-                    if (look.kind == Kind.STAR) {
-                        if (!look.isReflection) Toggle("Show the time", look.time) { set(look.copy(time = it)) }
-                        Toggle("Reflection for water", look.isReflection) { set(look.copy(layout = if (it) "water" else "stacked")) }
-                        if (look.isReflection) Text("The star upside down in water. Put it under a normal star.", fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (look.kind == Kind.MOON) Toggle("Show the phase name", look.moonName) { set(look.copy(moonName = it)) }
-                    if (look.canGlow) Toggle("Glow", look.glow) { set(look.copy(glow = it)) }
-                    else if (look.kind == Kind.MOON) Text("For a glowing moon, set the background to None.", fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (look.canBeCool) Toggle("Cool light", look.cool) { set(look.copy(cool = it)) }
-                    if (look.usesHemisphere) Choice("Seen from", listOf("north" to "Northern half", "south" to "Southern half"),
-                        if (look.south) "south" else "north") { set(look.copy(south = it == "south")) }
-                    if (look.usesHours) Choice("Time", listOf(Look.HOURS_PHONE to "Same as phone", Look.HOURS_12 to "12-hour", Look.HOURS_24 to "24-hour"),
-                        look.hours) { set(look.copy(hours = it)) }
+                    Page.DESIGN -> Designs(look, minute, onPaint = { painting = it }) { set(it) }
+                    Page.COLOUR -> Column(side, verticalArrangement = Arrangement.spacedBy(14.dp)) { ColourPage(look) { set(it) } }
+                    Page.MORE -> Column(side, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        if (movable) ClockPlace(look) { set(it) }
+                        MorePage(look) { set(it) }
+                    }
                 }
             }
         }
     }
 }
 
-private fun hasDetails(look: Look) = look.usesHours || look.kind == Kind.STAR || look.kind == Kind.MOON || look.kind == Kind.ASK
+/** The pages under the preview. What the widget is about comes first. */
+private enum class Page {
+    CONTENT, DESIGN, COLOUR, MORE;
+
+    fun label(kind: Kind) = when (this) {
+        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; else -> "Apps" }
+        DESIGN -> "Design"
+        COLOUR -> "Colour"
+        MORE -> "More"
+    }
+
+    companion object {
+        fun of(look: Look) = buildList {
+            if (look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.ASK)) add(CONTENT)
+            add(DESIGN)
+            if (look.usesFirst || look.usesSecond || look.usesBack || look.canHideCard) add(COLOUR)
+            if (look.usesHours || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)) add(MORE)
+        }
+    }
+}
+
+@Composable
+private fun Designs(look: Look, minute: Long, onPaint: (String) -> Unit, set: (Look) -> Unit) {
+    val photoClock = look.kind == Kind.PHOTO && look.style == "clock"
+    val styles = Look.styles(look.kind)
+    if (styles.size > 1) Pictures(if (look.kind == Kind.TYPE) "Font" else if (look.kind == Kind.PHOTO) "Frame" else "Design", styles, look.style, minute,
+        { look.copy(style = it, layout = if (look.isReflection) "stacked" else look.layout) }) { set(look.copy(style = it)) }
+    if (look.kind == Kind.TYPE) Pictures("Layout", TypeFonts.layouts, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
+    if (look.kind == Kind.QUOTE && look.style == "big") Pictures("Pattern", QuoteRenderer.PATTERNS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
+    if (photoClock) {
+        Pictures("Clock", PhotoRenderer.CLOCKS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
+        if (look.layout == "depth" && look.photos.isNotEmpty() && look.photos.any { it !in look.fronts })
+            Panel(Modifier.padding(horizontal = 16.dp)) { PaintButton(look, onPaint) }
+        if (look.layout != "dial") Pictures("Font", PhotoRenderer.FONTS, look.font, minute, { look.copy(font = it) }) { set(look.copy(font = it)) }
+        if (look.layout == "stacked" || look.layout == "duo")
+            Pictures("Look of the photo", PhotoRenderer.PATTERNS, look.pattern, minute, { look.copy(pattern = it) }) { set(look.copy(pattern = it)) }
+    }
+    if (look.usesShape) Pictures("Shape", look.shapes, look.drawnShape, minute, { look.copy(shape = it) }) { set(look.copy(shape = it)) }
+}
+
+@Composable
+private fun ColourPage(look: Look, set: (Look) -> Unit) {
+    if (look.usesFirst || look.usesSecond) Panel {
+        val paper = look.kind == Kind.STAR || (look.kind == Kind.QUOTE && look.style in listOf("editorial", "card"))
+        if (look.usesFirst) Colours(if (paper) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
+        if (look.usesSecond) Colours(if (look.kind == Kind.STAR) "Light" else "Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
+    }
+    if (look.canSeeThrough || look.canHideCard || look.usesBack) Panel {
+        if (look.canSeeThrough) Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),
+            if (!look.card) "none" else if (look.seeThrough) "see" else "solid") { set(look.copy(card = it != "none", seeThrough = it == "see")) }
+        else if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
+        if (look.usesBack) Colours("Background colour", BACKS, look.back) { set(look.copy(back = it)) }
+    }
+}
+
+@Composable
+private fun MorePage(look: Look, set: (Look) -> Unit) = Panel {
+    if (look.kind == Kind.ASK) Toggle("One-colour icons", look.oneColour) { set(look.copy(oneColour = it)) }
+    if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }
+    if (look.kind == Kind.STAR) {
+        if (!look.isReflection) Toggle("Show the time", look.time) { set(look.copy(time = it)) }
+        Toggle("Reflection for water", look.isReflection) { set(look.copy(layout = if (it) "water" else "stacked")) }
+        if (look.isReflection) Hint("The star upside down in water. Put it under a normal star.")
+    }
+    if (look.kind == Kind.MOON) Toggle("Show the phase name", look.moonName) { set(look.copy(moonName = it)) }
+    if (look.canGlow) Toggle("Glow", look.glow) { set(look.copy(glow = it)) }
+    else if (look.kind == Kind.MOON) Hint("For a glowing moon, set the background to None.")
+    if (look.canBeCool) Toggle("Cool light", look.cool) { set(look.copy(cool = it)) }
+    if (look.usesHemisphere) Choice("Seen from", listOf("north" to "Northern half", "south" to "Southern half"),
+        if (look.south) "south" else "north") { set(look.copy(south = it == "south")) }
+    if (look.usesHours) Choice("Time", listOf(Look.HOURS_PHONE to "Same as phone", Look.HOURS_12 to "12-hour", Look.HOURS_24 to "24-hour"),
+        look.hours) { set(look.copy(hours = it)) }
+}
 
 /** A choice shown as small pictures of the widget itself, in the colours picked so far. */
 @Composable
@@ -251,7 +307,7 @@ private fun Pictures(
             items(options, key = { it.first }) { (key, label) ->
                 val on = key == chosen
                 val l = look(key)
-                val width = if (l.kind.wide) 168.dp else 92.dp
+                val width = if (l.kind.wide) 176.dp else 100.dp
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.clip(RoundedCornerShape(22.dp)).selectable(on, role = Role.RadioButton, onClick = { onPick(key) }).padding(4.dp)

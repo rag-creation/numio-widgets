@@ -293,8 +293,7 @@ object PhotoRenderer {
     val GROWING = listOf("tube", "slim", "frame", "inline", "hollow")
 
     val PATTERNS = listOf(
-        "plain" to "Photo", "two" to "Two colours", "dots" to "Dots", "stripes" to "Stripes", "blinds" to "Blinds",
-        "waves" to "Waves", "checks" to "Checks"
+        "plain" to "Photo", "two" to "Two colours", "blinds" to "Blinds"
     )
 
     /** The font of a clock, and how far its digits may be stretched before they look wrong. */
@@ -326,7 +325,6 @@ object PhotoRenderer {
     /** Fills [path] with the photo, in the chosen pattern. */
     private fun fillWithPhoto(c: Canvas, path: Path, picture: Paint, look: Look) {
         val color = look.first
-        val veil = faint(color, 165)              // the photo still shows through
         when (look.pattern) {
             "two" -> c.drawPath(path, Paint(picture).apply {
                 // Dark parts become ink, light parts the colour
@@ -334,35 +332,11 @@ object PhotoRenderer {
                 fun row(light: Float, dark: Float) = floatArrayOf(0.3f * (light - dark), 0.59f * (light - dark), 0.11f * (light - dark), 0f, dark * 255f)
                 colorFilter = ColorMatrixColorFilter(ColorMatrix(row(r, 0.08f) + row(g, 0.07f) + row(b, 0.1f) + floatArrayOf(0f, 0f, 0f, 1f, 0f)))
             })
-            "dots" -> {
-                c.drawPath(path, fill(color))
-                c.saveLayer(null, null)
-                c.drawPath(path, repeated(13f, BLACK) { t, p -> t.drawCircle(48f, 48f, 44f, p) })
-                c.drawPath(path, Paint(picture).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN) })
-                c.restore()
-            }
             "blinds" -> {
                 c.saveLayer(null, null)
                 c.drawPath(path, picture)
                 c.drawPath(path, repeated(13f, BLACK) { t, p -> t.drawRect(0f, 0f, 96f, 25f, p) }.apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
                 c.restore()
-            }
-            "stripes" -> {
-                c.drawPath(path, picture)
-                c.drawPath(path, repeated(24f, color) { t, p -> p.strokeWidth = 21f; for (k in -1..1) t.drawLine(k * 96f - 20f, -20f, k * 96f + 116f, 116f, p) })
-            }
-            "waves" -> {
-                c.drawPath(path, picture)
-                c.drawPath(path, repeated(30f, color) { t, p ->
-                    p.style = Paint.Style.STROKE; p.strokeWidth = 15f
-                    for (k in -1..2) t.drawPath(Path().apply {
-                        for (x in -4..100 step 4) { val y = k * 48f + 24f + 11f * sin(x / 96f * 2 * PI.toFloat()); if (x == -4) moveTo(x.toFloat(), y) else lineTo(x.toFloat(), y) }
-                    }, p)
-                })
-            }
-            "checks" -> {
-                c.drawPath(path, picture)
-                c.drawPath(path, repeated(36f, veil) { t, p -> t.drawRect(0f, 0f, 48f, 48f, p); t.drawRect(48f, 48f, 96f, 96f, p) })
             }
             else -> c.drawPath(path, picture)
         }

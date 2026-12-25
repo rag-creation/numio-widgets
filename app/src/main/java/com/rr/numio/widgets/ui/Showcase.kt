@@ -116,9 +116,9 @@ object Showcase {
         Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)),
         Show(photoClock(font = "serif", pattern = "two").copy(first = AMBER, back = FOREST), TALL),
         Show(photoClock().copy(back = CREAM)),
-        Show(photoClock(font = "round", pattern = "dots").copy(first = CORAL, back = NIGHT), TALL),
+        Show(photoClock(font = "round").copy(back = NIGHT), TALL),
         Show(photoClock("tiles", "block").copy(first = CORAL)),
-        Show(photoClock(font = "wide", pattern = "stripes").copy(first = LAVENDER, back = INK)),
+        Show(photoClock(font = "wide", pattern = "blinds").copy(back = LAVENDER)),
         Show(photoClock("cut"), TALL, Color(MOONLIGHT)),
         Show(photoClock("depth", "tube")),
         Show(photoClock("dial"), 1f, Color(BRICK)),
@@ -165,7 +165,7 @@ object Showcase {
         Block.Wide(Show(Look(Kind.POSTER, "sketch"), 2f)),
         Block.Row(listOf(Show(Look.default(Kind.COUNTDOWN, "pookalam").copy(back = FOREST)), Show(Look.default(Kind.COUNTDOWN, "flip").copy(first = INK, back = CREAM)))),
         Block.Wide(Show(Look.default(Kind.QUOTE, "editorial"), 2f)),
-        Block.Side(Show(photoClock(font = "round", pattern = "dots").copy(first = CORAL, back = NIGHT), TALL), Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
+        Block.Side(Show(photoClock(font = "serif").copy(back = CORAL), TALL), Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
             Show(Look(Kind.DATE, "tearoff", first = CORAL), 1f, Color(MOONLIGHT)), left = false),
         Block.Wide(Show(Look(Kind.ASK, "pill", first = AMBER), 4.6f, Color(0xFF33503F))),
         Block.Row(listOf(Show(of(Kind.CLOCK, "dial", AMBER, INK, Look.SHAPE_FLOWER)), Show(of(Kind.BATTERY, "petals", PINK, PLUM)), Show(of(Kind.CLOCK, "orbit", CORAL, CREAM, Look.SHAPE_CIRCLE)))),
@@ -176,6 +176,9 @@ object Showcase {
     )
 
     fun of(group: Group): List<Show> = if (group == Group.BEST) blocks.flatMap { it.shows } else arrange(designs.filter { it.look.kind in group.kinds || (group == Group.CLOCKS && it.look.kind == Kind.PHOTO && it.look.style == "clock") })
+
+    /** The heading of the settings screen */
+    fun title(look: Look): String = if (look.kind == Kind.PHOTO && look.style == "clock") "Photo clock" else look.kind.label
 
     /** Short names under the pictures. Clocks go by their design alone. */
     fun name(look: Look): String {

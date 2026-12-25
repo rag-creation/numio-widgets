@@ -16,7 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,10 +79,14 @@ fun WidgetPreview(
     val ratio = shape.ratio
     val context = LocalContext.current
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(look, minute, shape) {
-        picture = withContext(Dispatchers.Default) {
-            val w = if (ratio > 1.4f) size * 2 else size
-            WidgetUpdater.render(context, look, w, (w / ratio).toInt(), shape.small).asImageBitmap()
+    val newest by rememberUpdatedState(Triple(look, minute, shape))
+    LaunchedEffect(Unit) {
+        // While something is dragged, only the newest state is drawn, never a queue of old ones
+        snapshotFlow { newest }.collect { (l, _, s) ->
+            picture = withContext(Dispatchers.Default) {
+                val w = if (s.ratio > 1.4f) size * 2 else size
+                WidgetUpdater.render(context, l, w, (w / s.ratio).toInt(), s.small).asImageBitmap()
+            }
         }
     }
     Box(

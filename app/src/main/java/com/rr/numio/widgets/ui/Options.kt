@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -15,11 +16,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 // The controls of the editor.
 
@@ -49,6 +55,30 @@ internal val BACKS = listOf(
     0xFF1D1D25 to "Night", 0xFF14213A to "Navy", 0xFF0F0F0E to "Black", 0xFFF1EEE6 to "Cream", 0xFF1F3A8A to "Cobalt",
     0xFF24452F to "Forest", 0xFF7A2E2A to "Brick", 0xFF4A3B73 to "Plum", 0xFFFFC21A to "Amber"
 )
+
+/** A calm card that keeps things together that belong together. */
+@Composable
+internal fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 6.dp, topEnd = 26.dp, bottomEnd = 6.dp, bottomStart = 26.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 18.dp, vertical = 14.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp), content = content
+)
+
+@Composable
+internal fun Hint(text: String, modifier: Modifier = Modifier) =
+    Text(text, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+
+/** A slider with its value beside the name. */
+@Composable
+internal fun Sized(title: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) = Column {
+    val part = (value - range.start) / (range.endInclusive - range.start)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+        Text("${(part * 100).roundToInt()}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Slider(value, onChange, valueRange = range, modifier = Modifier.semantics { contentDescription = title },
+        colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.outline))
+}
 
 @Composable
 internal fun Title(text: String) = Text(text, fontSize = 15.sp, fontWeight = FontWeight.Medium,
@@ -75,7 +105,10 @@ internal fun Toggle(title: String, on: Boolean, onChange: (Boolean) -> Unit) {
     ) {
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-        Switch(checked = on, onCheckedChange = null)
+        Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(
+            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant, uncheckedTrackColor = MaterialTheme.colorScheme.background,
+            uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant
+        ))
     }
 }
 

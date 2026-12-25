@@ -102,8 +102,19 @@ object Photos {
         }
     }
 
+    /** Photos stay in memory while the settings are open, so moving things is smooth. */
+    private var open: android.util.LruCache<String, Bitmap>? = null
+
+    fun editing(on: Boolean) { open = if (on) android.util.LruCache(5) else null }
+
     /** The photo, not much bigger than [wanted] pixels, or null if it is gone. */
-    fun load(c: Context, name: String, wanted: Int): Bitmap? = runCatching {
+    fun load(c: Context, name: String, wanted: Int): Bitmap? {
+        val kept = open
+        kept?.get("$name $wanted")?.let { return it }
+        return read(c, name, wanted)?.also { kept?.put("$name $wanted", it) }
+    }
+
+    private fun read(c: Context, name: String, wanted: Int): Bitmap? = runCatching {
         val path = (file(c, name) ?: return null).path
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, size)

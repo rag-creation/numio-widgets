@@ -311,6 +311,15 @@ class WidgetsTest {
         wait(100)
         shot("paint")
         assertEquals("nothing yet", got)
+        for ((n, page) in listOf<Pair<String, @androidx.compose.runtime.Composable () -> Unit>>(
+            "place" to { com.rr.numio.widgets.ui.ClockPlace(Look.default(Kind.PHOTO, "clock").copy(layout = "depth", font = "tube", dated = true)) {} })) {
+            val b2 = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+            b2.setContent { com.rr.numio.widgets.ui.WidgetsTheme { page() } }
+            wait(10)
+            val v2 = b2.window.decorView; val pic = Bitmap.createBitmap(v2.width, v2.height, Bitmap.Config.ARGB_8888); v2.draw(Canvas(pic))
+            File(out, "screen_$n.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            b2.finish()
+        }
         drag(v.width - 100f to 70f)
         wait()
         val mask = Photos.load(context, got ?: "", 5000)
@@ -575,6 +584,7 @@ class WidgetsTest {
             val names = List(3) { Photos.add(context) { mine.inputStream() }!! }
             shot("edit_photo", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "stamp").copy(photos = names, title = "Full moon"))
             shot("edit_depth", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = names.take(1)))
+            shot("edit_type_dark", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.TYPE, "tall"))
             shot("edit_star", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR))
             shot("edit_moon", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.MOON, "photo", card = false, glow = true, moonName = false))
         } else {
