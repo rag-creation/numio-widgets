@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.ColorUtils
 import com.rr.numio.widgets.Kind
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.LookStore
@@ -270,7 +271,12 @@ private fun ColourPage(look: Look, set: (Look) -> Unit) {
     }
     if (look.canSeeThrough || look.canHideCard || look.usesBack) Panel {
         if (look.canSeeThrough) Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),
-            if (!look.card) "none" else if (look.seeThrough) "see" else "solid") { set(look.copy(card = it != "none", seeThrough = it == "see")) }
+            if (!look.card) "none" else if (look.seeThrough) "see" else "solid") {
+                val changed = look.copy(card = it != "none", seeThrough = it == "see")
+                // Without a card the clock is light, and a dark man would be lost on most wallpapers
+                val lost = look.isLoop && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
+                set(if (lost) changed.copy(first = Look.CREAM) else changed)
+            }
         else if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
         if (look.usesBack) Colours("Background colour", BACKS, look.back) { set(look.copy(back = it)) }
     }
