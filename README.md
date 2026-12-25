@@ -83,6 +83,7 @@ The Sketch digits and letters are hand-drawn by RR.
 The moon photo was filmed by RR. The moon's phase is worked out on the phone, with formulas from
 Jean Meeus, *Astronomical Algorithms*.
 The wallpaper in the screenshot was made with ChatGPT. It is not part of the app.
+The little man in the "In the loop" clock and the Cell battery started from pictures RR made with ChatGPT, and were drawn anew in code.
 The back arrow is based on [Feather](https://github.com/feathericons/feather) by Cole Bemis, MIT licence
 ([licenses/MIT-Feather.txt](licenses/MIT-Feather.txt)).
 
