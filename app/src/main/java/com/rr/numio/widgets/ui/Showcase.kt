@@ -182,8 +182,7 @@ object Showcase {
         Block.Wide(Show(Look.default(Kind.QUOTE, "swiss"), 2f)),
         Block.Side(Show(Look.default(Kind.CALC), TALL), Show(Look.default(Kind.ALARM)), Show(of(Kind.YEAR, "garden", AMBER, FOREST))),
         Block.Wide(Show(Look.default(Kind.TIDE), 2f)),
-        Block.Row(listOf(Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)), Show(of(Kind.CLOCK, "words", CORAL, CREAM), TALL))),
-        Block.Wide(Show(Look(Kind.POSTER, "sketch"), 2f))
+        Block.Row(listOf(Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)), Show(of(Kind.CLOCK, "words", CORAL, CREAM), TALL)))
     )
 
     fun of(group: Group): List<Show> = if (group == Group.BEST) blocks.flatMap { it.shows } else arrange(designs.filter { it.look.kind in group.kinds || (group == Group.CLOCKS && it.look.kind == Kind.PHOTO && it.look.style == "clock") })

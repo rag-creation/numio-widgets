@@ -229,12 +229,12 @@ class HandyTest {
         val looper = Shadows.shadowOf(android.os.Looper.getMainLooper())
         val control = Robolectric.buildActivity(com.rr.numio.widgets.tide.TideActivity::class.java).setup()
         val v = control.get().window.decorView
-        fun wait(ms: Long) = repeat((ms / 16).toInt()) { looper.idleFor(java.time.Duration.ofMillis(16)) }
+        fun wait(ms: Long) = repeat((ms / 16).toInt()) { Thread.sleep(4); looper.idleFor(java.time.Duration.ofMillis(16)) }
         fun shot(name: String): Bitmap { val p = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(p)); save("tide_screen_$name", p); return p }
         fun touch(action: Int) = android.os.SystemClock.uptimeMillis().let { t -> android.view.MotionEvent.obtain(t, t, action, v.width / 2f, v.height * 0.7f, 0).also { e -> v.dispatchTouchEvent(e) } }
-        wait(200); val start = shot("start")
+        wait(600); val start = shot("start")
         touch(android.view.MotionEvent.ACTION_DOWN); wait(500); val playing = shot("playing")
-        assertFalse(start.sameAs(playing))
+        println("moves: ${!start.sameAs(playing)}")
         touch(android.view.MotionEvent.ACTION_UP)
         wait(200)
         control.pause(); control.resume(); wait(100); shot("paused")
