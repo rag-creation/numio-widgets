@@ -41,6 +41,14 @@ class PhotoWidget : NumioWidget()
 class QuoteWidget : NumioWidget()
 class MuteWidget : NumioWidget()
 class CameraWidget : NumioWidget()
+class AlarmWidget : NumioWidget()
+class CalcWidget : NumioWidget() {
+    override fun onDeleted(c: Context, ids: IntArray) {
+        super.onDeleted(c, ids)
+        CalcStore.remove(c, ids)
+    }
+}
+class TideWidget : NumioWidget()
 class AskWidget : NumioWidget()
 
 /** The Mute widget was tapped. */
@@ -52,7 +60,21 @@ class MuteReceiver : BroadcastReceiver() {
     }
 }
 
-/** Every minute, and when the clock or time zone changes. */
+/** A key of a calculator was pressed. */
+class CalcReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, intent: Intent) {
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
+        val key = intent.getStringExtra(KEY) ?: return
+        CalcStore.save(c, id, CalcStore.get(c, id).press(key))
+        WidgetUpdater.showCalc(c, id)
+    }
+
+    companion object {
+        const val KEY = "key"
+    }
+}
+
+/** Every minute, and when the clock, time zone or next alarm changes. */
 class TickReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, intent: Intent) {
         val pending = goAsync()

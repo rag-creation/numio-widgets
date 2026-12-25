@@ -18,9 +18,11 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
+import com.rr.numio.widgets.draw.AlarmRenderer
 import com.rr.numio.widgets.draw.AskRenderer
 import com.rr.numio.widgets.draw.BatteryRenderer
 import com.rr.numio.widgets.draw.ButtonRenderer
+import com.rr.numio.widgets.draw.CalcRenderer
 import com.rr.numio.widgets.draw.ClockRenderer
 import com.rr.numio.widgets.draw.CountdownRenderer
 import com.rr.numio.widgets.draw.DayRenderer
@@ -30,7 +32,10 @@ import com.rr.numio.widgets.draw.PhotoRenderer
 import com.rr.numio.widgets.draw.PosterRenderer
 import com.rr.numio.widgets.draw.QuoteRenderer
 import com.rr.numio.widgets.draw.StarRenderer
+import com.rr.numio.widgets.draw.TideRenderer
 import com.rr.numio.widgets.draw.TypeClockRenderer
+import com.rr.numio.widgets.tide.TideActivity
+import com.rr.numio.widgets.tide.TideScore
 import com.rr.numio.widgets.ui.AskActivity
 import com.rr.numio.widgets.ui.EditActivity
 import java.text.SimpleDateFormat
@@ -57,6 +62,9 @@ object WidgetUpdater {
         Kind.QUOTE -> QuoteWidget::class.java
         Kind.MUTE -> MuteWidget::class.java
         Kind.CAMERA -> CameraWidget::class.java
+        Kind.ALARM -> AlarmWidget::class.java
+        Kind.CALC -> CalcWidget::class.java
+        Kind.TIDE -> TideWidget::class.java
         Kind.ASK -> AskWidget::class.java
     }
 
@@ -108,12 +116,28 @@ object WidgetUpdater {
     /** Shows right away if the sound is on. Not in turn with the drawing, so that a tap never has to wait. */
     fun showSound(c: Context, tick: Boolean = false) = draw(c, tick, listOf(Kind.MUTE)).forEach { it.show(c) }
 
+    /** Only what stands above the keys of a calculator, so that it follows quick fingers. */
+    fun showCalc(c: Context, id: Int) {
+        val look = LookStore.get(c, id)?.takeIf { it.kind == Kind.CALC } ?: Look.default(Kind.CALC)
+        val (w, h) = pixels(c, id, Kind.CALC)
+        AppWidgetManager.getInstance(c).partiallyUpdateAppWidget(id, RemoteViews(c.packageName, R.layout.widget_calc).apply { calcShow(c, this, w, h, look, CalcStore.get(c, id)) })
+    }
+
+    private fun calcShow(c: Context, views: RemoteViews, w: Int, h: Int, look: Look, calc: Calc) {
+        views.setImageViewBitmap(R.id.calc_show, CalcRenderer.display(c, w, h, look, calc))
+        views.setContentDescription(R.id.calc_show, describe(calc))
+    }
+
+    private fun describe(calc: Calc) = "Calculator, ${calc.sum().ifEmpty { "0" }}" + calc.outcome().let { if (it.isEmpty()) "" else if (calc.error) ". $it" else " equals $it" }
+
     /** A finished picture, waiting to be shown on its widget. */
-    private class Drawn(val id: Int, val views: RemoteViews, val state: String?) {
+    private class Drawn(val id: Int, val kind: Kind, val views: RemoteViews, val state: String?) {
         fun show(c: Context) {
             try {
                 AppWidgetManager.getInstance(c).updateAppWidget(id, views)
                 if (state != null) drawnFor[id] = state
+                // A key may have been pressed since this was drawn
+                if (kind == Kind.CALC) showCalc(c, id)
             } catch (e: Exception) {
                 Log.w("NumioWidgets", "Could not show widget $id", e)   // keep the others going
             }
@@ -123,7 +147,7 @@ object WidgetUpdater {
     private fun draw(c: Context, tick: Boolean, kinds: List<Kind> = Kind.entries): List<Drawn> = kinds.flatMap { kind ->
         ids(c, kind).toList().mapNotNull { id ->
             val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
-            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK || kind == Kind.CAMERA || kind == Kind.QUOTE || look.ticks ||
+            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK || kind == Kind.CAMERA || kind == Kind.CALC || kind == Kind.QUOTE || look.ticks ||
                 (kind == Kind.PHOTO && look.style != "clock") ||
                 // On its last day a countdown shows hours and minutes
                 (kind == Kind.COUNTDOWN && !Countdown.of(look).isLastDay)
@@ -135,10 +159,13 @@ object WidgetUpdater {
                 when (look.kind) {
                     Kind.ASK -> askTaps(c, views, id, look)
                     Kind.MUTE -> views.setOnClickPendingIntent(R.id.widget_root, muteIntent(c, id))
+                    Kind.CALC -> calcTaps(c, views, id, w, h, look)
+                    Kind.TIDE -> views.setOnClickPendingIntent(R.id.widget_root, activity(c, id, Intent(c, TideActivity::class.java)))
+                    Kind.ALARM -> views.setOnClickPendingIntent(R.id.widget_root, NextAlarm.open(c)?.let { activity(c, id, it) } ?: editIntent(c, id))
                     Kind.CAMERA -> views.setOnClickPendingIntent(R.id.widget_root, cameraIntent(c, id, look))
                     else -> views.setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
                 }
-                Drawn(id, views, state)
+                Drawn(id, kind, views, state)
             } catch (e: Exception) {
                 Log.w("NumioWidgets", "Could not draw widget $id", e)
                 null
@@ -148,8 +175,11 @@ object WidgetUpdater {
 
     fun views(c: Context, look: Look, w: Int, h: Int, small: Boolean = false, square: Float = minOf(w, h) / c.resources.displayMetrics.density) =
         if (Build.VERSION.SDK_INT >= 31 && look.ticks) moving(c, look, w, h, small, square)
-        else RemoteViews(c.packageName, if (look.kind == Kind.ASK) R.layout.widget_ask else R.layout.widget_picture).apply {
-            setImageViewBitmap(R.id.widget_image, render(c, look, w, h, small))
+        else RemoteViews(c.packageName, if (look.kind == Kind.ASK) R.layout.widget_ask else if (look.kind == Kind.CALC) R.layout.widget_calc else R.layout.widget_picture).apply {
+            if (look.kind == Kind.CALC) {
+                setImageViewBitmap(R.id.widget_image, CalcRenderer.render(c, w, h, look, null))
+                calcShow(c, this, w, h, look, Calc())
+            } else setImageViewBitmap(R.id.widget_image, render(c, look, w, h, small))
             setContentDescription(R.id.widget_image, describe(c, look))
         }
 
@@ -167,6 +197,9 @@ object WidgetUpdater {
             Kind.QUOTE -> QuoteRenderer.render(c, w, h, look)
             Kind.MUTE -> ButtonRenderer.render(w, h, look, Sound.isMuted(c, look.action))
             Kind.CAMERA -> ButtonRenderer.render(w, h, look, muted = false)
+            Kind.ALARM -> AlarmRenderer.render(c, w, h, look, NextAlarm.time(c), small)
+            Kind.CALC -> CalcRenderer.render(c, w, h, look, EXAMPLE)
+            Kind.TIDE -> TideRenderer.render(c, w, h, look, TideScore.best(c))
             Kind.ASK -> AskRenderer.render(c, w, h, look)
         }
 
@@ -227,6 +260,9 @@ object WidgetUpdater {
             Kind.QUOTE -> Quotes.today(look).let { if (it.by.isEmpty()) it.text else "${it.text}, ${it.by}" }
             Kind.MUTE -> (if (look.action == Sound.MEDIA) "Music and videos" else "Ringtone") + if (Sound.isMuted(c, look.action)) " muted" else " on"
             Kind.CAMERA -> if (look.action == "video") "Film a video" else "Camera"
+            Kind.ALARM -> NextAlarm.time(c)?.let { "Next alarm ${NextAlarm.day(it)} ${SimpleDateFormat(if (look.is24(c)) "HH:mm" else "h:mm a", Locale.getDefault()).format(java.util.Date(it))}" } ?: "No alarm"
+            Kind.CALC -> "Calculator"
+            Kind.TIDE -> "Play TIDE" + TideScore.best(c).let { if (it > 0) ", best $it metres" else "" }
             Kind.ASK -> "Ask or write"
             else -> time(c, look)
         }
@@ -237,8 +273,8 @@ object WidgetUpdater {
     /** Widget size in dp (portrait: MIN_WIDTH × MAX_HEIGHT). */
     private fun dp(c: Context, id: Int, kind: Kind): Pair<Int, Int> {
         val o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id)
-        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: if (kind.wide) 260 else if (kind.isButton) 70 else 140
-        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: if (kind == Kind.ASK) 60 else if (kind.isButton) 70 else 140
+        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: if (kind.wide) 260 else if (kind.isButton) 70 else if (kind == Kind.CALC) 280 else 140
+        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: if (kind == Kind.ASK) 60 else if (kind.isButton) 70 else if (kind == Kind.CALC) 320 else 140
         return w to h
     }
 
@@ -307,7 +343,30 @@ object WidgetUpdater {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     private fun cameraIntent(c: Context, id: Int, look: Look): PendingIntent =
-        PendingIntent.getActivity(c, id, camera(look), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        activity(c, id, camera(look))
+
+    private fun activity(c: Context, id: Int, open: Intent): PendingIntent =
+        PendingIntent.getActivity(c, id, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    /** The number shown on a calculator in the app, where there is no real one yet */
+    private val EXAMPLE = Calc("12×8")
+
+    private val KEYS = intArrayOf(
+        R.id.key_0, R.id.key_1, R.id.key_2, R.id.key_3, R.id.key_4, R.id.key_5, R.id.key_6, R.id.key_7, R.id.key_8, R.id.key_9,
+        R.id.key_10, R.id.key_11, R.id.key_12, R.id.key_13, R.id.key_14, R.id.key_15, R.id.key_16, R.id.key_17, R.id.key_18, R.id.key_19
+    )
+
+    /** Each key types, and what stands above them opens the settings. */
+    private fun calcTaps(c: Context, views: RemoteViews, id: Int, w: Int, h: Int, look: Look) {
+        calcShow(c, views, w, h, look, CalcStore.get(c, id))
+        views.setOnClickPendingIntent(R.id.calc_show, editIntent(c, id))
+        KEYS.forEachIndexed { i, key ->
+            val press = Intent(c, CalcReceiver::class.java).setData(Uri.parse("numio-calc:$id/$i"))
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra(CalcReceiver.KEY, Calc.KEYS[i])
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+            views.setOnClickPendingIntent(key, PendingIntent.getBroadcast(c, id, press, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        }
+    }
 
     private fun editIntent(c: Context, id: Int): PendingIntent = PendingIntent.getActivity(
         c, id,

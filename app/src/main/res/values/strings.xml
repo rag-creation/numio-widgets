@@ -26,6 +26,12 @@
     <string name="widget_mute_about">Tap to turn the ringtone, or music and videos, off and on</string>
     <string name="widget_camera">Camera</string>
     <string name="widget_camera_about">Tap to open your camera, for photos or videos</string>
+    <string name="widget_alarm">Next alarm</string>
+    <string name="widget_alarm_about">When your next alarm rings, and how long until then</string>
+    <string name="widget_calc">Calculator</string>
+    <string name="widget_calc_about">Do a quick sum right on your home screen</string>
+    <string name="widget_tide">TIDE</string>
+    <string name="widget_tide_about">A small game where you move the sea, with your best run on the widget</string>
     <string name="widget_ask">Ask bar</string>
     <string name="widget_ask_about">Write something and send it to any app, or open your favourite apps</string>
 </resources>

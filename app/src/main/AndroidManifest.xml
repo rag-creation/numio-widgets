@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
-    <!-- For the Ask bar: see which apps can be opened and which take shared text. Not a permission. -->
+    <!-- For the Ask bar and Next alarm: see which apps can be opened and which take shared text. Not a permission. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -55,6 +55,15 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Widgets.Over"
             android:windowSoftInputMode="stateVisible|adjustResize" />
+
+        <!-- The game behind the TIDE widget -->
+        <activity
+            android:name=".tide.TideActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
+            android:exported="false"
+            android:label="@string/widget_tide"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.rr.numio.widgets.tide" />
 
         <receiver android:name=".PosterWidget" android:exported="false" android:label="@string/widget_poster">
             <intent-filter>
@@ -155,12 +164,36 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_camera" />
         </receiver>
 
+        <receiver android:name=".AlarmWidget" android:exported="false" android:label="@string/widget_alarm">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_alarm" />
+        </receiver>
+
+        <receiver android:name=".CalcWidget" android:exported="false" android:label="@string/widget_calc">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_calc" />
+        </receiver>
+
+        <receiver android:name=".TideWidget" android:exported="false" android:label="@string/widget_tide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tide" />
+        </receiver>
+
         <receiver android:name=".MuteReceiver" android:exported="false" />
+
+        <receiver android:name=".CalcReceiver" android:exported="false" />
 
         <receiver android:name=".TickReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
             </intent-filter>
         </receiver>
 

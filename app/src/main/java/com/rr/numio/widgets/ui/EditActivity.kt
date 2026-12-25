@@ -85,7 +85,7 @@ class EditActivity : ComponentActivity() {
         if (new != null) {
             setContent {
                 WidgetsTheme {
-                    Editor(new, Shape(if (new.kind == Kind.ASK) 4.6f else if (new.kind.wide) 2f else if (new.kind.isButton) 1f else 0.8f), "Add", onBack = { finish() }) {
+                    Editor(new, Shape(if (new.kind == Kind.ASK) 4.6f else if (new.kind.wide) 2f else if (new.kind.isButton) 1f else if (new.kind == Kind.CALC) 0.86f else 0.8f), "Add", onBack = { finish() }) {
                         pin(this, it)
                         finish()
                     }
@@ -208,7 +208,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                             Kind.PHOTO -> PhotoChoice(look, onPaint = { painting = it }) { set(it) }
                             Kind.QUOTE -> Panel { WordsChoice(look) { set(it) } }
                             Kind.COUNTDOWN -> Panel { DayChoice(look) { set(it) } }
-                            Kind.MUTE, Kind.CAMERA -> Panel { TapChoice(look) { set(it) } }
+                            Kind.MUTE, Kind.CAMERA, Kind.ALARM, Kind.CALC, Kind.TIDE -> Panel { TapChoice(look) { set(it) } }
                             else -> Panel { AppChoice(look.apps) { set(look.copy(apps = it)) } }
                         }
                     }
@@ -229,7 +229,7 @@ private enum class Page {
     CONTENT, DESIGN, COLOUR, MORE;
 
     fun label(kind: Kind) = when (this) {
-        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; Kind.MUTE, Kind.CAMERA -> "Tap"; else -> "Apps" }
+        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; Kind.MUTE, Kind.CAMERA, Kind.ALARM, Kind.CALC, Kind.TIDE -> "Tap"; else -> "Apps" }
         DESIGN -> "Design"
         COLOUR -> "Colour"
         MORE -> "More"
@@ -237,7 +237,7 @@ private enum class Page {
 
     companion object {
         fun of(look: Look) = buildList {
-            if (look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.MUTE, Kind.CAMERA, Kind.ASK)) add(CONTENT)
+            if (look.kind.acts || look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.ASK)) add(CONTENT)
             add(DESIGN)
             if (look.usesFirst || look.usesSecond || look.usesBack || look.canHideCard) add(COLOUR)
             if (look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)) add(MORE)
@@ -276,7 +276,7 @@ private fun ColourPage(look: Look, set: (Look) -> Unit) {
             if (!look.card) "none" else if (look.seeThrough) "see" else "solid") {
                 val changed = look.copy(card = it != "none", seeThrough = it == "see")
                 // Straight on the wallpaper, a dark man or icon would be lost on most of them
-                val lost = (look.isLoop || look.kind.isButton) && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
+                val lost = (look.isLoop || look.kind.acts) && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
                 set(if (lost) changed.copy(first = Look.CREAM) else changed)
             }
         else if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
@@ -284,10 +284,17 @@ private fun ColourPage(look: Look, set: (Look) -> Unit) {
     }
 }
 
-/** What a tap on the Mute or Camera widget does. */
+/** What a tap does, for the widgets that do something. */
 @Composable
 private fun TapChoice(look: Look, set: (Look) -> Unit) {
-    if (look.kind == Kind.MUTE) {
+    if (look.kind == Kind.CALC) {
+        Hint("Tap the keys to do a sum, right on your home screen. ( ) opens a bracket and closes it again. Each calculator remembers its own sum.")
+        Hint("To change this widget later, tap the number above the keys.")
+        return
+    }
+    if (look.kind == Kind.ALARM) Hint("A tap opens your clock app. The alarm you set there shows up here by itself.")
+    else if (look.kind == Kind.TIDE) Hint("A tap opens the game. You move the sea, not the boat: hold to raise the water, let go to lower it. Your best run stays on the widget.")
+    else if (look.kind == Kind.MUTE) {
         Choice("Turns off and on", Sound.CHOICES, look.action) { set(look.copy(action = it)) }
         Hint(if (look.action == Sound.MEDIA) "Music, videos and games go quiet. The phone still rings." else "The phone vibrates instead of ringing. Alarms and music still play.")
     } else Choice("Opens the camera for", listOf("photo" to "Photos", "video" to "Videos"), look.action) { set(look.copy(action = it)) }
@@ -336,7 +343,7 @@ private fun Pictures(
                     modifier = Modifier.clip(RoundedCornerShape(22.dp)).selectable(on, role = Role.RadioButton, onClick = { onPick(key) }).padding(4.dp)
                 ) {
                     Box(Modifier.border(2.5.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(20.dp)).padding(5.dp)) {
-                        WidgetPreview(l, minute, null, Modifier.width(width), Shape(if (l.kind == Kind.ASK) 4f else if (l.kind.wide) 2f else 1f),
+                        WidgetPreview(l, minute, null, Modifier.width(width), Shape(if (l.kind == Kind.ASK) 4f else if (l.kind.wide) 2f else if (l.kind == Kind.CALC) 0.86f else 1f),
                             behind = if (l.standsAlone() && !l.seeThrough) null else BEHIND[0].first, pad = 4.dp, size = 240)
                     }
                     Text(label, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,

@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The card with its keys is one picture, and what stands above them another, so that a key press
+     has little to redraw. The tap areas are in parts of 1000 that match CalcRenderer. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="ltr">
+
+    <ImageView
+        android:id="@+id/widget_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:weightSum="1000">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="30" />
+
+        <ImageView
+            android:id="@+id/calc_show"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="250"
+            android:scaleType="fitXY" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="138"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal"
+            android:weightSum="1000">
+
+            <FrameLayout
+                android:id="@+id/key_0"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="Clear" />
+
+            <FrameLayout
+                android:id="@+id/key_1"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="Delete" />
+
+            <FrameLayout
+                android:id="@+id/key_2"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="Percent" />
+
+            <FrameLayout
+                android:id="@+id/key_3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="Divide" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="138"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal"
+            android:weightSum="1000">
+
+            <FrameLayout
+                android:id="@+id/key_4"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="7" />
+
+            <FrameLayout
+                android:id="@+id/key_5"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="8" />
+
+            <FrameLayout
+                android:id="@+id/key_6"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="9" />
+
+            <FrameLayout
+                android:id="@+id/key_7"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="Times" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="138"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal"
+            android:weightSum="1000">
+
+            <FrameLayout
+                android:id="@+id/key_8"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="4" />
+
+            <FrameLayout
+                android:id="@+id/key_9"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="5" />
+
+            <FrameLayout
+                android:id="@+id/key_10"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="6" />
+
+            <FrameLayout
+                android:id="@+id/key_11"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="Minus" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="138"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal"
+            android:weightSum="1000">
+
+            <FrameLayout
+                android:id="@+id/key_12"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="1" />
+
+            <FrameLayout
+                android:id="@+id/key_13"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="2" />
+
+            <FrameLayout
+                android:id="@+id/key_14"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="3" />
+
+            <FrameLayout
+                android:id="@+id/key_15"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="Plus" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="138"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal"
+            android:weightSum="1000">
+
+            <FrameLayout
+                android:id="@+id/key_16"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="Bracket" />
+
+            <FrameLayout
+                android:id="@+id/key_17"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="0" />
+
+            <FrameLayout
+                android:id="@+id/key_18"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="Point" />
+
+            <FrameLayout
+                android:id="@+id/key_19"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="230"
+                android:background="@drawable/key_press"
+                android:contentDescription="Equals" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="30" />
+    </LinearLayout>
+</FrameLayout>

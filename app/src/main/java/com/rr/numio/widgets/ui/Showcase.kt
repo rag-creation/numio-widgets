@@ -17,7 +17,7 @@ enum class Group(val label: String, vararg val kinds: Kind) {
     PHOTOS("Photos", Kind.PHOTO),
     WORDS("Quotes", Kind.QUOTE),
     DAYS("Sky and days", Kind.MOON, Kind.STAR, Kind.COUNTDOWN, Kind.YEAR, Kind.DATE),
-    HANDY("Handy", Kind.BATTERY, Kind.MUTE, Kind.CAMERA, Kind.ASK)
+    HANDY("Handy", Kind.BATTERY, Kind.ALARM, Kind.CALC, Kind.MUTE, Kind.CAMERA, Kind.TIDE, Kind.ASK)
 }
 
 /** A big one at the top, on its own colour and with a line about it. */
@@ -130,6 +130,10 @@ object Showcase {
         Show(type("tall", INK, BRICK, AMBER, layout = "badge"), TALL),
         Show(Look.default(Kind.MUTE)),
         Show(Look.default(Kind.CAMERA).copy(first = CREAM, back = Look.BLACK)),
+        Show(Look.default(Kind.CALC), TALL),
+        Show(Look.default(Kind.ALARM)),
+        Show(Look.default(Kind.TIDE), 2f),
+        Show(Look.default(Kind.TIDE, "sea"), 2f),
         Show(Look(Kind.POSTER, "bold"), 2f, Color(PLUM))
     )
 
@@ -176,9 +180,10 @@ object Showcase {
         Block.Row(listOf(Show(of(Kind.CLOCK, "loop", INK, CREAM)), Show(of(Kind.BATTERY, "petals", PINK, PLUM)), Show(of(Kind.CLOCK, "orbit", CORAL, CREAM, Look.SHAPE_CIRCLE)))),
         Block.Side(Show(of(Kind.BATTERY, "cell", INK, CREAM), TALL), Show(Look.default(Kind.MUTE)), Show(Look.default(Kind.CAMERA).copy(first = CREAM, back = Look.BLACK)), left = false),
         Block.Wide(Show(Look.default(Kind.QUOTE, "swiss"), 2f)),
-        Block.Side(Show(of(Kind.YEAR, "garden", AMBER, FOREST), TALL), Show(of(Kind.CLOCK, "giant", LAVENDER, INK)), Show(Look.default(Kind.STAR, "pixel").copy(back = INK, time = false))),
-        Block.Wide(Show(Look(Kind.POSTER, "sketch"), 2f)),
-        Block.Row(listOf(Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)), Show(of(Kind.CLOCK, "words", CORAL, CREAM), TALL)))
+        Block.Side(Show(Look.default(Kind.CALC), TALL), Show(Look.default(Kind.ALARM)), Show(of(Kind.YEAR, "garden", AMBER, FOREST))),
+        Block.Wide(Show(Look.default(Kind.TIDE), 2f)),
+        Block.Row(listOf(Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)), Show(of(Kind.CLOCK, "words", CORAL, CREAM), TALL))),
+        Block.Wide(Show(Look(Kind.POSTER, "sketch"), 2f))
     )
 
     fun of(group: Group): List<Show> = if (group == Group.BEST) blocks.flatMap { it.shows } else arrange(designs.filter { it.look.kind in group.kinds || (group == Group.CLOCKS && it.look.kind == Kind.PHOTO && it.look.style == "clock") })
@@ -196,9 +201,9 @@ object Showcase {
                 look.pattern != "plain" -> PhotoRenderer.PATTERNS.firstOrNull { it.first == look.pattern }?.second?.lowercase() ?: ""
                 else -> "digits"
             }
-            look.kind.isButton -> look.kind.label
+            look.kind.acts && look.kind != Kind.TIDE -> look.kind.label
             look.kind == Kind.YEAR -> "Year garden"
-            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.PHOTO, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
+            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.PHOTO, Kind.TIDE, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
             else -> style
         }
     }
