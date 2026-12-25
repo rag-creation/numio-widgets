@@ -439,7 +439,8 @@ class WidgetsTest {
             b2.finish()
         }
         drag(v.width - 100f to 70f)
-        wait()
+        // The cut-out is saved on another thread, which takes longer on a busy machine
+        for (i in 1..400) { wait(1); if (got != "nothing yet") break }
         val mask = Photos.load(context, got ?: "", 5000)
         assertTrue("got $got", mask != null)
         fun solid(px: Int, py: Int) = mask!!.getPixel(px * mask.width / 600, py * mask.height / 800) ushr 24
