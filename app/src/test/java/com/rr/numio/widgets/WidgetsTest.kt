@@ -720,6 +720,16 @@ class WidgetsTest {
             File(out, "water_${font}_$layout.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         save("water_wide", Look(Kind.TYPE, "pixel", layout = "water"), w = 700, h = 300)
+        // The little man has a pose for every minute, and never leaves the card
+        val loop = Look(Kind.CLOCK, "loop", first = 0xFFD9482F.toInt(), back = Look.CREAM)
+        val sheet = Bitmap.createBitmap(10 * 160, 6 * 160, Bitmap.Config.ARGB_8888)
+        for (m in 0..59) {
+            val pose = com.rr.numio.widgets.draw.LoopRenderer.pose(m)
+            for (p in pose.lines.flatten() + pose.head) assertTrue("minute $m $p", kotlin.math.abs(p.x) < 132f && kotlin.math.abs(p.y) < 132f)
+            val at = java.util.Calendar.getInstance().apply { set(2026, 11, 25, 10, m, 0) }.timeInMillis
+            Canvas(sheet).drawBitmap(Now.at(at) { WidgetUpdater.render(context, loop, 156, 156) }, m % 10 * 160f, m / 10 * 160f, null)
+        }
+        File(File("build/previews").apply { mkdirs() }, "loop.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val cell = Look(Kind.BATTERY, "cell", first = 0xFF191815.toInt(), back = Look.CREAM)
         for ((n, b) in listOf("73" to Battery(73, false), "low" to Battery(9, false), "charging" to Battery(48, true), "full" to Battery(100, true), "one" to Battery(1, false), "unknown" to Battery(null, false)))
             for ((w, h) in listOf(350 to 350, 350 to 521, 350 to 236, 740 to 236)) save("cell_${n}_${w}x$h", cell, b, w, h)

@@ -65,8 +65,8 @@ object BatteryRenderer {
         when {
             // 4×1: the number first, and one long battery after it
             w > h * 2.2f -> {
-                val end = level(context, c, b, 44f, 150f, 138f, w * 0.34f, ink, shadow, Paint.Align.LEFT)
-                note(context, c, note, 48f, 248f, 34f, w * 0.34f, ink, shadow, Paint.Align.LEFT)
+                val number = level(context, c, b, 44f, 150f, 138f, w * 0.34f, ink, shadow, Paint.Align.LEFT)
+                val end = maxOf(number, 48f + note(context, c, note, 48f, 248f, 34f, w * 0.34f, ink, shadow, Paint.Align.LEFT))
                 battery(c, RectF(end + 44f, 66f, w - 40f, h - 66f), b, color, ink, shadow, 10)
             }
             w > h * 1.2f -> {
@@ -76,10 +76,10 @@ object BatteryRenderer {
                 note(context, c, note, x + 3f, 216f, 30f, room, ink, shadow, Paint.Align.LEFT)
             }
             h > w * 1.2f -> {
-                val foot = if (small) 150f else 142f
+                val foot = if (small) 150f else 160f
                 val tall = h - 40f - foot; val wide = (tall * 0.52f).coerceAtMost(150f)
                 battery(c, RectF(w / 2f - wide / 2f, 40f, w / 2f + wide / 2f, 40f + tall), b, color, ink, shadow, 5)
-                level(context, c, b, w / 2f, h - if (small) 78f else 86f, if (small) 118f else 84f, w - 60f, ink, shadow, Paint.Align.CENTER, sign = !small)
+                level(context, c, b, w / 2f, h - if (small) 78f else 104f, if (small) 118f else 84f, w - 60f, ink, shadow, Paint.Align.CENTER, sign = !small)
                 note(context, c, note, w / 2f, h - 33f, 25f, w - 60f, ink, shadow, Paint.Align.CENTER)
             }
             else -> {
@@ -105,11 +105,12 @@ object BatteryRenderer {
         return left + all
     }
 
-    private fun note(context: Context, c: Canvas, words: String, x: Float, y: Float, size: Float, room: Float, ink: Int, shadow: Boolean, align: Paint.Align) {
-        if (words.isEmpty()) return
+    private fun note(context: Context, c: Canvas, words: String, x: Float, y: Float, size: Float, room: Float, ink: Int, shadow: Boolean, align: Paint.Align): Float {
+        if (words.isEmpty()) return 0f
         val p = text(context, R.font.inter_tight, size, faint(ink, 200), align, shadow)
         fitWidth(p, words, room)
         c.drawText(words, x, y, p)
+        return p.measureText(words)
     }
 
     /** A battery in [box], standing up or lying down, whichever way the box is longer. */
@@ -145,7 +146,7 @@ object BatteryRenderer {
         c.restore()
         if (b.charging) {
             // The bolt stands free of the blocks behind it
-            val size = min(w * 0.72f, h * 0.5f)
+            val size = min(w * 0.6f, h * 0.5f)
             val x = box.centerX() - if (lying) tip / 2f else 0f; val y = box.centerY() + if (lying) 0f else tip / 2f
             bolt(c, x, y, size, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.FILL_AND_STROKE; strokeWidth = line * 2.2f; strokeJoin = Paint.Join.ROUND

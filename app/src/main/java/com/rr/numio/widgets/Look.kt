@@ -179,7 +179,7 @@ data class Look(
             )
             Kind.TYPE -> com.rr.numio.widgets.draw.TypeFonts.fonts.map { it.first to it.second }
             Kind.CLOCK -> listOf(
-                "dial" to "Dial", "split" to "Split", "giant" to "Giant",
+                "dial" to "Dial", "loop" to "In the loop", "split" to "Split", "giant" to "Giant",
                 "words" to "Words", "orbit" to "Orbit", "quiet" to "Quiet"
             )
             Kind.BATTERY -> listOf(

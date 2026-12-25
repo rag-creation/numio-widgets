@@ -21,7 +21,7 @@
 
 - **Poster clock** (4×2): Sketch, Bubble, Bloom, Sadhya, Marker and Bold
 - **Type clock** (2×2): 9 fonts, 4 layouts (one is a water reflection), two colours
-- **Shape clock** (2×2): Dial, Split, Giant, Words, Orbit and Quiet
+- **Shape clock** (2×2): Dial, In the loop, Split, Giant, Words, Orbit and Quiet
 - **Battery** (2×2): Cell, Tank, Hundred dots, Petals, Ring and Words
 - **Moon** (2×2): Photo, Drawn and Dots
 - **Year garden** (2×2): one more flower opens every week

@@ -19,6 +19,7 @@ import kotlin.math.sin
 /**
  * Clock designs built from plain shapes and big type, drawn on a [Board] shaped like the widget:
  *  - Dial: an analog clock with two thick hands
+ *  - In the loop: a little man on the minute hand
  *  - Split: hours on one half, minutes on the other
  *  - Giant: an hour so big it runs off the card
  *  - Words: the time written out
@@ -35,12 +36,13 @@ object ClockRenderer {
         val card = look.card
         if (card) {
             board.drawCard(fill(look.backPaint))
-            board.fitInside(round = look.style == "dial" || look.style == "orbit")
+            board.fitInside(round = look.style == "dial" || look.style == "orbit" || look.style == "loop")
         }
         val face = Face(context, board, now, look.is24(context), look.first,
             back = look.back, ink = if (card) inkOn(look.back) else Look.CREAM, shadow = look.needsShadow,
             card = card, small = small)
         when (look.style) {
+            "loop" -> loop(face)
             "split" -> split(face)
             "giant" -> giant(face)
             "words" -> words(face)
@@ -92,6 +94,12 @@ object ClockRenderer {
         hand(minute * 6f, 92f, 14f, color)
         c.drawCircle(0f, 0f, 15f, fill(color))
         c.drawCircle(0f, 0f, 5.5f, fill(if (card) back else INK))
+    }
+
+    // ── In the loop ─────────────────────────────────────────────────────────
+    private fun loop(f: Face) = with(f) {
+        c.translate(w / 2f, h / 2f)
+        LoopRenderer.draw(context, c, hour, minute, if (card) seenOn(color, back) else color, ink, if (card) back else INK, shadow, small)
     }
 
     // ── Split ───────────────────────────────────────────────────────────────

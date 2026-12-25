@@ -42,6 +42,7 @@ object Showcase {
     private const val NIGHT = 0xFF14213A.toInt()
     private const val FOREST = Look.FOREST
     private const val PLUM = 0xFF4A3B73.toInt()
+    private const val RED = 0xFFD9482F.toInt()
     private const val BRICK = 0xFF7A2E2A.toInt()
     private const val COBALT = 0xFF1F3A8A.toInt()
     private const val CORAL = 0xFFFF7A5C.toInt()
@@ -87,6 +88,7 @@ object Showcase {
         Show(type("choko", AMBER, CREAM, BRICK), TALL),
         Show(Look(Kind.DATE, "tearoff", first = CORAL), 1f, Color(MOONLIGHT)),
         Show(of(Kind.CLOCK, "split", AMBER, INK), TALL),
+        Show(of(Kind.CLOCK, "loop", RED, CREAM)),
         Show(of(Kind.BATTERY, "ring", AMBER, COBALT, Look.SHAPE_CIRCLE)),
         Show(Look(Kind.POSTER, "bloom"), 2f),
         Show(of(Kind.CLOCK, "giant", LAVENDER, INK)),
@@ -155,6 +157,7 @@ object Showcase {
     val heroes = listOf(
         Hero(Show(photoClock("depth", "tube").copy(scene = false, place = 0f, size = 1f)), "Behind you", "The time inside your own photo", Color(BRICK)),
         Hero(Show(Look.default(Kind.STAR).copy(card = false, time = false)), "A star for tonight", "Its light changes every minute", Color(NIGHT), sways = true),
+        Hero(Show(of(Kind.CLOCK, "loop", AMBER, NIGHT).copy(card = false)), "In the loop", "He hangs on, every minute of the day", Color(0xFF1F5A5E)),
         Hero(Show(Look.default(Kind.PHOTO, "torn")), "Taped to your screen", "Your photo, torn out by hand", Color(FOREST)),
         Hero(Show(Look.default(Kind.QUOTE, "big").copy(card = false, first = CREAM, second = AMBER), 1f), "Say it big", "Your own words, set seven ways", Color(BRICK)),
         Hero(Show(Look.default(Kind.COUNTDOWN, "fireworks").copy(card = false)), "Something to look forward to", "Days until New Year, or your own day", Color(PLUM))
@@ -169,7 +172,7 @@ object Showcase {
         Block.Side(Show(photoClock("depth", "tube").copy(place = 0f, size = 1f, dated = true), TALL), Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
             Show(Look(Kind.DATE, "tearoff", first = CORAL), 1f, Color(MOONLIGHT)), left = false),
         Block.Wide(Show(Look(Kind.ASK, "pill", first = AMBER, back = INK), 4.6f, Color(AMBER))),
-        Block.Row(listOf(Show(of(Kind.CLOCK, "dial", AMBER, INK, Look.SHAPE_FLOWER)), Show(of(Kind.BATTERY, "petals", PINK, PLUM)), Show(of(Kind.CLOCK, "orbit", CORAL, CREAM, Look.SHAPE_CIRCLE)))),
+        Block.Row(listOf(Show(of(Kind.CLOCK, "loop", RED, CREAM)), Show(of(Kind.BATTERY, "petals", PINK, PLUM)), Show(of(Kind.CLOCK, "orbit", CORAL, CREAM, Look.SHAPE_CIRCLE)))),
         Block.Wide(Show(Look.default(Kind.QUOTE, "swiss"), 2f)),
         Block.Side(Show(of(Kind.YEAR, "garden", AMBER, FOREST), TALL), Show(of(Kind.CLOCK, "giant", LAVENDER, INK)), Show(Look.default(Kind.STAR, "pixel").copy(back = INK, time = false))),
         Block.Wide(Show(Look(Kind.POSTER, "sketch"), 2f)),
