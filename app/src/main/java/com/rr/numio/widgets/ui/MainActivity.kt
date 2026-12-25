@@ -302,7 +302,7 @@ private fun About(onBack: () -> Unit) {
             Fact("Private", "No internet, no ads, no tracking. What you type in the Ask bar is never saved. The app sees only the photos you choose.")
             Fact("Light", "Widgets redraw once a minute and never wake the phone. If your phone puts this app to sleep, " +
                 "the clocks stop, so keep it out of your phone's list of sleeping apps.")
-            Fact("Open", "Free and open source, GPL-3.0. Moon filmed by RR.")
+            Fact("Open", "Free and open source, GPL-3.0. I filmed the moon myself.")
             Text("Version ${BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 32.dp))
         }
