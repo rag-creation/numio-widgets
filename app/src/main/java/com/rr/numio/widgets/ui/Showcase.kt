@@ -159,7 +159,7 @@ object Showcase {
         Hero(Show(of(Kind.CLOCK, "loop", INK, AMBER)), "In the loop", "He holds on, every second of the day", Color(AMBER)),
         Hero(Show(Look.default(Kind.PHOTO, "torn")), "Taped to your screen", "Your photo, torn out by hand", Color(FOREST)),
         Hero(Show(Look.default(Kind.QUOTE, "big").copy(card = false, first = CREAM, second = AMBER), 1f), "Say it big", "Your own words, set seven ways", Color(BRICK)),
-        Hero(Show(Look.default(Kind.COUNTDOWN, "fireworks").copy(card = false)), "Something to look forward to", "Days until New Year, or your own day", Color(PLUM))
+        Hero(Show(Look.default(Kind.COUNTDOWN, "fireworks").copy(card = false)), "Something to look forward to", "The next celebration, or your own day", Color(PLUM))
     )
 
     /** The first page: every kind of widget, few of each, in different sizes. */

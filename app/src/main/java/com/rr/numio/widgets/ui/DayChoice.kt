@@ -27,15 +27,15 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-/** Which day a countdown is for: New Year, Christmas, or any day with a name. */
+/** Which day a countdown is for: the next celebration, New Year, Christmas, or any day with a name. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DayChoice(look: Look, onChange: (Look) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    val own = look.day != Countdown.NEW_YEAR && look.day != Countdown.CHRISTMAS
+    val own = look.day !in listOf(Countdown.NEXT, Countdown.NEW_YEAR, Countdown.CHRISTMAS)
     val date = Countdown.date(look) ?: LocalDate.now()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Choice("Counting to", listOf(Countdown.NEW_YEAR to "New Year", Countdown.CHRISTMAS to "Christmas", "own" to "My own day"),
+        Choice("Counting to", listOf(Countdown.NEXT to "Next celebration", Countdown.NEW_YEAR to "New Year", Countdown.CHRISTMAS to "Christmas", "own" to "My own day"),
             if (own) "own" else look.day) {
             if (it != "own") onChange(look.copy(day = it))
             else if (!own) {
@@ -43,6 +43,7 @@ internal fun DayChoice(look: Look, onChange: (Look) -> Unit) {
                 picking = true
             }
         }
+        if (look.day == Countdown.NEXT) Hint("New Year, Valentine's Day, Easter, Halloween and Christmas. When one is over, it counts to the next one by itself.")
         if (own) {
             OutlinedTextField(
                 look.title, { onChange(look.copy(title = it.take(Countdown.LONGEST_TITLE))) },
@@ -52,7 +53,7 @@ internal fun DayChoice(look: Look, onChange: (Look) -> Unit) {
                 Text(date.format(DateTimeFormatter.ofPattern("d MMMM yyyy")), color = MaterialTheme.colorScheme.onBackground)
             }
             Toggle("Every year", look.yearly) { onChange(look.copy(yearly = it)) }
-            if (look.yearly) Text("For days that keep the same date. Eid and Easter move, so set those again each year.",
+            if (look.yearly) Text("For days that keep the same date. Eid and Diwali move, so set those again each year.",
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

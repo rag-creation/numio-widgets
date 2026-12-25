@@ -55,8 +55,8 @@ data class Look(
     val cool: Boolean = false,
     /** Star only: write the time under it */
     val time: Boolean = true,
-    /** Countdown only: New Year, Christmas or a date like 2027-04-15 */
-    val day: String = Countdown.NEW_YEAR,
+    /** Countdown only: the next celebration, New Year, Christmas or a date like 2027-04-15 */
+    val day: String = Countdown.NEXT,
     /** Countdown only: the name of your own day */
     val title: String = "",
     /** Countdown only: your own day comes back every year */
@@ -249,7 +249,7 @@ data class Look(
                 glow = o.optBoolean("glow", d.glow),
                 cool = o.optBoolean("cool", d.cool),
                 time = o.optBoolean("time", d.time),
-                day = o.optString("day", d.day),
+                day = o.optString("day", Countdown.NEW_YEAR),
                 title = o.optString("title", d.title),
                 yearly = o.optBoolean("yearly", d.yearly),
                 photos = o.optJSONArray("photos")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.photos,

@@ -165,7 +165,7 @@ class WidgetsTest {
 
     @Test fun countsDownCorrectly() {
         val zone = java.time.ZoneId.of("Asia/Dubai")
-        val year = Look.default(Kind.COUNTDOWN)
+        val year = Look.default(Kind.COUNTDOWN).copy(day = Countdown.NEW_YEAR)
         fun at(look: Look, time: String) = Countdown.of(look, java.time.LocalDateTime.parse(time).atZone(zone).toInstant().toEpochMilli(), zone)
         fun said(look: Look, time: String) = at(look, time).let { "${it.number} ${it.unit} ${it.rest}" }
         assertEquals("8 days to New Year", said(year, "2026-12-24T18:56:30"))
@@ -186,12 +186,37 @@ class WidgetsTest {
         assertEquals(own, Look.fromJson(own.toJson()))
     }
 
+    /** After one celebration comes the next, and a widget saved before this keeps its day. */
+    @Test fun nextCelebration() {
+        val zone = java.time.ZoneId.of("Asia/Dubai")
+        val look = Look.default(Kind.COUNTDOWN)
+        fun at(day: String, l: Look = look) = Countdown.of(l, java.time.LocalDate.parse(day).atTime(12, 0).atZone(zone).toInstant().toEpochMilli(), zone)
+        for ((day, want) in listOf("2026-12-25" to "Happy Christmas", "2027-01-01" to "Happy New Year 2027", "2027-02-14" to "Happy Valentine's Day",
+            "2027-03-28" to "Happy Easter", "2027-10-31" to "Happy Halloween", "2027-12-25" to "Happy Christmas", "2028-01-01" to "Happy New Year 2028")) {
+            assertTrue(day, at(day).isToday); assertEquals(want, at(day).greeting)
+        }
+        for ((day, want) in listOf("2026-12-26" to "6 days to New Year", "2027-01-02" to "43 days to Valentine's Day", "2027-02-15" to "41 days to Easter",
+            "2027-03-29" to "216 days to Halloween", "2027-11-01" to "54 days to Christmas", "2028-02-29" to "47 days to Easter"))
+            at(day).let { assertEquals(want, "${it.number} ${it.unit} ${it.rest}") }
+        for ((year, day) in listOf(2024 to "2024-03-31", 2025 to "2025-04-20", 2026 to "2026-04-05", 2027 to "2027-03-28", 2028 to "2028-04-16", 2038 to "2038-04-25"))
+            assertEquals(day, Countdown.easter(year).toString())
+        assertEquals(look, Look.fromJson(look.toJson()))
+        val old = org.json.JSONObject(look.toJson()).apply { remove("day") }.toString()
+        assertEquals(Countdown.NEW_YEAR, Look.fromJson(old)!!.day)
+
+        val out = File("build/previews").apply { mkdirs() }
+        for ((style, _) in Look.styles(Kind.COUNTDOWN)) for ((n, day) in listOf("before" to "2027-01-02", "today" to "2027-02-14", "long" to "2027-03-29")) for ((w, h) in listOf(350 to 350, 350 to 521, 700 to 300))
+            File(out, "next_${style}_${n}_${w}x$h.png").outputStream().use {
+                com.rr.numio.widgets.draw.CountdownRenderer.render(context, w, h, look.copy(style = style), false, at(day)).compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+    }
+
     @Test fun drawCountdowns() {
         val out = File("build/previews").apply { mkdirs() }
         val zone = java.time.ZoneId.systemDefault()
         val times = listOf("far" to "2026-09-01T10:00", "week" to "2026-12-24T19:00", "hours" to "2026-12-31T06:26", "last" to "2026-12-31T23:18", "today" to "2027-01-01T08:00")
         for ((style, _) in Look.styles(Kind.COUNTDOWN)) for ((name, time) in times) {
-            val look = Look.default(Kind.COUNTDOWN, style)
+            val look = Look.default(Kind.COUNTDOWN, style).copy(day = Countdown.NEW_YEAR)
             val left = Countdown.of(look, java.time.LocalDateTime.parse(time).atZone(zone).toInstant().toEpochMilli(), zone)
             for ((w, h) in listOf(350 to 521, 350 to 350, 700 to 300, 160 to 160)) {
                 val pic = com.rr.numio.widgets.draw.CountdownRenderer.render(context, w, h, look, w == 160, left)
@@ -646,6 +671,7 @@ class WidgetsTest {
             .putExtra(BatteryManager.EXTRA_SCALE, 100).putExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_DISCHARGING))
         if (night) {
             shot("home_dark", com.rr.numio.widgets.ui.MainActivity::class.java)
+            shot("edit_next", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN, "words"))
             shot("edit_countdown", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN, "pookalam").copy(day = "2027-08-25", title = "Onam"))
             shot("edit_quote", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.QUOTE, "big").copy(texts = listOf("Make small things every day", "Follow the moon")))
             val mine = context.resources.openRawResource(R.drawable.moon_photo).readBytes()
