@@ -1,6 +1,7 @@
 package com.rr.numio.widgets.ui
 
 import android.content.Context
+import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -79,7 +80,15 @@ fun WidgetPreview(
     val ratio = shape.ratio
     val context = LocalContext.current
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
-    val newest by rememberUpdatedState(Triple(look, minute, shape))
+    // The bigger previews of a clock with a second hand move too, unless animations are off on the phone
+    var second by remember { mutableLongStateOf(0L) }
+    if (look.ticks && size >= 400) LaunchedEffect(Unit) {
+        if (Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f) while (true) {
+            delay(1_000 - System.currentTimeMillis() % 1_000 + 5)
+            second = System.currentTimeMillis() / 1_000
+        }
+    }
+    val newest by rememberUpdatedState(Triple(look, minute to second, shape))
     LaunchedEffect(Unit) {
         // While something is dragged, only the newest state is drawn, never a queue of old ones
         snapshotFlow { newest }.collect { (l, _, s) ->

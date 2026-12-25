@@ -1,6 +1,7 @@
 package com.rr.numio.widgets
 
 import android.content.Context
+import android.os.Build
 import android.text.format.DateFormat
 import org.json.JSONArray
 import org.json.JSONObject
@@ -84,6 +85,8 @@ data class Look(
     /** Photo frame only: the next photo every hour instead of every day */
     val hourly: Boolean = false,
     val hours: String = HOURS_PHONE,
+    /** In the loop only: he is on the second hand, not on the minute hand */
+    val seconds: Boolean = true,
     /** Ask bar only: package names of the picked apps, in order */
     val apps: List<String> = emptyList(),
     /** Ask bar only: use the one-colour version of app icons where there is one */
@@ -135,13 +138,16 @@ data class Look(
 
     /** The shape to draw: one that doesn't suit this design becomes "fill". */
     val drawnShape get() = if (shapes.any { it.first == shape }) shape else SHAPE_FILL
-    val usesHours get() = kind in listOf(Kind.POSTER, Kind.TYPE, Kind.CLOCK) || (kind == Kind.STAR && time && !isReflection) || (kind == Kind.PHOTO && style == "clock")
+    val isLoop get() = kind == Kind.CLOCK && style == "loop"
+    /** Has a second hand, which Android moves by itself since version 12 */
+    val ticks get() = isLoop && seconds && Build.VERSION.SDK_INT >= 31
+    val usesHours get() = !isLoop && (kind in listOf(Kind.POSTER, Kind.TYPE, Kind.CLOCK)) || (kind == Kind.STAR && time && !isReflection) || (kind == Kind.PHOTO && style == "clock")
 
     fun toJson(): String = JSONObject()
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
-        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours)
+        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours).put("seconds", seconds)
         .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
@@ -260,6 +266,7 @@ data class Look(
                 texts = o.optJSONArray("texts")?.let { a -> List(a.length()) { a.optString(it) } } ?: d.texts,
                 authors = o.optJSONArray("authors")?.let { a -> List(a.length()) { a.optString(it) } } ?: emptyList(),
                 hours = o.optString("hours", d.hours),
+                seconds = o.optBoolean("seconds", d.seconds),
                 apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
                 oneColour = o.optBoolean("oneColour", d.oneColour)
             )

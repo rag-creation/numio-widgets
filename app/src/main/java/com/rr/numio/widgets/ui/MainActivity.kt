@@ -234,6 +234,7 @@ private fun Heroes(minute: Long) {
     val pager = rememberPagerState { list.size }
     HorizontalPager(pager, contentPadding = PaddingValues(start = 16.dp, end = 44.dp), pageSpacing = GAP) { page ->
         val hero = list[page]
+        val ink = Color(inkOn(hero.back.toArgb()))
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 12.dp, topEnd = 56.dp, bottomEnd = 12.dp, bottomStart = 56.dp))
                 .background(hero.back).clickable(onClickLabel = "Choose") { choose(context, hero.show.look) }
@@ -247,8 +248,8 @@ private fun Heroes(minute: Long) {
                 Modifier.padding(horizontal = 26.dp).padding(top = if (hero.sways) 0.dp else 26.dp, bottom = if (hero.sways) 26.dp else 0.dp).fillMaxWidth()
                     .graphicsLayer { rotationZ = turn; transformOrigin = TransformOrigin(0.5f, 0f) },
                 Shape(hero.show.ratio), behind = null, size = 720)
-            Text(hero.title, fontFamily = Serif, fontSize = 27.sp, lineHeight = 30.sp, color = Color(Look.CREAM), modifier = Modifier.padding(start = 34.dp, end = 26.dp, top = 14.dp))
-            Text(hero.about, fontSize = 14.sp, color = Color(Look.CREAM).copy(alpha = 0.72f), minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(hero.title, fontFamily = Serif, fontSize = 27.sp, lineHeight = 30.sp, color = ink, modifier = Modifier.padding(start = 34.dp, end = 26.dp, top = 14.dp))
+            Text(hero.about, fontSize = 14.sp, color = ink.copy(alpha = 0.72f), minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 34.dp, end = 26.dp, top = 4.dp, bottom = 24.dp))
         }
     }

@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PointF
-import android.graphics.RectF
 import com.rr.numio.widgets.R
 import kotlin.math.PI
 import kotlin.math.cos
@@ -15,42 +14,90 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * In the loop: a clock with a little man on the minute hand. He hangs from it on the way down, walks on
- * top of it on the way up, climbs to the tip, waves at the full hour, and then it all starts again.
- * Every minute has its own pose. The middle of the clock is (0, 0).
+ * In the loop: a clock with a little man who can't get off.
+ *  - On the second hand he holds on while it turns him around, once a minute.
+ *  - On the minute hand he has a pose for every minute: he hangs from it on the way down, walks on top of it
+ *    on the way up, climbs to the tip and waves at the full hour. Then it all starts again.
+ * The middle of the clock is (0, 0), and all hands are drawn pointing up.
  */
-internal object LoopRenderer {
+internal class LoopRenderer(private val context: Context, private val man: Int, private val ink: Int, private val face: Int, private val shadow: Boolean, private val small: Boolean) {
 
-    fun draw(context: Context, c: Canvas, hour: Int, minute: Int, man: Int, ink: Int, eyes: Int, shadow: Boolean, small: Boolean) {
-        fun line(color: Int, width: Float) = fill(color, shadow).apply {
-            style = Paint.Style.STROKE; strokeWidth = width; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
-        }
-        val number = text(context, R.font.inter_tight, if (small) 40f else 32f, ink, Paint.Align.CENTER, shadow)
+    private fun line(color: Int, width: Float) = fill(color, shadow).apply {
+        style = Paint.Style.STROKE; strokeWidth = width; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+    }
+
+    /** The whole clock. Without a [second], he is on the minute hand. */
+    fun all(c: Canvas, hour: Int, minute: Int, second: Int?) {
+        dial(c)
+        fun turned(degrees: Float, draw: (Canvas) -> Unit) { c.save(); c.rotate(degrees); draw(c); c.restore() }
+        turned((hour % 12) * 30f + minute * 0.5f, ::hourHand)
+        if (second != null) {
+            turned(minute * 6f + second * 0.1f, ::minuteHand)
+            turned(second * 6f, ::secondHand)
+        } else onMinuteHand(c, minute)
+    }
+
+    fun dial(c: Canvas) {
+        c.drawCircle(0f, 0f, 139f, line(ink, 5.5f))
+        val number = text(context, R.font.inter_tight, if (small) 34f else 28f, ink, Paint.Align.CENTER, shadow)
         for (i in 0 until 12) {
             val a = i * PI.toFloat() / 6f; val x = sin(a); val y = -cos(a)
-            if (i % 3 == 0) c.drawText(if (i == 0) "12" else "$i", x * 121f, middle(number, y * 121f), number)
-            else c.drawLine(x * 117f, y * 117f, x * 128f, y * 128f, line(ink, 5f))
+            if (i % 3 == 0) c.drawText(if (i == 0) "12" else "$i", x * 114f, middle(number, y * 114f), number)
+            else c.drawLine(x * 112f, y * 112f, x * 124f, y * 124f, line(ink, 4.8f))
         }
-        val turn = (hour % 12 + minute / 60f) * PI.toFloat() / 6f
-        c.drawLine(0f, 0f, sin(turn) * 50f, -cos(turn) * 50f, line(ink, 13f))
+    }
 
+    fun hourHand(c: Canvas) = c.drawLine(0f, 0f, 0f, -52f, line(ink, 12f))
+
+    fun minuteHand(c: Canvas) = c.drawLine(0f, 0f, 0f, -86f, line(ink, 8f))
+
+    fun secondHand(c: Canvas) {
+        c.save()
+        // Thought out for ten seconds past, when he simply hangs down
+        c.rotate(-60f)
+        val u = PointF(sin(PI.toFloat() / 3f), -0.5f)
+        c.drawLine(0f, 0f, u.x * 99f, u.y * 99f, line(man, 4.5f))
+        val p = line(man, if (small) 6f else 4.8f)
+        val body = Path().apply {
+            moveTo(39f, -22.5f); quadTo(43f, 10f, 65f, 17f)            // one arm
+            moveTo(71f, -41f); quadTo(80f, 8f, 65f, 17f)               // the other
+            quadTo(75f, 31f, 66f, 46f)                                 // the back
+            lineTo(46f, 34f); lineTo(37f, 56f); lineTo(29f, 51f)       // legs that kick
+            moveTo(66f, 46f); lineTo(51f, 60f); lineTo(67f, 78f); lineTo(60f, 84f)
+        }
+        c.drawPath(body, p)
+        c.drawCircle(39f, -22.5f, 5f, fill(man)); c.drawCircle(71f, -41f, 5f, fill(man))
+        head(c, 61f, 2f, 15f, -1f, -0.4f)
+        c.restore()
+        c.drawCircle(0f, 0f, 11f, fill(ink))
+    }
+
+    private fun head(c: Canvas, x: Float, y: Float, r: Float, lookX: Float, lookY: Float) {
+        c.drawCircle(x, y, r, fill(face))
+        c.drawCircle(x, y, r, line(man, if (small) 5.5f else 4.5f))
+        for (k in listOf(-0.24f, 0.24f)) {
+            val ex = x + r * (lookX * 0.28f + k); val ey = y + r * lookY * 0.28f
+            c.drawLine(ex, ey - r * 0.13f, ex, ey + r * 0.13f, fill(man).apply { style = Paint.Style.STROKE; strokeWidth = r * 0.2f; strokeCap = Paint.Cap.ROUND })
+        }
+    }
+
+    private fun onMinuteHand(c: Canvas, minute: Int) {
+        c.save()
+        c.scale(0.94f, 0.94f)
         val pose = pose(minute)
         c.drawLine(0f, 0f, pose.hand.x * 90f, pose.hand.y * 90f, line(ink, 6f))
         c.drawCircle(0f, 0f, 12f, fill(ink))
-        val limb = line(man, if (small) 6.5f else 5.2f)
         val body = Path()
         for (l in pose.lines) l.forEachIndexed { i, p -> if (i == 0) body.moveTo(p.x, p.y) else body.lineTo(p.x, p.y) }
-        c.drawPath(body, limb)
+        c.drawPath(body, line(man, if (small) 6f else 4.8f))
         pose.fists.forEach { c.drawCircle(it.x, it.y, 5f, fill(man)) }
-        c.drawCircle(pose.head.x, pose.head.y, 12f, fill(man))
-        for (k in listOf(-3.5f, 3.5f)) {
-            val x = pose.head.x + pose.look.x * 3f + k; val y = pose.head.y + pose.look.y * 3f - 1f
-            c.drawOval(RectF(x - 1.8f, y - 3.1f, x + 1.8f, y + 3.1f), fill(eyes))
-        }
+        head(c, pose.head.x, pose.head.y, 12f, pose.look.x, pose.look.y)
+        c.restore()
     }
 
     class Pose(val hand: PointF, val lines: List<List<PointF>>, val fists: List<PointF>, val head: PointF, val look: PointF)
 
+    companion object {
     /** An arm or leg of two equal bones between [a] and [b]; [side] says which way the elbow or knee points. */
     private fun limb(a: PointF, b: PointF, bone: Float, side: Int): List<PointF> {
         val dx = b.x - a.x; val dy = b.y - a.y
@@ -110,5 +157,6 @@ internal object LoopRenderer {
                     if (top) listOf(h2) else listOf(h1, h2), at(70f, 17f), if (top) PointF(0.3f, 0.2f) else PointF(-0.8f, -0.8f))
             }
         }
+    }
     }
 }

@@ -2,6 +2,7 @@ package com.rr.numio.widgets.ui
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -236,7 +237,7 @@ private enum class Page {
             if (look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.ASK)) add(CONTENT)
             add(DESIGN)
             if (look.usesFirst || look.usesSecond || look.usesBack || look.canHideCard) add(COLOUR)
-            if (look.usesHours || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)) add(MORE)
+            if (look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)) add(MORE)
         }
     }
 }
@@ -277,6 +278,10 @@ private fun ColourPage(look: Look, set: (Look) -> Unit) {
 
 @Composable
 private fun MorePage(look: Look, set: (Look) -> Unit) = Panel {
+    if (look.isLoop) {
+        Choice("He holds on to", listOf("second" to "Second hand", "minute" to "Minute hand"), if (look.seconds) "second" else "minute") { set(look.copy(seconds = it == "second")) }
+        Hint(if (look.seconds) "He goes around once a minute, upside down too." else "He hangs, walks and climbs, with a new pose every minute.")
+    }
     if (look.kind == Kind.ASK) Toggle("One-colour icons", look.oneColour) { set(look.copy(oneColour = it)) }
     if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }
     if (look.kind == Kind.STAR) {

@@ -34,12 +34,37 @@ class WidgetsTest {
 
     @Test fun looksSurviveSaving() {
         val look = Look(Kind.TYPE, "tall", first = 0xFF123456.toInt(), second = -1, back = 5, card = false, seeThrough = true,
-            layout = "badge", outline = true, shape = Look.SHAPE_LEAF, south = true, moonName = false, glow = true, cool = true, apps = listOf("a.b", "c.d"), oneColour = false, hours = Look.HOURS_24)
+            layout = "badge", outline = true, shape = Look.SHAPE_LEAF, south = true, moonName = false, glow = true, cool = true, apps = listOf("a.b", "c.d"), oneColour = false, hours = Look.HOURS_24, seconds = false)
         assertEquals(look, Look.fromJson(look.toJson()))
         assertNull(Look.fromJson("rubbish"))
         assertNull(Look.fromJson(null))
         // A design that no longer exists falls back instead of crashing
         assertEquals("sketch", Look.fromJson("""{"kind":"POSTER","style":"gone"}""")?.style)
+    }
+
+    /** The clock with a second hand, drawn by Android's own clock from what is sent to the home screen. */
+    @Test @Config(sdk = [31, 35]) fun secondHandClock() {
+        val out = File("build/previews").apply { mkdirs() }
+        val base = Look(Kind.CLOCK, "loop", first = 0xFF191815.toInt(), back = Look.CREAM)
+        assertTrue(base.ticks && !base.copy(seconds = false).ticks)
+        for ((n, l) in listOf("card" to base, "clear" to base.copy(card = false, first = Look.AMBER), "circle" to base.copy(shape = Look.SHAPE_CIRCLE), "flower" to base.copy(shape = Look.SHAPE_FLOWER)))
+            for ((w, h) in listOf(350 to 350, 350 to 521, 900 to 1000)) {
+                val activity = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+                val root = WidgetUpdater.views(context, l, w, h).apply(activity, android.widget.FrameLayout(activity))
+                activity.setContentView(root, android.view.ViewGroup.LayoutParams(w, h))
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(30))
+                root.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+                root.layout(0, 0, w, h)
+                val pic = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); root.draw(Canvas(pic))
+                File(out, "tick_${android.os.Build.VERSION.SDK_INT}_${n}_${w}x$h.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                // The ring really reaches the edges, so the clock isn't smaller than its card
+                if (n == "clear") { val y = h / 2; assertTrue("$w $h", (0 until w / 8).any { pic.getPixel(it, y) ushr 24 > 200 }) }
+                activity.finish()
+            }
+        for (s in 0..59 step 5) {
+            val at = java.util.Calendar.getInstance().apply { set(2026, 11, 25, 10, 9, s) }.timeInMillis
+            File(out, "turn_${s.toString().padStart(2, '0')}.png").outputStream().use { o -> Now.at(at) { WidgetUpdater.render(context, base, 300, 300) }.compress(Bitmap.CompressFormat.PNG, 100, o) }
+        }
     }
 
     @Test fun eachWidgetKeepsItsOwnLook() {
@@ -721,7 +746,7 @@ class WidgetsTest {
         }
         save("water_wide", Look(Kind.TYPE, "pixel", layout = "water"), w = 700, h = 300)
         // The little man has a pose for every minute, and never leaves the card
-        val loop = Look(Kind.CLOCK, "loop", first = 0xFFD9482F.toInt(), back = Look.CREAM)
+        val loop = Look(Kind.CLOCK, "loop", first = 0xFF191815.toInt(), back = Look.CREAM, seconds = false)
         val sheet = Bitmap.createBitmap(10 * 160, 6 * 160, Bitmap.Config.ARGB_8888)
         for (m in 0..59) {
             val pose = com.rr.numio.widgets.draw.LoopRenderer.pose(m)

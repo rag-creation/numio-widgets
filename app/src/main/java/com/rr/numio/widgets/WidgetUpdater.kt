@@ -7,10 +7,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.drawable.Icon
 import android.net.Uri
+import android.os.Build
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.RequiresApi
 import com.rr.numio.widgets.draw.AskRenderer
 import com.rr.numio.widgets.draw.BatteryRenderer
 import com.rr.numio.widgets.draw.ClockRenderer
@@ -106,7 +109,7 @@ object WidgetUpdater {
     private fun draw(c: Context, tick: Boolean): List<Drawn> = Kind.entries.flatMap { kind ->
         ids(c, kind).toList().mapNotNull { id ->
             val look = LookStore.get(c, id)?.takeIf { it.kind == kind } ?: Look.default(kind)
-            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK || kind == Kind.QUOTE ||
+            val slow = kind == Kind.MOON || kind == Kind.YEAR || kind == Kind.DATE || kind == Kind.ASK || kind == Kind.QUOTE || look.ticks ||
                 (kind == Kind.PHOTO && look.style != "clock") ||
                 // On its last day a countdown shows hours and minutes
                 (kind == Kind.COUNTDOWN && !Countdown.of(look).isLastDay)
@@ -126,7 +129,8 @@ object WidgetUpdater {
     }
 
     fun views(c: Context, look: Look, w: Int, h: Int, small: Boolean = false) =
-        RemoteViews(c.packageName, if (look.kind == Kind.ASK) R.layout.widget_ask else R.layout.widget_picture).apply {
+        if (Build.VERSION.SDK_INT >= 31 && look.ticks) moving(c, look, w, h, small)
+        else RemoteViews(c.packageName, if (look.kind == Kind.ASK) R.layout.widget_ask else R.layout.widget_picture).apply {
             setImageViewBitmap(R.id.widget_image, render(c, look, w, h, small))
             setContentDescription(R.id.widget_image, describe(c, look))
         }
@@ -145,6 +149,22 @@ object WidgetUpdater {
             Kind.QUOTE -> QuoteRenderer.render(c, w, h, look)
             Kind.ASK -> AskRenderer.render(c, w, h, look)
         }
+
+    /** A clock whose hands Android moves by itself, only while they can be seen. */
+    @RequiresApi(31)
+    private fun moving(c: Context, look: Look, w: Int, h: Int, small: Boolean) = RemoteViews(c.packageName, R.layout.widget_loop).apply {
+        setImageViewBitmap(R.id.widget_image, ClockRenderer.card(w, h, look))
+        // Android makes the clock smaller to fit but never bigger, so it says it is bigger than it is
+        val side = minOf(w, h).coerceIn(60, 600)
+        val claimed = maxOf(w, h) * 1.5f
+        val parts = ClockRenderer.parts(c, side, look, small)
+        for ((i, name) in listOf("Dial", "HourHand", "MinuteHand", "SecondHand").withIndex()) {
+            parts[i].density = (c.resources.displayMetrics.densityDpi * side / claimed).toInt().coerceAtLeast(1)
+            setIcon(R.id.widget_clock, "set$name", Icon.createWithBitmap(parts[i]))
+            // Some phones colour their own clock hands
+            setColorStateList(R.id.widget_clock, "set${name}TintList", null)
+        }
+    }
 
     /** Work that must not hold up the app, in turn with the drawing. */
     fun later(work: () -> Unit) = worker.execute { runCatching(work) }
