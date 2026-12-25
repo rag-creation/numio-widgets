@@ -228,7 +228,7 @@ private fun Heroes(minute: Long) {
                 sway.animateFloat(-2.6f, 2.6f, infiniteRepeatable(tween(2600, easing = EaseInOutSine), RepeatMode.Reverse), label = "sway").value
             } else 0f
             WidgetPreview(hero.show.look, minute, hero.title,
-                Modifier.padding(horizontal = 26.dp).padding(top = if (hero.sways) 0.dp else 26.dp).fillMaxWidth()
+                Modifier.padding(horizontal = 26.dp).padding(top = if (hero.sways) 0.dp else 26.dp, bottom = if (hero.sways) 26.dp else 0.dp).fillMaxWidth()
                     .graphicsLayer { rotationZ = turn; transformOrigin = TransformOrigin(0.5f, 0f) },
                 Shape(hero.show.ratio), behind = null, size = 720)
             Text(hero.title, fontFamily = Serif, fontSize = 27.sp, lineHeight = 30.sp, color = Color(Look.CREAM), modifier = Modifier.padding(start = 34.dp, end = 26.dp, top = 14.dp))
