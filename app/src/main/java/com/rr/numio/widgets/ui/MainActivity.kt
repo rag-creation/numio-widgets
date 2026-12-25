@@ -62,6 +62,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import com.rr.numio.widgets.draw.inkOn
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -175,8 +177,22 @@ private fun choose(context: Context, look: Look) =
 @Composable
 private fun Tile(show: Show, minute: Long, modifier: Modifier = Modifier, size: Int = 420) {
     val context = LocalContext.current
+    if (show.look.kind == Kind.ASK) return AskTile(show, minute, modifier) { choose(context, show.look) }
     WidgetPreview(show.look, minute, Showcase.name(show.look),
         modifier.clip(RoundedCornerShape(26.dp)).clickable(onClickLabel = "Choose") { choose(context, show.look) }, Shape(show.ratio), show.behind, size = size)
+}
+
+/** The Ask bar says little by itself, so it gets a heading and a line about what it does. */
+@Composable
+private fun AskTile(show: Show, minute: Long, modifier: Modifier, onClick: () -> Unit) {
+    val back = show.behind ?: Color(Look.CREAM)
+    val ink = Color(inkOn(back.toArgb()))
+    Column(modifier.clip(RoundedCornerShape(26.dp)).background(back).clickable(onClickLabel = "Choose", onClick = onClick).padding(18.dp)) {
+        Text(if (show.look.style == "leaf") "Write it down" else "Ask anything", fontFamily = Serif, fontSize = 30.sp, lineHeight = 34.sp, color = ink)
+        Text("Write here, send it to any app", fontSize = 15.sp, color = ink.copy(alpha = 0.78f), modifier = Modifier.padding(top = 2.dp, bottom = 14.dp))
+        // As high as the bar itself, so there is no empty space around it
+        WidgetPreview(show.look, minute, Showcase.name(show.look), Modifier.fillMaxWidth(), Shape(5.6f), behind = null, size = 560)
+    }
 }
 
 @Composable
