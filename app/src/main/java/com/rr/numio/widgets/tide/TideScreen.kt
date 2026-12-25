@@ -189,7 +189,8 @@ fun TideScreen(modifier: Modifier = Modifier, away: Int = 0) {
                     Text3("best $best m", colors.soft, 13, FontWeight.Normal)
                 }
             }
-            Phase.PAUSED -> Text3("Paused", colors.ink, 22, FontWeight.Bold, Modifier.align(Alignment.Center))
+            // In the sky, where the water can't come behind it
+            Phase.PAUSED -> Text3("Paused", colors.ink, 22, FontWeight.Bold, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 80.dp))
             Phase.OVER -> Box(
                 // The whole scene dims behind the result, so it reads cleanly
                 Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)),

@@ -216,6 +216,15 @@ class HandyTest {
         save("alarm_clear", Now.at(now) { AlarmRenderer.render(context, 350, 350, base.copy(card = false, first = Look.CREAM), at(26, 5, 30).timeInMillis) })
     }
 
+    /** For the widget list of the launcher, copied to res/drawable-nodpi. */
+    @Test fun drawPreviews() {
+        val out = File("build/previews").apply { mkdirs() }
+        val alarm = Now.at(at(25, 22, 42).timeInMillis) { AlarmRenderer.render(context, 300, 300, Look.default(Kind.ALARM).copy(hours = Look.HOURS_24), at(26, 6, 30).timeInMillis) }
+        for ((n, pic) in listOf("alarm" to alarm, "calc" to CalcRenderer.render(context, 520, 600, Look.default(Kind.CALC), press("12×8")),
+            "tide" to TideRenderer.render(context, 600, 300, Look.default(Kind.TIDE), 0, at(25, 14, 0))))
+            File(out, "widget_${n}_preview.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun drawTide() {
         for ((style, _) in Look.styles(Kind.TIDE)) for (hour in listOf(0, 4, 7, 12, 16, 20, 23)) for ((w, h) in listOf(740 to 350, 350 to 350, 740 to 160))
             save("tide_${style}_${"%02d".format(hour)}_${w}x$h", TideRenderer.render(context, w, h, Look.default(Kind.TIDE, style), if (hour == 0) 0 else hour * 97, at(25, hour, 20)))
