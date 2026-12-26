@@ -296,7 +296,13 @@ private fun TapChoice(look: Look, set: (Look) -> Unit) {
     else if (look.kind == Kind.TIDE) Hint("A tap opens the game. You move the sea, not the boat: hold to raise the water, let go to lower it. Your best run stays on the widget.")
     else if (look.kind == Kind.MUTE) {
         Choice("Turns off and on", Sound.CHOICES, look.action) { set(look.copy(action = it)) }
-        Hint(if (look.action == Sound.MEDIA) "Music, videos and games go quiet. The phone still rings." else "The phone vibrates instead of ringing. Alarms and music still play.")
+        Hint(
+            when (look.action) {
+                Sound.MEDIA -> "Music, videos and games go quiet. The phone still rings."
+                Sound.RINGTONE -> "The phone vibrates instead of ringing. Music and videos still play."
+                else -> "Music, videos and games go quiet, and the phone vibrates instead of ringing."
+            } + " Alarms always ring."
+        )
     } else Choice("Opens the camera for", listOf("photo" to "Photos", "video" to "Videos"), look.action) { set(look.copy(action = it)) }
     Hint("To change this widget later, open this app and tap it under \u201cOn your home screen\u201d.")
 }

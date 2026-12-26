@@ -23,7 +23,7 @@
     <string name="widget_photo">Photo frame</string>
     <string name="widget_photo_about">Your photos on a stamp, on film, as pixel art and more</string>
     <string name="widget_mute">Mute</string>
-    <string name="widget_mute_about">Tap to turn the ringtone, or music and videos, off and on</string>
+    <string name="widget_mute_about">Tap to turn the ringtone, music and videos off and on</string>
     <string name="widget_camera">Camera</string>
     <string name="widget_camera_about">Tap to open your camera, for photos or videos</string>
     <string name="widget_alarm">Next alarm</string>

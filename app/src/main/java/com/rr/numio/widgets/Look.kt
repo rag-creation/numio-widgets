@@ -246,7 +246,7 @@ data class Look(
             texts = if (kind == Kind.QUOTE) listOf(Quotes.example(style).text) else emptyList(),
             authors = if (kind == Kind.QUOTE) listOf(Quotes.example(style).by) else emptyList(),
             shape = if (kind.isButton) SHAPE_SQUARE else SHAPE_FILL,
-            action = when (kind) { Kind.MUTE -> Sound.RINGTONE; Kind.CAMERA -> "photo"; else -> "" },
+            action = when (kind) { Kind.MUTE -> Sound.ALL; Kind.CAMERA -> "photo"; else -> "" },
             back = if (kind.acts) CREAM else if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
         )
 
@@ -289,7 +289,7 @@ data class Look(
                 authors = o.optJSONArray("authors")?.let { a -> List(a.length()) { a.optString(it) } } ?: emptyList(),
                 hours = o.optString("hours", d.hours),
                 seconds = o.optBoolean("seconds", d.seconds),
-                action = o.optString("action", d.action),
+                action = o.optString("action", d.action).takeIf { a -> kind != Kind.MUTE || Sound.CHOICES.any { it.first == a } } ?: d.action,
                 apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
                 oneColour = o.optBoolean("oneColour", d.oneColour)
             )

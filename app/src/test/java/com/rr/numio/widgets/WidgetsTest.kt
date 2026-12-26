@@ -121,7 +121,38 @@ class WidgetsTest {
         assertTrue(WidgetUpdater.camera(Look.default(Kind.CAMERA)).action != WidgetUpdater.camera(Look.default(Kind.CAMERA).copy(action = "video")).action)
         // A saved choice stays, and a new widget starts with the first one
         assertEquals("video", Look.fromJson(Look.default(Kind.CAMERA).copy(action = "video").toJson())?.action)
-        assertEquals(Sound.RINGTONE, Look.fromJson("""{"kind":"MUTE"}""")?.action)
+        assertEquals(Sound.ALL, Look.fromJson("""{"kind":"MUTE"}""")?.action)
+        assertEquals(Sound.ALL, Look.fromJson("""{"kind":"MUTE","action":"ringtone"}""")?.action)
+        for ((a, _) in Sound.CHOICES) assertEquals(a, Look.fromJson(mute.copy(action = a).toJson())?.action)
+    }
+
+    /** Mute turns off what was chosen, and brings back exactly what was there before. */
+    @Test fun muteBringsBackWhatWasThere() {
+        val audio = context.getSystemService(android.media.AudioManager::class.java)
+        val music = android.media.AudioManager.STREAM_MUSIC
+        val rings = android.media.AudioManager.RINGER_MODE_NORMAL; val vibrates = android.media.AudioManager.RINGER_MODE_VIBRATE
+        fun music() = if (audio.isStreamMute(music)) 0 else audio.getStreamVolume(music)
+        fun check(what: String, ringer: Int, volume: Int, ringerOff: Int, volumeOff: Int, volumeBack: Int = volume) {
+            audio.adjustStreamVolume(music, android.media.AudioManager.ADJUST_UNMUTE, 0)
+            audio.ringerMode = ringer; audio.setStreamVolume(music, volume, 0)
+            assertFalse(what, Sound.isMuted(context, what))
+            Sound.toggle(context, what)
+            assertTrue(what, Sound.isMuted(context, what))
+            assertEquals("$what ringer off", ringerOff, audio.ringerMode); assertEquals("$what music off", volumeOff, music())
+            Sound.toggle(context, what)
+            assertFalse(what, Sound.isMuted(context, what))
+            assertEquals("$what ringer back", ringer, audio.ringerMode); assertEquals("$what music back", volumeBack, music())
+        }
+        check(Sound.ALL, rings, 6, vibrates, 0)
+        check(Sound.ALL, vibrates, 6, vibrates, 0)   // stays on vibrate, at work for example
+        check(Sound.RINGTONE, rings, 6, vibrates, 6)
+        check(Sound.MEDIA, rings, 6, rings, 0)
+        check(Sound.MEDIA, vibrates, 6, vibrates, 0)
+        // Turned down by hand before: a tap still brings some sound
+        audio.ringerMode = vibrates; audio.setStreamVolume(music, 0, 0)
+        assertTrue(Sound.isMuted(context, Sound.ALL))
+        Sound.toggle(context, Sound.ALL)
+        assertTrue(music() > 0); assertEquals(vibrates, audio.ringerMode)
     }
 
     @Test fun batteryLevel() {

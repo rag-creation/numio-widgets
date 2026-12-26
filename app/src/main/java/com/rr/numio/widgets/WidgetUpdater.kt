@@ -258,7 +258,7 @@ object WidgetUpdater {
             Kind.COUNTDOWN -> Countdown.of(look).let { if (it.isToday) it.greeting else "${it.number} ${it.unit} ${it.rest}" }
             Kind.PHOTO -> if (look.usesHours) time(c, look) else look.title.ifBlank { "Your photo" }
             Kind.QUOTE -> Quotes.today(look).let { if (it.by.isEmpty()) it.text else "${it.text}, ${it.by}" }
-            Kind.MUTE -> (if (look.action == Sound.MEDIA) "Music and videos" else "Ringtone") + if (Sound.isMuted(c, look.action)) " muted" else " on"
+            Kind.MUTE -> (if (look.action == Sound.ALL) "Sound" else Sound.CHOICES.first { it.first == look.action }.second) + if (Sound.isMuted(c, look.action)) " muted" else " on"
             Kind.CAMERA -> if (look.action == "video") "Film a video" else "Camera"
             Kind.ALARM -> NextAlarm.time(c)?.let { "Next alarm ${NextAlarm.day(it)} ${SimpleDateFormat(if (look.is24(c)) "HH:mm" else "h:mm a", Locale.getDefault()).format(java.util.Date(it))}" } ?: "No alarm"
             Kind.CALC -> "Calculator"

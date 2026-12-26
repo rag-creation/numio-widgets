@@ -35,7 +35,7 @@
 - **Photo frame** (2×2): your photos as Stamp, Film, Torn, Pixel, Shape and a Photo clock with 20 fonts, 3 patterns and 7 layouts. In one of them the time is
   inside your photo, behind you: rub over yourself with a finger and the app finds the edge, without any AI model. A picture without a background needs no rubbing. With more photos you get a new one every day or hour
 - **Quote** (4×2): your own words with a name under it if you like, as Swiss, Editorial, Cut-out, Labels, Index card, Cinema and Big type, a new one each day if you add more
-- **Mute** (1×1): one tap turns the ringtone to vibrate and back, or music and videos off and on
+- **Mute** (1×1): one tap turns the ringtone to vibrate, and music and videos off. Another tap brings them back. Or choose only one of them
 - **Camera** (1×1): one tap opens your camera, for photos or videos
 - **Next alarm** (2×2): when your clock app rings next, and how long until then
 - **Calculator** (4×4): quick sums on the home screen, with exact answers
