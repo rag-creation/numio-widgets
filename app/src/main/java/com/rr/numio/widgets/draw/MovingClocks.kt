@@ -30,6 +30,10 @@ internal object MovingClocks {
 
     private val ClockRenderer.Face.main get() = if (card) seenOn(color, back) else color
 
+    /** The chosen colour, for shapes and very big digits: those can be seen even when it is close to the card's. */
+    private val ClockRenderer.Face.bold get() =
+        if (!card || ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(color, 255), ColorUtils.setAlphaComponent(back, 255)) >= 1.25) color else inkOn(back)
+
     /** Digits as one outline: a line of them, or hours above minutes, in the middle of [box]. */
     private class Digits(val path: Path, val bounds: RectF, val height: Float)
 
@@ -89,12 +93,13 @@ internal object MovingClocks {
         var gone = 0f; val step = 2f
         while (gone < far) { c.drawPath(d.path, solid); c.translate(dx / long * step, dy / long * step); gone += step }
         c.restore()
-        if (card) c.drawPath(board.cardPath(), Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+        // Nothing outside the card
+        if (card) c.drawPath(board.cardPath().apply { fillType = Path.FillType.INVERSE_WINDING }, Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
         c.restoreToCount(layer)
         c.drawPath(d.path, fill(ink, shadow))
         val disc = Path().apply { addCircle(sx, sy, r, Path.Direction.CW) }
         if (!day) disc.op(Path().apply { addCircle(sx + 8f, sy - 5f, r * 0.88f, Path.Direction.CW) }, Path.Op.DIFFERENCE)
-        c.drawPath(disc, fill(main, shadow))
+        c.drawPath(disc, fill(bold, shadow))
     }
 
     // ── Overprint ───────────────────────────────────────────────────────────
@@ -111,18 +116,19 @@ internal object MovingClocks {
         val second = if (card) seenOn(look.second, back) else look.second
         // Two inks on light paper get darker where they meet, and lights on a dark card get lighter
         fun mix(a: Int, b: Int, get: (Int) -> Int) = if (!card || light(back)) get(a) * get(b) / 255 else 255 - (255 - get(a)) * (255 - get(b)) / 255
-        val both = Color.rgb(mix(main, second, Color::red), mix(main, second, Color::green), mix(main, second, Color::blue))
-        c.drawPath(hours, fill(main, shadow))
+        val both = Color.rgb(mix(bold, second, Color::red), mix(bold, second, Color::green), mix(bold, second, Color::blue))
+        c.drawPath(hours, fill(bold, shadow))
         c.drawPath(minutes, fill(second, shadow))
         c.drawPath(Path().apply { op(hours, minutes, Path.Op.INTERSECT) }, fill(both))
     }
 
     // ── One line ────────────────────────────────────────────────────────────
     fun line(f: ClockRenderer.Face) = with(f) {
-        val rows = if (!board.wide && (small || h > 380f)) listOf("$hour", mm) else listOf("$hour $mm")
-        val space = 16f
+        val hours = if (h24) hh else "$hour"
+        val rows = if (!board.wide && (small || h > 380f)) listOf(hours, mm) else listOf("$hours $mm")
+        val space = 32f
         fun length(s: String) = s.sumOf { if (it == ' ') space.toDouble() else 62.0 }.toFloat()
-        val scale = min((w - 70f) / (if (rows.size == 2) 140f else 270f), (h - 80f) / (100f * rows.size + 44f * (rows.size - 1)))
+        val scale = min((w - 70f) / (if (rows.size == 2) 140f else 286f), (h - 80f) / (100f * rows.size + 44f * (rows.size - 1)))
         val pen = fill(ink, shadow).apply {
             style = Paint.Style.STROKE; strokeWidth = (if (small) 11f else 8f); strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
         }
@@ -231,8 +237,8 @@ internal object MovingClocks {
         }
         val built = minute / 5
         if (built < 11) c.drawPath(steps(built + 1..11), fill(faint(ink, if (card) 0x1C else 0x40)))
-        c.drawPath(steps(0..built), fill(main))
-        val box = if (board.wide) RectF(w * 0.06f, h * 0.1f, w * 0.56f, h * 0.52f) else RectF(30f, h * 0.09f, w * 0.52f, h * 0.6f)
+        c.drawPath(steps(0..built), fill(bold))
+        val box = if (board.wide) RectF(w * 0.06f, h * 0.1f, w * 0.56f, h * 0.52f) else RectF(30f, h * 0.09f, w * 0.5f, h * 0.54f)
         c.drawPath(digits(box, stacked = !board.wide, leading = 1.12f).path, fill(ink, shadow))
     }
 
