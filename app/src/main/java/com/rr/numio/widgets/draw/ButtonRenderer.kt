@@ -13,6 +13,7 @@ object ButtonRenderer {
     fun render(width: Int, height: Int, look: Look, muted: Boolean): Bitmap {
         val board = Board(width, height, look.drawnShape)
         val c = board.canvas
+        c.scale(look.zoom, look.zoom, board.w / 2f, board.h / 2f)
         var color = if (look.card) seenOn(look.first, look.back) else look.first
         if (look.card) {
             var card = look.back

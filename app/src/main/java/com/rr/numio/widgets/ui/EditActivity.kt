@@ -238,7 +238,8 @@ private enum class Page {
     companion object {
         fun of(look: Look) = buildList {
             if (look.kind.acts || look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.ASK)) add(CONTENT)
-            add(DESIGN)
+            // The calculator, for one, has nothing to choose there
+            if (Look.styles(look.kind).size > 1 || look.usesShape || look.kind.isButton) add(DESIGN)
             if (look.usesFirst || look.usesSecond || look.usesBack || look.canHideCard) add(COLOUR)
             if (look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)) add(MORE)
         }
@@ -261,6 +262,7 @@ private fun Designs(look: Look, minute: Long, onPaint: (String) -> Unit, set: (L
         if (look.layout == "stacked" || look.layout == "duo")
             Pictures("Look of the photo", PhotoRenderer.PATTERNS, look.pattern, minute, { look.copy(pattern = it) }) { set(look.copy(pattern = it)) }
     }
+    if (look.kind.isButton) Panel(Modifier.padding(horizontal = 16.dp)) { Sized("Size", look.zoom, Look.SMALLEST..1f) { set(look.copy(zoom = it)) } }
     if (look.usesShape) Pictures("Shape", look.shapes, look.drawnShape, minute, { look.copy(shape = it) }) { set(look.copy(shape = it)) }
 }
 

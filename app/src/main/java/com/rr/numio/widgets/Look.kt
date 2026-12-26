@@ -100,6 +100,8 @@ data class Look(
     val seconds: Boolean = true,
     /** Mute: what it switches, see [Sound]. Camera: "photo" or "video". */
     val action: String = "",
+    /** Mute and Camera: how much of the space the button takes. The whole space can still be tapped. */
+    val zoom: Float = 1f,
     /** Ask bar only: package names of the picked apps, in order */
     val apps: List<String> = emptyList(),
     /** Ask bar only: use the one-colour version of app icons where there is one */
@@ -160,7 +162,7 @@ data class Look(
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
-        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours).put("seconds", seconds).put("action", action)
+        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours).put("seconds", seconds).put("action", action).put("zoom", zoom.toDouble())
         .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
@@ -186,6 +188,8 @@ data class Look(
             SHAPE_FILL to "Fill the space", SHAPE_SQUARE to "Square",
             SHAPE_CIRCLE to "Circle", SHAPE_FLOWER to "Flower", SHAPE_LEAF to "Leaf"
         )
+
+        const val SMALLEST = 0.35f
 
         const val HOURS_PHONE = "phone"
         const val HOURS_12 = "12"
@@ -290,6 +294,7 @@ data class Look(
                 hours = o.optString("hours", d.hours),
                 seconds = o.optBoolean("seconds", d.seconds),
                 action = o.optString("action", d.action).takeIf { a -> kind != Kind.MUTE || Sound.CHOICES.any { it.first == a } } ?: d.action,
+                zoom = o.optDouble("zoom", 1.0).toFloat().coerceIn(SMALLEST, 1f),
                 apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
                 oneColour = o.optBoolean("oneColour", d.oneColour)
             )

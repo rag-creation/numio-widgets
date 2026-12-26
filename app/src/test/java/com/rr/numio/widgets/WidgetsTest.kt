@@ -106,6 +106,7 @@ class WidgetsTest {
         val mute = Look.default(Kind.MUTE)
         fun looks() = listOf("card" to mute, "circle" to mute.copy(shape = Look.SHAPE_CIRCLE), "flower" to mute.copy(shape = Look.SHAPE_FLOWER), "leaf" to mute.copy(shape = Look.SHAPE_LEAF),
             "clear" to mute.copy(card = false, first = Look.CREAM), "see" to mute.copy(seeThrough = true), "amber" to mute.copy(first = Look.AMBER, back = Look.DARK),
+            "tiny" to mute.copy(zoom = Look.SMALLEST), "smaller" to mute.copy(zoom = 0.6f, card = false, first = Look.CREAM), "tinyfill" to mute.copy(zoom = 0.5f, shape = Look.SHAPE_FILL),
             "same" to mute.copy(first = Look.CREAM), "fill" to mute.copy(shape = Look.SHAPE_FILL))
         fun save(name: String, look: Look) = WidgetUpdater.render(context, look, 200, 260).let { p -> File(out, "$name.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }; p }
         audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
@@ -123,6 +124,8 @@ class WidgetsTest {
         assertEquals("video", Look.fromJson(Look.default(Kind.CAMERA).copy(action = "video").toJson())?.action)
         assertEquals(Sound.ALL, Look.fromJson("""{"kind":"MUTE"}""")?.action)
         assertEquals(Sound.ALL, Look.fromJson("""{"kind":"MUTE","action":"ringtone"}""")?.action)
+        assertEquals(0.5f, Look.fromJson(mute.copy(zoom = 0.5f).toJson())?.zoom)
+        assertEquals(1f, Look.fromJson("""{"kind":"MUTE"}""")?.zoom)
         for ((a, _) in Sound.CHOICES) assertEquals(a, Look.fromJson(mute.copy(action = a).toJson())?.action)
     }
 
