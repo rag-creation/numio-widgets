@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -62,8 +61,7 @@ internal val BACKS = listOf(
 
 /** Keeps things together that belong together, in one of the colours of the first page. Everything on it is cream or amber. */
 @Composable
-internal fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val color = LocalPanel.current
+internal fun Panel(modifier: Modifier = Modifier, color: Color = LocalPanel.current, content: @Composable ColumnScope.() -> Unit) {
     val cream = Color(0xFFF1EEE6)
     val amber = Color(0xFFFFC21A)
     val scheme = darkColorScheme(
@@ -74,7 +72,7 @@ internal fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnSco
     )
     MaterialTheme(colorScheme = scheme) {
         Column(
-            modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 8.dp, topEnd = 38.dp, bottomEnd = 8.dp, bottomStart = 38.dp))
+            modifier.fillMaxWidth().clip(PanelShape)
                 .background(color).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp), content = content
         )
@@ -105,7 +103,8 @@ internal fun Title(text: String) = Text(text, fontFamily = Serif, fontSize = 21.
 @Composable
 internal fun Choice(title: String, options: List<Pair<String, String>>, chosen: String, onPick: (String) -> Unit) {
     val rows = when {
-        options.size == 3 && options.all { it.second.length <= 11 } -> listOf(options)
+        // Only very short words: three beside each other are narrow, above all with bigger text
+        options.size == 3 && options.all { it.second.length <= 6 } -> listOf(options)
         options.size % 2 == 1 -> listOf(options.take(1)) + options.drop(1).chunked(2)
         else -> options.chunked(2)
     }
@@ -118,7 +117,7 @@ internal fun Choice(title: String, options: List<Pair<String, String>>, chosen: 
                         val on = key == chosen
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.weight(1f).heightIn(min = 52.dp).clip(LeafShape)
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp).clip(ButtonShape)
                                 .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
                                 .selectable(on, role = Role.RadioButton, onClick = { onPick(key) }).padding(horizontal = 8.dp, vertical = 6.dp)
                         ) {
@@ -172,10 +171,8 @@ private fun Swatch(color: Int, label: String, chosen: Boolean, onPick: () -> Uni
         modifier = Modifier.size(48.dp).selectable(chosen, role = Role.RadioButton, onClick = onPick)
             .semantics { contentDescription = label }
     ) {
-        // The leaf of the app, with a ring around the chosen one
-        val leaf = RoundedCornerShape(topStart = 5.dp, topEnd = 15.dp, bottomEnd = 5.dp, bottomStart = 15.dp)
-        if (chosen) Box(Modifier.size(46.dp).border(2.5.dp, MaterialTheme.colorScheme.onBackground, RoundedCornerShape(topStart = 8.dp, topEnd = 19.dp, bottomEnd = 8.dp, bottomStart = 19.dp)))
-        Box(Modifier.size(36.dp).clip(leaf).background(Color(color)).border(1.dp, MaterialTheme.colorScheme.outline, leaf))
+        if (chosen) Box(Modifier.size(46.dp).border(2.5.dp, MaterialTheme.colorScheme.onBackground, CircleShape))
+        Box(Modifier.size(36.dp).clip(CircleShape).background(Color(color)).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
     }
 }
 

@@ -1,5 +1,10 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import com.rr.numio.widgets.Kind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -30,8 +35,22 @@ import com.rr.numio.widgets.R
 /** For the big titles, the same serif as the Words clock. */
 val Serif = FontFamily(Font(R.font.dmserif_display))
 
-/** The app's own shape: two soft corners and two sharp ones, like the leaf in the icon. */
-val LeafShape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 4.dp, bottomStart = 18.dp)
+/** Everything in the app is round, like the widgets: buttons, big cards, panels and photos. */
+val ButtonShape = RoundedCornerShape(28.dp)
+val HeroShape = RoundedCornerShape(40.dp)
+val PanelShape = RoundedCornerShape(34.dp)
+val PhotoShape = RoundedCornerShape(26.dp)
+
+/** The way back, the same on every screen. */
+@Composable
+internal fun BackButton(onClick: () -> Unit) = Box(
+    contentAlignment = Alignment.Center,
+    modifier = Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        Icon(painterResource(R.drawable.ic_back), "Back", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(24.dp))
+    }
+}
 
 /** A row of filters or tabs. */
 @Composable
@@ -44,7 +63,7 @@ fun Tabs(labels: List<String>, chosen: Int, modifier: Modifier = Modifier, onPic
             val on = i == chosen
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.clip(LeafShape)
+                modifier = Modifier.clip(ButtonShape)
                     .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
                     .selectable(on, role = Role.Tab, onClick = { onPick(i) })
                     .heightIn(min = 44.dp).padding(horizontal = 18.dp)
@@ -56,11 +75,11 @@ fun Tabs(labels: List<String>, chosen: Int, modifier: Modifier = Modifier, onPic
     }
 }
 
-private val NIGHT = Color(0xFF14213A)
-private val PLUM = Color(0xFF4A3B73)
-private val FOREST = Color(0xFF24452F)
-private val COBALT = Color(0xFF1F3A8A)
-private val BRICK = Color(0xFF7A2E2A)
+internal val NIGHT = Color(0xFF14213A)
+internal val PLUM = Color(0xFF4A3B73)
+internal val FOREST = Color(0xFF24452F)
+internal val COBALT = Color(0xFF1F3A8A)
+internal val BRICK = Color(0xFF7A2E2A)
 
 /** The two colours of a widget's settings, taken from the tiles on the first page: behind the preview, and for the panels. */
 internal val Kind.colours: Pair<Color, Color> get() = when (this) {

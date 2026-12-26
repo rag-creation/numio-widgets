@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -79,7 +78,7 @@ import com.rr.numio.widgets.draw.TypeFonts
  * Changes one placed widget, or prepares a new one before it is added.
  * Nothing is saved until the button is pressed, and other widgets are never touched.
  */
-class EditActivity : ComponentActivity() {
+class EditActivity : AppActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -160,12 +159,10 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_back), "Back", tint = MaterialTheme.colorScheme.onBackground)
-            }
+            BackButton(onBack)
             Text(Showcase.title(look), fontFamily = Serif, fontSize = 30.sp, color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f).padding(start = 4.dp).semantics { heading() })
-            Button(onClick = { onDone(look) }, shape = LeafShape, modifier = Modifier.padding(end = 8.dp)) {
+                modifier = Modifier.weight(1f).padding(start = 10.dp).semantics { heading() })
+            Button(onClick = { onDone(look) }, shape = ButtonShape, modifier = Modifier.padding(end = 8.dp)) {
                 Text(action, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
@@ -174,7 +171,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
         val movable = look.kind == Kind.PHOTO && look.style == "clock" && look.layout == "depth"
         Box(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(if (typing) 140.dp else 296.dp)
-                .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 56.dp, bottomEnd = 12.dp, bottomStart = 56.dp))
+                .clip(HeroShape)
                 .background(stage(look, behinds[behind].first))
                 .then(if (!movable) Modifier else Modifier.pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->

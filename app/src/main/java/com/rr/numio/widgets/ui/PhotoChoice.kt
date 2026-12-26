@@ -82,7 +82,7 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
                     Box {
                         var small by remember(name) { mutableStateOf<Bitmap?>(null) }
                         LaunchedEffect(name) { small = withContext(Dispatchers.IO) { Photos.load(context, name, 200) } }
-                        val size = Modifier.size(96.dp).clip(LeafShape).background(MaterialTheme.colorScheme.outline)
+                        val size = Modifier.size(96.dp).clip(PhotoShape).background(MaterialTheme.colorScheme.outline)
                             .then(if (inside && !Photos.isCutOut(name)) Modifier.clickable(onClickLabel = "Paint what is in front") { onPaint(name) } else Modifier)
                         small?.let { Image(it.asImageBitmap(), "Your photo", size, contentScale = ContentScale.Crop) } ?: Box(size)
                         Box(
@@ -99,8 +99,8 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
                 if (look.photos.size < Photos.MOST) item(key = "add") {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.size(width = if (look.photos.isEmpty()) 170.dp else 96.dp, height = 96.dp).clip(LeafShape)
-                            .border(1.5.dp, MaterialTheme.colorScheme.primary, LeafShape).clickable(role = Role.Button) {
+                        modifier = Modifier.size(width = if (look.photos.isEmpty()) 170.dp else 96.dp, height = 96.dp).clip(PhotoShape)
+                            .border(1.5.dp, MaterialTheme.colorScheme.primary, PhotoShape).clickable(role = Role.Button) {
                                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                             }
                     ) {
@@ -136,7 +136,7 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
 @Composable
 internal fun PaintButton(look: Look, onPaint: (String) -> Unit) {
     val next = Photos.unpainted(look).firstOrNull()
-    Button(onClick = { onPaint(next ?: (Photos.now(look) + look.photos).first { !Photos.isCutOut(it) }) }, shape = LeafShape, modifier = Modifier.fillMaxWidth()) {
+    Button(onClick = { onPaint(next ?: (Photos.now(look) + look.photos).first { !Photos.isCutOut(it) }) }, shape = ButtonShape, modifier = Modifier.fillMaxWidth()) {
         Text(if (next != null) "Paint what's in front" else "Change what's in front", fontSize = 16.sp)
     }
     Hint(if (look.photos.size > 1) "Each photo needs its own. Tap one of your photos to paint it." else if (next != null) "Rub over yourself, and the clock goes behind you." else "Tap to fix the edge.")

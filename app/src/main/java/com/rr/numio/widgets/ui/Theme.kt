@@ -1,5 +1,8 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -27,5 +30,5 @@ fun WidgetsTheme(content: @Composable () -> Unit) {
         surfaceContainerHigh = Color(0xFFF6F4EE),
         tertiary = Color(0xFF7A5600), outline = Color(0xFFCBC5B6)
     )
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialTheme(colorScheme = colors, shapes = Shapes(extraSmall = RoundedCornerShape(18.dp)), content = content)
 }

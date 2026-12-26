@@ -714,7 +714,7 @@ class WidgetsTest {
         val out = File("build/previews").apply { mkdirs() }
         LookStore.save(context, 7, Look(Kind.ASK, "pill", first = 0xFFA8C8E8.toInt(), back = 0xFF131C2B.toInt(), apps = List(3) { context.packageName }))
         giveIcon()
-        fun shot(name: String, type: Class<out android.app.Activity>, new: Look? = null, wait: Int = 60, tab: Float? = null) {
+        fun shot(name: String, type: Class<out android.app.Activity>, new: Look? = null, wait: Int = 60, tab: Float? = null, at: Float = 0.962f) {
             val intent = Intent(context, type).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 7)
             if (new != null) intent.putExtra(com.rr.numio.widgets.ui.EditActivity.NEW, new.toJson())
             val a = org.robolectric.Robolectric.buildActivity(type, intent).setup().get()
@@ -725,7 +725,7 @@ class WidgetsTest {
             if (tab != null) {
                 val now = android.os.SystemClock.uptimeMillis()
                 for (what in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP))
-                    android.view.MotionEvent.obtain(now, now + 20 * what, what, v.width * tab, v.width * 0.962f, 0).let { v.dispatchTouchEvent(it); it.recycle() }
+                    android.view.MotionEvent.obtain(now, now + 20 * what, what, v.width * tab, v.width * at, 0).let { v.dispatchTouchEvent(it); it.recycle() }
                 repeat(wait) { Thread.sleep(50); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50)) }
             }
             val pic = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
@@ -756,6 +756,21 @@ class WidgetsTest {
             shot("tab_echo_colour", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CLOCK, "echo"), wait = 30, tab = 0.6f)
             shot("tab_echo_more", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CLOCK, "echo"), wait = 30, tab = 0.8f)
             shot("tab_star_more", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR), wait = 30, tab = 0.79f)
+            // The app's own theme wins over the phone's
+            com.rr.numio.widgets.ui.ThemeChoice.set(context, com.rr.numio.widgets.ui.ThemeChoice.LIGHT)
+            shot("about_light", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 30, tab = 0.922f, at = 0.083f)
+            shot("tab_day_light", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN), wait = 30, tab = 0.75f)
+            File(out, "screen_about_light.png").let { f ->
+                val page = android.graphics.BitmapFactory.decodeFile(f.path).let { it.getPixel(4, it.height / 2) }
+                assertEquals("light page on a dark phone", 0xFFF6F4EE.toInt(), page)
+            }
+            com.rr.numio.widgets.ui.ThemeChoice.set(context, com.rr.numio.widgets.ui.ThemeChoice.PHONE)
+            shot("about", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 30, tab = 0.922f, at = 0.083f)
+            // With bigger text, like many phones have
+            org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+            shot("big_colour", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR).copy(card = false), wait = 30, tab = 0.45f, at = 0.98f)
+            shot("big_mute", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.MUTE))
+            org.robolectric.RuntimeEnvironment.setFontScale(1f)
             shot("edit_mute", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.MUTE))
             for (k in listOf(Kind.ALARM, Kind.CALC, Kind.TIDE)) shot("edit_$k", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(k))
             shot("edit_camera", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CAMERA))

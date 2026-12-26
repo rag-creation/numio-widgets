@@ -67,7 +67,7 @@ internal fun DayChoice(look: Look, minute: Long, onChange: (Look) -> Unit) {
                 look.title, { onChange(look.copy(title = it.take(Countdown.LONGEST_TITLE))) },
                 singleLine = true, label = { Text("Name, like Mum's birthday") }, modifier = Modifier.fillMaxWidth()
             )
-            OutlinedButton(onClick = { picking = true }, shape = LeafShape) {
+            OutlinedButton(onClick = { picking = true }, shape = ButtonShape) {
                 Text(date.format(DateTimeFormatter.ofPattern("d MMMM yyyy")), color = MaterialTheme.colorScheme.onBackground)
             }
             Toggle("Every year", look.yearly) { onChange(look.copy(yearly = it)) }
