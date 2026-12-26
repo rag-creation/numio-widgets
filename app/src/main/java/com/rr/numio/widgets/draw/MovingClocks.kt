@@ -228,23 +228,19 @@ internal object MovingClocks {
         val y = h / 2f + step * count / 2f
         // Fainter on a card than straight on a wallpaper, where the oldest would be lost
         val past = if (card && !look.seeThrough) listOf(0xCC, 0x73, 0x36) else listOf(0xE0, 0xA0, 0x68)
-        // In a layer of its own, where each time cuts its outline out of the ones behind it, whatever the background is
-        val layer = c.saveLayer(0f, 0f, w, h, null)
         for (i in count downTo 0) {
             val then = (now.clone() as Calendar).apply { add(Calendar.MINUTE, -i) }
             val hour = then.get(Calendar.HOUR_OF_DAY).let { if (h24) it else (it + 11) % 12 + 1 }
             val s = "%02d:%02d".format(java.util.Locale.ENGLISH, hour, then.get(Calendar.MINUTE))
-            val base = middle(p, y - step * i)
-            if (i < count) c.drawText(s, w / 2f, base, Paint(p).apply {
-                style = Paint.Style.FILL_AND_STROKE; strokeWidth = tall * 0.09f; strokeJoin = Paint.Join.ROUND
-                color = Color.BLACK; xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
-            })
-            c.drawText(s, w / 2f, base, Paint(p).apply {
+            c.save()
+            // An old time ends just above the next one, or pieces of it would show inside the new digits
+            if (i > 0) c.clipRect(0f, 0f, w, y - step * (i - 1) - tall * 0.56f)
+            c.drawText(s, w / 2f, middle(p, y - step * i), Paint(p).apply {
                 color = if (i == 0) own else faint(main, past[i - 1])
                 if (shadow && i == 0) setShadowLayer(4f, 1f, 2f, SHADOW)
             })
+            c.restore()
         }
-        c.restoreToCount(layer)
     }
 
     // ── Stairs ──────────────────────────────────────────────────────────────

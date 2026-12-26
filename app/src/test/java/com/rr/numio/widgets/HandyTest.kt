@@ -241,6 +241,21 @@ class HandyTest {
         for (d in 0 until 5) save("mc_digits_$d", com.rr.numio.widgets.draw.ClockRenderer.render(context, 350, 350, Look.default(Kind.CLOCK, "line").copy(hours = Look.HOURS_24), false, at(26, listOf(1, 23, 4, 6, 8)[d], listOf(23, 45, 56, 57, 59)[d])))
     }
 
+    /** Nothing of the old minutes may show between or inside the digits of the time now. */
+    @Test fun echoLeavesNoPiecesBehind() {
+        val red = 0xFFFF0000.toInt()
+        for (look in listOf(Look.default(Kind.CLOCK, "echo").copy(first = red, back = Look.BLACK, hours = Look.HOURS_24), Look.default(Kind.CLOCK, "echo").copy(first = red, card = false, hours = Look.HOURS_24)))
+            for ((w, h) in listOf(350 to 350, 740 to 350, 350 to 521)) for (m in 0 until 60) {
+                val pic = com.rr.numio.widgets.draw.ClockRenderer.render(context, w, h, look, false, at(26, 12, m))
+                fun isRed(p: Int) = android.graphics.Color.alpha(p) > 40 && android.graphics.Color.red(p) - android.graphics.Color.green(p) > 40
+                fun isTime(p: Int) = android.graphics.Color.alpha(p) > 200 && android.graphics.Color.green(p) > 200
+                val lines = (0 until h).map { y -> (0 until w).map { x -> pic.getPixel(x, y) } }
+                val top = lines.indexOfFirst { row -> row.any(::isTime) }
+                val lastRed = lines.indexOfLast { row -> row.any(::isRed) }
+                assertTrue("12:$m at $w×$h: red to $lastRed, time from $top", lastRed in 1 until top)
+            }
+    }
+
     /** For the widget list of the launcher, copied to res/drawable-nodpi. */
     @Test fun drawPreviews() {
         val out = File("build/previews").apply { mkdirs() }
