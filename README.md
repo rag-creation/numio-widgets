@@ -24,7 +24,8 @@
 
 - **Poster clock** (4×2): Sketch, Bubble, Bloom, Sadhya, Marker and Bold
 - **Type clock** (2×2): 9 fonts, 4 layouts (one is a water reflection), two colours
-- **Shape clock** (2×2): Dial, In the loop, Split, Giant, Words, Orbit and Quiet
+- **Shape clock** (2×2): Dial, In the loop, Split, Giant, Words, Orbit, Quiet, Fill up, Sundial, Windows, Stairs, Echo, Overprint and One line.
+  In the loop is the home of Mr. Loop, who holds on to the second hand and has a pose for every second
 - **Battery** (2×2): Cell, Tank, Hundred dots, Petals, Ring and Words
 - **Moon** (2×2): Photo, Drawn and Dots
 - **Year garden** (2×2): one more flower opens every week
@@ -32,18 +33,26 @@
 - **Paper star** (2×2): the glowing Christmas star of Kerala, as Kerala star, Many points and Pixel star
 - **Countdown** (2×2): days until the next celebration (New Year, Valentine's Day, Easter, Halloween, Christmas) or your own day, as Fireworks, Pookalam, Flip board and Words
 - **Photo frame** (2×2): your photos as Stamp, Film, Torn, Pixel, Shape and a Photo clock with 20 fonts, 3 patterns and 7 layouts. In one of them the time is
-  inside your photo, behind you: rub over yourself with a finger and the app finds the edge, without any AI model, a new one every day or hour
+  inside your photo, behind you: rub over yourself with a finger and the app finds the edge, without any AI model. A picture without a background needs no rubbing. With more photos you get a new one every day or hour
 - **Quote** (4×2): your own words with a name under it if you like, as Swiss, Editorial, Cut-out, Labels, Index card, Cinema and Big type, a new one each day if you add more
+- **Mute** (1×1): one tap turns the ringtone to vibrate, and music and videos off. Another tap brings them back. Or choose only one of them
+- **Camera** (1×1): one tap opens your camera, for photos or videos
+- **Flashlight** (1×1): one tap for light. The widget is bright while it is on
+- **Next alarm** (2×2): when your clock app rings next, and how long until then
+- **Calculator** (4×4): quick sums on the home screen, with exact answers
+- **TIDE** (4×2): a small game. You move the sea, not the boat. The widget shows your best run, and a tap opens the game
 - **Ask bar** (4×1): write something and send it to any app, or open your favourite apps. Your text is never saved.
 
-All but the Poster clock, the Quote and the Ask bar can shrink to 1×1.
+All but the Poster clock, the Quote, the Calculator, TIDE and the Ask bar can shrink to 1×1.
 
 Every widget on your home screen has its own design, colours and background.
-Tap a widget to change it.
+Tap a widget to change it. Mute, Camera, Flashlight, Next alarm, TIDE and the Ask bar do something when you tap them, so change those
+in the app, under "On your home screen". For the Calculator, tap the number above its keys.
 
 ## 🔒 Permissions
 
 Only exact alarms, used to redraw the widgets once a minute. It never wakes the phone.
+Mute, Camera, Flashlight and Next alarm need no permission: the camera that opens is your own camera app.
 
 Photo frames use Android's own photo picker, so the app sees only the photos you choose. It keeps small copies on
 the phone, without location details, and leaves them out of phone backups.
@@ -82,6 +91,7 @@ Bundled in the app. Their licences are in the [licenses](licenses/) folder:
 ## 🎨 Drawings
 
 The Poster and Type clocks come from [Clock by Numio](https://github.com/rag-creation/numio-clock).
+The Calculator follows the rules and the exact maths of [Numio Calculator](https://github.com/rag-creation/numio).
 I drew the Sketch digits and letters by hand.
 I filmed the moon myself. The moon's phase is worked out on the phone, with formulas from
 Jean Meeus, *Astronomical Algorithms*.
@@ -90,7 +100,7 @@ The wallpapers in the screenshots are not part of the app. I made the night rive
 The green wall was drawn by Claude. The black one is a photo I took with my hand over the camera.
 
 The shadow characters, like the man in front of the clock, were drawn by Claude for this app.
-The little man in the "In the loop" clock and the Cell battery started from pictures I made with ChatGPT, and were drawn anew in code.
+The little man in the "In the loop" clock and the Cell battery, and the Echo and Stairs clocks, started from pictures I made with ChatGPT, and were drawn anew in code.
 The back arrow is based on [Feather](https://github.com/feathericons/feather) by Cole Bemis, MIT licence
 ([licenses/MIT-Feather.txt](licenses/MIT-Feather.txt)).
 

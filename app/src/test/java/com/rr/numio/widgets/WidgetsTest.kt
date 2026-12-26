@@ -99,6 +99,65 @@ class WidgetsTest {
         assertNull(LookStore.get(context, 2))
     }
 
+    /** A tap on Mute changes the ringer there and back, and the picture shows it. */
+    @Test fun muteAndCamera() {
+        val out = File("build/previews").apply { mkdirs() }
+        val audio = context.getSystemService(android.media.AudioManager::class.java)
+        val mute = Look.default(Kind.MUTE)
+        fun looks() = listOf("card" to mute, "circle" to mute.copy(shape = Look.SHAPE_CIRCLE), "flower" to mute.copy(shape = Look.SHAPE_FLOWER), "leaf" to mute.copy(shape = Look.SHAPE_LEAF),
+            "clear" to mute.copy(card = false, first = Look.CREAM), "see" to mute.copy(seeThrough = true), "amber" to mute.copy(first = Look.AMBER, back = Look.DARK),
+            "tiny" to mute.copy(zoom = Look.SMALLEST), "smaller" to mute.copy(zoom = 0.6f, card = false, first = Look.CREAM), "tinyfill" to mute.copy(zoom = 0.5f, shape = Look.SHAPE_FILL),
+            "same" to mute.copy(first = Look.CREAM), "fill" to mute.copy(shape = Look.SHAPE_FILL))
+        fun save(name: String, look: Look) = WidgetUpdater.render(context, look, 200, 260).let { p -> File(out, "$name.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }; p }
+        audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
+        val on = looks().associate { (n, l) -> n to save("button_${n}_on", l) }
+        LookStore.save(context, 50, mute)
+        val tap = Intent().putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 50)
+        MuteReceiver().onReceive(context, tap)
+        assertEquals(android.media.AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        for ((n, l) in looks()) assertFalse(n, save("button_${n}_off", l).sameAs(on[n]))
+        MuteReceiver().onReceive(context, tap)
+        assertEquals(android.media.AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+        for ((n, l) in looks()) save("button_${n}_camera", l.copy(kind = Kind.CAMERA, style = "camera", action = "photo"))
+        assertTrue(WidgetUpdater.camera(Look.default(Kind.CAMERA)).action != WidgetUpdater.camera(Look.default(Kind.CAMERA).copy(action = "video")).action)
+        // A saved choice stays, and a new widget starts with the first one
+        assertEquals("video", Look.fromJson(Look.default(Kind.CAMERA).copy(action = "video").toJson())?.action)
+        assertEquals(Sound.ALL, Look.fromJson("""{"kind":"MUTE"}""")?.action)
+        assertEquals(Sound.ALL, Look.fromJson("""{"kind":"MUTE","action":"ringtone"}""")?.action)
+        assertEquals(0.5f, Look.fromJson(mute.copy(zoom = 0.5f).toJson())?.zoom)
+        assertEquals(1f, Look.fromJson("""{"kind":"MUTE"}""")?.zoom)
+        for ((a, _) in Sound.CHOICES) assertEquals(a, Look.fromJson(mute.copy(action = a).toJson())?.action)
+    }
+
+    /** Mute turns off what was chosen, and brings back exactly what was there before. */
+    @Test fun muteBringsBackWhatWasThere() {
+        val audio = context.getSystemService(android.media.AudioManager::class.java)
+        val music = android.media.AudioManager.STREAM_MUSIC
+        val rings = android.media.AudioManager.RINGER_MODE_NORMAL; val vibrates = android.media.AudioManager.RINGER_MODE_VIBRATE
+        fun music() = if (audio.isStreamMute(music)) 0 else audio.getStreamVolume(music)
+        fun check(what: String, ringer: Int, volume: Int, ringerOff: Int, volumeOff: Int, volumeBack: Int = volume) {
+            audio.adjustStreamVolume(music, android.media.AudioManager.ADJUST_UNMUTE, 0)
+            audio.ringerMode = ringer; audio.setStreamVolume(music, volume, 0)
+            assertFalse(what, Sound.isMuted(context, what))
+            Sound.toggle(context, what)
+            assertTrue(what, Sound.isMuted(context, what))
+            assertEquals("$what ringer off", ringerOff, audio.ringerMode); assertEquals("$what music off", volumeOff, music())
+            Sound.toggle(context, what)
+            assertFalse(what, Sound.isMuted(context, what))
+            assertEquals("$what ringer back", ringer, audio.ringerMode); assertEquals("$what music back", volumeBack, music())
+        }
+        check(Sound.ALL, rings, 6, vibrates, 0)
+        check(Sound.ALL, vibrates, 6, vibrates, 0)   // stays on vibrate, at work for example
+        check(Sound.RINGTONE, rings, 6, vibrates, 6)
+        check(Sound.MEDIA, rings, 6, rings, 0)
+        check(Sound.MEDIA, vibrates, 6, vibrates, 0)
+        // Turned down by hand before: a tap still brings some sound
+        audio.ringerMode = vibrates; audio.setStreamVolume(music, 0, 0)
+        assertTrue(Sound.isMuted(context, Sound.ALL))
+        Sound.toggle(context, Sound.ALL)
+        assertTrue(music() > 0); assertEquals(vibrates, audio.ringerMode)
+    }
+
     @Test fun batteryLevel() {
         fun i(level: Int, scale: Int, status: Int) = Intent().putExtra(BatteryManager.EXTRA_LEVEL, level)
             .putExtra(BatteryManager.EXTRA_SCALE, scale).putExtra(BatteryManager.EXTRA_STATUS, status)
@@ -414,7 +473,8 @@ class WidgetsTest {
             b2.finish()
         }
         drag(v.width - 100f to 70f)
-        wait()
+        // The cut-out is saved on another thread, which takes longer on a busy machine
+        for (i in 1..400) { wait(1); if (got != "nothing yet") break }
         val mask = Photos.load(context, got ?: "", 5000)
         assertTrue("got $got", mask != null)
         fun solid(px: Int, py: Int) = mask!!.getPixel(px * mask.width / 600, py * mask.height / 800) ushr 24
@@ -680,6 +740,10 @@ class WidgetsTest {
             shot("edit_depth", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = names.take(1)))
             shot("edit_type_dark", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.TYPE, "tall"))
             shot("edit_star", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR))
+            shot("edit_echo", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CLOCK, "echo").copy(back = 0xFF14213A.toInt()))
+            shot("edit_mute", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.MUTE))
+            for (k in listOf(Kind.ALARM, Kind.CALC, Kind.TIDE)) shot("edit_$k", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(k))
+            shot("edit_camera", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CAMERA))
             shot("edit_moon", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.MOON, "photo", card = false, glow = true, moonName = false))
         } else {
             shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)

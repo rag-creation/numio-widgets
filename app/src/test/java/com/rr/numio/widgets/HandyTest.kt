@@ -1,0 +1,296 @@
+package com.rr.numio.widgets
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import com.rr.numio.widgets.draw.AlarmRenderer
+import com.rr.numio.widgets.draw.CalcRenderer
+import com.rr.numio.widgets.draw.TideRenderer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.Calendar
+import kotlin.math.abs
+import kotlin.random.Random
+
+/** The calculator, the next alarm and TIDE. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35])
+class HandyTest {
+    private val context get() = RuntimeEnvironment.getApplication()
+
+    private fun save(name: String, pic: Bitmap) {
+        val page = Bitmap.createBitmap(pic.width, pic.height, Bitmap.Config.ARGB_8888)
+        Canvas(page).apply { drawColor(0xFF4A5A5E.toInt()); drawBitmap(pic, 0f, 0f, null) }
+        File(File("build/previews").apply { mkdirs() }, "$name.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Presses keys, separated by spaces, or one by one when there are none. */
+    private fun press(keys: String, from: Calc = Calc()): Calc {
+        var calc = from; var i = 0
+        while (i < keys.length) {
+            val key = Calc.KEYS.first { keys.startsWith(it, i) }
+            calc = calc.press(key); i += key.length
+        }
+        return calc
+    }
+
+    private fun answer(keys: String) = press("$keys=").outcome().replace('–', '-')
+
+    @Test fun sums() {
+        for ((keys, right) in listOf(
+            "2+3" to "5", "0.1+0.2" to "0.3", "1÷3" to "0.333333333333333", "2÷3" to "0.666666666666667", "1÷3×3" to "1",
+            "2+3×4" to "14", "-2×3" to "-6", "2×-3" to "-6", "5÷2" to "2.5", "10-4-3" to "3", "100÷10÷5" to "2", "7-10" to "-3",
+            "50%" to "0.5", "50+10%" to "50.1", "2×3%" to "0.06",
+            "9007199254740993-9007199254740992" to "1", "99999999×99999999" to "9999999800000001",
+            "10000000000000×1000000000000" to "1E25", "1÷10000000" to "1E-7", ".5+.5" to "1", "007" to "7", "1.50" to "1.5",
+            "1000000×0.001" to "1000", "19.99×3" to "59.97", "-5" to "-5", "0×5" to "0", "0.000001×1" to "0.000001"
+        )) assertEquals(keys, right, answer(keys))
+        // The bracket key opens and closes, and = closes what is still open
+        assertEquals("20", answer("()2+3()×4"))
+        assertEquals("14", answer("2×()3+4"))
+        assertEquals("14", answer("2()3+4"))
+        assertEquals("(2+3)×4", press("()2+3()4").sum())
+    }
+
+    @Test fun keysFixTypingMistakes() {
+        assertEquals("5–", press("5+-").sum())
+        assertEquals("5+", press("5×-+").sum())
+        assertEquals("1.23", press("1.2.3").sum())
+        assertEquals("", press("+").sum()); assertEquals("", press("%").sum()); assertEquals("", press("÷").sum())
+        assertEquals("5%", press("5%%").sum())
+        assertEquals("5%×2", press("5%2").sum())
+        assertEquals("5", press("05").sum())
+        assertEquals("0.5", press("0.5").sum())
+        assertEquals("1", press("12⌫").sum())
+        assertEquals("", press("⌫⌫").sum())
+        assertEquals("", press("12+3=AC").sum())
+        // = with nothing to work out changes nothing
+        assertEquals(press("5+"), press("5+="))
+        assertEquals(Calc(), press("="))
+        // No answer is shown that only repeats what is typed
+        assertEquals("", press("12").outcome()); assertEquals("", press("12.").outcome())
+        assertEquals("15", press("12+3").outcome())
+    }
+
+    @Test fun carriesOnFromTheAnswer() {
+        assertEquals("8", press("2+3=+3=").outcome())
+        assertEquals("5+3", press("2+3=+3").sum())
+        // With all its digits, not only the ones that can be seen
+        assertEquals("1", press("1÷3=×3=").outcome())
+        assertEquals("–3", press("7-10=").outcome()); assertEquals("–6", press("7-10=×2=").outcome())
+        // A number starts again
+        assertEquals("4", press("2+3=4").sum())
+        assertEquals("0.", press("2+3=.").sum())
+        // Pressing = again does nothing, and the answer goes away in one ⌫
+        assertEquals(press("2+3="), press("2+3=="))
+        assertEquals("2+", press("2+3=⌫").sum())
+        assertEquals("", press("2+3=+⌫⌫").sum())
+        assertEquals("0.05", press("2+3=%=").outcome())
+    }
+
+    @Test fun impossibleSums() {
+        val wrong = press("5÷0=")
+        assertTrue(wrong.error)
+        assertEquals("", press("5÷0").outcome())
+        // The next key just goes on
+        assertEquals("1", press("⌫5=", wrong).outcome())
+        // Growing forever ends in a message, not in a full memory
+        var big = press("999999999×999999999=")
+        repeat(400) { big = big.press("×"); repeat(9) { big = big.press("9") }; big = big.press("=") }
+        assertTrue(big.error)
+        assertTrue(press("1".repeat(200)).typed.length <= 40)
+    }
+
+    /** Fingers do strange things: nothing may crash, and what is stored comes back the same. */
+    @Test fun anyKeysInAnyOrder() {
+        val random = Random(5)
+        repeat(3000) {
+            var calc = Calc()
+            repeat(40) {
+                calc = calc.press(Calc.KEYS[random.nextInt(Calc.KEYS.size)])
+                calc.sum(); calc.outcome()
+                assertEquals(calc, Calc.fromJson(calc.toJson()))
+            }
+        }
+        // Against Kotlin's own whole numbers
+        repeat(3000) {
+            val a = random.nextLong(1, 1_000_000); val b = random.nextLong(1, 1_000_000); val c = random.nextLong(1, 1000)
+            assertEquals("${a * c + b}", answer("$a×$c+$b")); assertEquals("${a - b * c}", answer("$a-$b×$c")); assertEquals("${(a - b) * c}", answer("()$a-$b()×$c"))
+        }
+        assertEquals(Calc(), Calc.fromJson(null)); assertEquals(Calc(), Calc.fromJson("rubbish"))
+        assertEquals(Calc(), Calc.fromJson("""{"typed":"1","answer":"","result":"x"}"""))
+    }
+
+    /** The keys that are drawn and the keys that are touched must be in the same places. */
+    @Test @Config(sdk = [26, 35]) fun calculatorKeysAreWhereTheyAreDrawn() {
+        val look = Look.default(Kind.CALC)
+        for ((w, h) in listOf(900 to 1050, 700 to 700, 1000 to 640)) {
+            val activity = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+            val root = WidgetUpdater.views(context, look, w, h).apply(activity, FrameLayout(activity))
+            activity.setContentView(root, ViewGroup.LayoutParams(w, h))
+            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, w, h)
+            for (i in Calc.KEYS.indices) {
+                val v = root.findViewById<View>(context.resources.getIdentifier("key_$i", "id", context.packageName))
+                assertNotNull("key $i", v.contentDescription)
+                var x = v.width / 2f; var y = v.height / 2f; var at: View = v
+                while (at !== root) { x += at.left; y += at.top; at = at.parent as View }
+                assertTrue("key $i across", abs(x - w * (CalcRenderer.SIDE + (i % 4 + 0.5f) * CalcRenderer.KEY_W)) < 3f)
+                assertTrue("key $i down", abs(y - h * (CalcRenderer.TOP + CalcRenderer.SHOW + (i / 4 + 0.5f) * CalcRenderer.KEY_H)) < 5f)
+            }
+            val show = root.findViewById<View>(R.id.calc_show)
+            assertTrue(abs(show.height - h * CalcRenderer.SHOW) < 3f && abs(show.top - h * CalcRenderer.TOP) < 3f)
+            val pic = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); root.draw(Canvas(pic))
+            save("calc_real_${android.os.Build.VERSION.SDK_INT}_${w}x$h", pic)
+            activity.finish()
+        }
+    }
+
+    @Test fun eachCalculatorKeepsItsOwnSum() {
+        fun tap(id: Int, key: String) = CalcReceiver().onReceive(context, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra(CalcReceiver.KEY, key))
+        for (k in listOf("1", "2", "+", "3")) tap(71, k)
+        for (k in listOf("9", "×", "9", "=")) tap(72, k)
+        assertEquals("15", CalcStore.get(context, 71).outcome()); assertEquals("81", CalcStore.get(context, 72).outcome())
+        CalcStore.remove(context, intArrayOf(71))
+        assertEquals(Calc(), CalcStore.get(context, 71)); assertEquals("81", CalcStore.get(context, 72).outcome())
+    }
+
+    @Test fun drawCalculators() {
+        val base = Look.default(Kind.CALC)
+        for ((n, l) in listOf("card" to base, "dark" to base.copy(first = Look.AMBER, back = 0xFF0F0F0E.toInt()), "clear" to base.copy(card = false, first = Look.CREAM), "see" to base.copy(seeThrough = true)))
+            for ((s, keys) in listOf("empty" to "", "typing" to "1250×3+75", "done" to "1250×3+75=", "long" to "123456789×987654321+55555.123-4", "wrong" to "5÷0=", "big" to "99999999999×99999999999="))
+                if (n == "card" || s == "typing") save("calc_${n}_$s", CalcRenderer.render(context, 800, 930, l, press(keys)))
+        save("calc_small", CalcRenderer.render(context, 420, 420, base, press("12+3")))
+        save("calc_wide", CalcRenderer.render(context, 1000, 560, base, press("12+3")))
+    }
+
+    private fun at(day: Int, hour: Int, minute: Int): Calendar = Calendar.getInstance().apply { clear(); set(2026, 11, day, hour, minute) }
+
+    @Test fun nextAlarmInWords() {
+        val now = at(25, 22, 42)
+        fun day(c: Calendar) = NextAlarm.day(c.timeInMillis, now)
+        assertEquals("Today", day(at(25, 23, 0))); assertEquals("Tomorrow", day(at(26, 5, 30))); assertEquals("Tomorrow", day(at(26, 23, 59)))
+        assertEquals("Sunday", day(at(27, 6, 0))); assertEquals("Thursday", day(at(31, 6, 0))); assertEquals("1 Jan", day(at(32, 6, 0)))
+        fun wait(c: Calendar, seconds: Int = 0) = NextAlarm.wait(c.timeInMillis, now.timeInMillis + seconds * 1000)
+        assertEquals("in 6 h 48 min", wait(at(26, 5, 30))); assertEquals("in 6 h 48 min", wait(at(26, 5, 30), 40))
+        assertEquals("in 18 min", wait(at(25, 23, 0))); assertEquals("in 1 h", wait(at(25, 23, 42))); assertEquals("now", wait(at(25, 22, 42)))
+        assertEquals("", wait(at(27, 6, 0)))
+    }
+
+    @Test fun nextAlarmOfThePhone() {
+        val manager = context.getSystemService(AlarmManager::class.java)
+        assertNull(NextAlarm.time(context))
+        val show = PendingIntent.getActivity(context, 1, Intent(context, com.rr.numio.widgets.ui.MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val time = System.currentTimeMillis() + 3_600_000
+        manager.setAlarmClock(AlarmManager.AlarmClockInfo(time, show), PendingIntent.getBroadcast(context, 2, Intent(context, TickReceiver::class.java), PendingIntent.FLAG_IMMUTABLE))
+        assertEquals(time, NextAlarm.time(context))
+        // One that is already over isn't the next one
+        assertNull(Now.at(time + 1000) { NextAlarm.time(context) })
+    }
+
+    @Test fun drawNextAlarms() {
+        val now = at(25, 22, 42).timeInMillis
+        val base = Look.default(Kind.ALARM)
+        for ((n, t) in listOf("tomorrow" to at(26, 5, 30), "late" to at(26, 22, 58), "wednesday" to at(30, 10, 45), "none" to null))
+            for ((hn, hours) in listOf("12" to Look.HOURS_12, "24" to Look.HOURS_24))
+                for ((w, h, small) in listOf(Triple(350, 350, false), Triple(350, 521, false), Triple(350, 236, false), Triple(740, 236, false), Triple(150, 236, true), Triple(350, 110, true)))
+                    save("alarm_${n}_${hn}_${w}x$h", Now.at(now) { AlarmRenderer.render(context, w, h, base.copy(hours = hours), t?.timeInMillis, small) })
+        for ((shape, _) in Look.SHAPES) save("alarm_shape_$shape", Now.at(now) { AlarmRenderer.render(context, 350, 350, base.copy(shape = shape, hours = Look.HOURS_12), at(26, 5, 30).timeInMillis) })
+        save("alarm_clear", Now.at(now) { AlarmRenderer.render(context, 350, 350, base.copy(card = false, first = Look.CREAM), at(26, 5, 30).timeInMillis) })
+    }
+
+    /** The clocks in which something moves: every size, card and hour that could go wrong. */
+    @Test fun drawMovingClocks() {
+        for (style in listOf("fill", "sun", "windows", "stairs", "echo", "over", "line")) {
+            val base = Look.default(Kind.CLOCK, style).copy(hours = Look.HOURS_24)
+            fun shot(name: String, look: Look, time: Calendar, w: Int = 350, h: Int = 350, small: Boolean = false) =
+                com.rr.numio.widgets.draw.ClockRenderer.render(context, w, h, look, small, time).also { save("mc_${style}_$name", it) }
+            for ((h, m) in listOf(10 to 26, 0 to 0, 6 to 5, 13 to 47, 17 to 58, 23 to 39)) shot("t%02d%02d".format(h, m), base, at(26, h, m))
+            shot("wide", base, at(26, 14, 38), 740, 350); shot("low", base, at(26, 14, 38), 740, 160); shot("tall", base, at(26, 14, 38), 350, 521)
+            shot("small", base, at(26, 14, 38), 150, 236, true); shot("smallsquare", base, at(26, 14, 38), 150, 150, true); shot("flat", base, at(26, 14, 38), 350, 110, true)
+            shot("clear", base.copy(card = false, first = Look.AMBER), at(26, 9, 38)); shot("cleartall", base.copy(card = false, first = Look.AMBER), at(26, 9, 38), 350, 521)
+            shot("see", base.copy(seeThrough = true), at(26, 9, 38)); shot("forest", base.copy(back = Look.FOREST), at(26, 9, 38)); shot("ink", base.copy(first = Look.CREAM, back = Look.BLACK), at(26, 9, 38))
+            shot("cream", base.copy(first = Look.BLACK, back = Look.CREAM), at(26, 9, 38)); shot("same", base.copy(first = Look.CREAM, back = Look.CREAM), at(26, 9, 38))
+            // The user's own wallpaper: golden, without a card, in red
+            for ((n, sz) in listOf("tall" to (350 to 521), "wide" to (540 to 521))) com.rr.numio.widgets.draw.ClockRenderer.render(context, sz.first, sz.second, base.copy(card = false, first = 0xFFE0342B.toInt(), second = Look.CREAM), false, at(26, 11, 48)).let { pic ->
+                val page = Bitmap.createBitmap(pic.width, pic.height, Bitmap.Config.ARGB_8888); Canvas(page).apply { drawColor(0xFFBFA017.toInt()); drawBitmap(pic, 0f, 0f, null) }
+                save("mc_${style}_gold$n", page)
+            }
+            shot("circle", base.copy(shape = Look.SHAPE_CIRCLE), at(26, 9, 38)); shot("flower", base.copy(shape = Look.SHAPE_FLOWER), at(26, 9, 38)); shot("h12", base.copy(hours = Look.HOURS_12), at(26, 21, 5))
+            // No two minutes may look the same
+            var before: Bitmap? = null
+            for (m in 0 until 60) com.rr.numio.widgets.draw.ClockRenderer.render(context, 200, 200, base, false, at(26, 8, m)).also { pic -> before?.let { assertTrue("$style $m", !it.sameAs(pic)) }; before = pic }
+        }
+        for (d in 0 until 5) save("mc_digits_$d", com.rr.numio.widgets.draw.ClockRenderer.render(context, 350, 350, Look.default(Kind.CLOCK, "line").copy(hours = Look.HOURS_24), false, at(26, listOf(1, 23, 4, 6, 8)[d], listOf(23, 45, 56, 57, 59)[d])))
+    }
+
+    /** Nothing of the old minutes may show between or inside the digits of the time now. */
+    @Test fun echoLeavesNoPiecesBehind() {
+        val red = 0xFFFF0000.toInt()
+        for (look in listOf(Look.default(Kind.CLOCK, "echo").copy(first = red, back = Look.BLACK, hours = Look.HOURS_24), Look.default(Kind.CLOCK, "echo").copy(first = red, card = false, hours = Look.HOURS_24)))
+            for ((w, h) in listOf(350 to 350, 740 to 350, 350 to 521)) for (m in 0 until 60) {
+                val pic = com.rr.numio.widgets.draw.ClockRenderer.render(context, w, h, look, false, at(26, 12, m))
+                fun isRed(p: Int) = android.graphics.Color.alpha(p) > 40 && android.graphics.Color.red(p) - android.graphics.Color.green(p) > 40
+                fun isTime(p: Int) = android.graphics.Color.alpha(p) > 200 && android.graphics.Color.green(p) > 200
+                val lines = (0 until h).map { y -> (0 until w).map { x -> pic.getPixel(x, y) } }
+                val top = lines.indexOfFirst { row -> row.any(::isTime) }
+                val lastRed = lines.indexOfLast { row -> row.any(::isRed) }
+                assertTrue("12:$m at $w×$h: red to $lastRed, time from $top", lastRed in 1 until top)
+            }
+    }
+
+    /** Taps switch the light on and off, and the widget follows when something else does it. */
+    @Test fun flashlight() {
+        val main = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        fun tap() { TorchReceiver().onReceive(context, Intent()); main.idleFor(java.time.Duration.ofSeconds(1)) }
+        // No flash: only a message
+        tap(); assertTrue(!Torch.isOn)
+        val manager = context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+        val back = org.robolectric.shadows.ShadowCameraCharacteristics.newCameraCharacteristics()
+        org.robolectric.Shadows.shadowOf(back).apply {
+            set(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE, true)
+            set(android.hardware.camera2.CameraCharacteristics.LENS_FACING, android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK)
+        }
+        org.robolectric.Shadows.shadowOf(manager).addCamera("0", back)
+        val look = Look.default(Kind.TORCH)
+        val off = WidgetUpdater.render(context, look, 200, 260); save("button_torch_off", off)
+        tap(); assertTrue(Torch.isOn); assertTrue(org.robolectric.Shadows.shadowOf(manager).getTorchMode("0"))
+        val on = WidgetUpdater.render(context, look, 200, 260); save("button_torch_on", on); assertTrue(!on.sameAs(off))
+        save("button_torch_amber", WidgetUpdater.render(context, look.copy(back = Look.AMBER), 200, 260))
+        save("button_torch_clear", WidgetUpdater.render(context, look.copy(card = false, first = Look.CREAM), 200, 260))
+        File("build/previews/widget_torch_preview.png").outputStream().use { WidgetUpdater.render(context, look, 300, 300).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        tap(); assertTrue(!Torch.isOn); assertTrue(!org.robolectric.Shadows.shadowOf(manager).getTorchMode("0"))
+    }
+
+    /** For the widget list of the launcher, copied to res/drawable-nodpi. */
+    @Test fun drawPreviews() {
+        val out = File("build/previews").apply { mkdirs() }
+        val alarm = Now.at(at(25, 22, 42).timeInMillis) { AlarmRenderer.render(context, 300, 300, Look.default(Kind.ALARM).copy(hours = Look.HOURS_24), at(26, 6, 30).timeInMillis) }
+        for ((n, pic) in listOf("alarm" to alarm, "calc" to CalcRenderer.render(context, 520, 600, Look.default(Kind.CALC), press("12×8")),
+            "tide" to TideRenderer.render(context, 600, 300, Look.default(Kind.TIDE), 0, at(25, 14, 0))))
+            File(out, "widget_${n}_preview.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun drawTide() {
+        for ((style, _) in Look.styles(Kind.TIDE)) for (hour in listOf(0, 4, 7, 12, 16, 20, 23)) for ((w, h) in listOf(740 to 350, 350 to 350, 740 to 160))
+            save("tide_${style}_${"%02d".format(hour)}_${w}x$h", TideRenderer.render(context, w, h, Look.default(Kind.TIDE, style), if (hour == 0) 0 else hour * 97, at(25, hour, 20)))
+        save("tide_amber", TideRenderer.render(context, 740, 350, Look.default(Kind.TIDE).copy(first = Look.AMBER, back = Look.DARK), 1234, at(25, 12, 0)))
+    }
+}

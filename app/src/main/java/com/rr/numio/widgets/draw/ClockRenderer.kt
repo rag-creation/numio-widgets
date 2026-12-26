@@ -26,6 +26,7 @@ import kotlin.math.sin
  *  - Words: the time written out
  *  - Orbit: a round face with a moon going around once an hour
  *  - Quiet: thin type and lots of empty space
+ * and the ones in [MovingClocks].
  */
 object ClockRenderer {
 
@@ -49,6 +50,13 @@ object ClockRenderer {
             "words" -> words(face)
             "orbit" -> orbit(face)
             "quiet" -> quiet(face)
+            "fill" -> MovingClocks.fill(face)
+            "sun" -> MovingClocks.sun(face)
+            "over" -> MovingClocks.over(face)
+            "line" -> MovingClocks.line(face)
+            "windows" -> MovingClocks.windows(face)
+            "echo" -> MovingClocks.echo(face)
+            "stairs" -> MovingClocks.stairs(face)
             else -> dial(face)
         }
         return board.bitmap
@@ -81,7 +89,7 @@ object ClockRenderer {
         }
     }
 
-    private class Face(
+    internal class Face(
         val context: Context, val board: Board, val now: Calendar, val h24: Boolean, val color: Int,
         val back: Int, val ink: Int, val shadow: Boolean, val card: Boolean, val small: Boolean, val look: Look
     ) {

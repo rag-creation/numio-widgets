@@ -49,6 +49,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -65,6 +67,7 @@ import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.LookStore
 import com.rr.numio.widgets.Photos
 import com.rr.numio.widgets.R
+import com.rr.numio.widgets.Sound
 import com.rr.numio.widgets.WidgetUpdater
 import com.rr.numio.widgets.draw.PhotoRenderer
 import com.rr.numio.widgets.draw.QuoteRenderer
@@ -84,7 +87,7 @@ class EditActivity : ComponentActivity() {
         if (new != null) {
             setContent {
                 WidgetsTheme {
-                    Editor(new, Shape(if (new.kind == Kind.ASK) 4.6f else if (new.kind.wide) 2f else 0.8f), "Add", onBack = { finish() }) {
+                    Editor(new, Shape(if (new.kind == Kind.ASK) 4.6f else if (new.kind.wide) 2f else if (new.kind.isButton) 1f else if (new.kind == Kind.CALC) 0.86f else 0.8f), "Add", onBack = { finish() }) {
                         pin(this, it)
                         finish()
                     }
@@ -169,7 +172,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
         Box(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(if (typing) 140.dp else 270.dp)
                 .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 46.dp, bottomEnd = 10.dp, bottomStart = 46.dp))
-                .background(BEHIND[behind].first)
+                .background(stage(look, BEHIND[behind].first))
                 .then(if (!movable) Modifier else Modifier.pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
                         val now = Look.fromJson(json) ?: return@detectTransformGestures
@@ -207,6 +210,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                             Kind.PHOTO -> PhotoChoice(look, onPaint = { painting = it }) { set(it) }
                             Kind.QUOTE -> Panel { WordsChoice(look) { set(it) } }
                             Kind.COUNTDOWN -> Panel { DayChoice(look) { set(it) } }
+                            Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> Panel { TapChoice(look) { set(it) } }
                             else -> Panel { AppChoice(look.apps) { set(look.copy(apps = it)) } }
                         }
                     }
@@ -227,7 +231,7 @@ private enum class Page {
     CONTENT, DESIGN, COLOUR, MORE;
 
     fun label(kind: Kind) = when (this) {
-        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; else -> "Apps" }
+        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> "Tap"; else -> "Apps" }
         DESIGN -> "Design"
         COLOUR -> "Colour"
         MORE -> "More"
@@ -235,8 +239,9 @@ private enum class Page {
 
     companion object {
         fun of(look: Look) = buildList {
-            if (look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.ASK)) add(CONTENT)
-            add(DESIGN)
+            if (look.kind.acts || look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.ASK)) add(CONTENT)
+            // The calculator, for one, has nothing to choose there
+            if (Look.styles(look.kind).size > 1 || look.usesShape || look.kind.isButton) add(DESIGN)
             if (look.usesFirst || look.usesSecond || look.usesBack || look.canHideCard) add(COLOUR)
             if (look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)) add(MORE)
         }
@@ -259,27 +264,64 @@ private fun Designs(look: Look, minute: Long, onPaint: (String) -> Unit, set: (L
         if (look.layout == "stacked" || look.layout == "duo")
             Pictures("Look of the photo", PhotoRenderer.PATTERNS, look.pattern, minute, { look.copy(pattern = it) }) { set(look.copy(pattern = it)) }
     }
+    if (look.kind.isButton) Panel(Modifier.padding(horizontal = 16.dp)) { Sized("Size", look.zoom, Look.SMALLEST..1f) { set(look.copy(zoom = it)) } }
     if (look.usesShape) Pictures("Shape", look.shapes, look.drawnShape, minute, { look.copy(shape = it) }) { set(look.copy(shape = it)) }
 }
+
+/** [wallpaper], or a lighter or darker one if the card has about the same colour and couldn't be seen on it. */
+private fun stage(look: Look, wallpaper: Color): Color {
+    val card = ColorUtils.setAlphaComponent(look.back, 255)
+    if (!look.card || ColorUtils.calculateContrast(card, wallpaper.toArgb()) >= 1.3) return wallpaper
+    return lerp(wallpaper, if (ColorUtils.calculateLuminance(card) < 0.4) Color.White else Color.Black, 0.22f)
+}
+
+/** What the two colours of a clock are for, where that isn't clear by itself. */
+private val CLOCK_COLOURS = mapOf("over" to ("Hours" to "Minutes"), "sun" to ("Sun and moon" to "Time"), "stairs" to ("Stairs" to "Time"),
+    "echo" to ("Past minutes" to "Time now"), "line" to ("Dot" to "Line"))
 
 @Composable
 private fun ColourPage(look: Look, set: (Look) -> Unit) {
     if (look.usesFirst || look.usesSecond) Panel {
         val paper = look.kind == Kind.STAR || (look.kind == Kind.QUOTE && look.style in listOf("editorial", "card"))
-        if (look.usesFirst) Colours(if (paper) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
-        if (look.usesSecond) Colours(if (look.kind == Kind.STAR) "Light" else "Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
+        val names = if (look.kind == Kind.CLOCK) CLOCK_COLOURS[look.style] else null
+        if (look.usesFirst) Colours(names?.first ?: if (paper) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
+        if (look.usesSecond) Colours(names?.second ?: if (look.kind == Kind.STAR) "Light" else "Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
     }
     if (look.canSeeThrough || look.canHideCard || look.usesBack) Panel {
         if (look.canSeeThrough) Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),
             if (!look.card) "none" else if (look.seeThrough) "see" else "solid") {
                 val changed = look.copy(card = it != "none", seeThrough = it == "see")
-                // Without a card the clock is light, and a dark man would be lost on most wallpapers
-                val lost = look.isLoop && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
+                // Straight on the wallpaper, a dark man or icon would be lost on most of them
+                val lost = (look.isLoop || look.kind.acts) && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
                 set(if (lost) changed.copy(first = Look.CREAM) else changed)
             }
         else if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
         if (look.usesBack) Colours("Background colour", BACKS, look.back) { set(look.copy(back = it)) }
     }
+}
+
+/** What a tap does, for the widgets that do something. */
+@Composable
+private fun TapChoice(look: Look, set: (Look) -> Unit) {
+    if (look.kind == Kind.CALC) {
+        Hint("Tap the keys to do a sum, right on your home screen. ( ) opens a bracket and closes it again. Each calculator remembers its own sum.")
+        Hint("To change this widget later, tap the number above the keys.")
+        return
+    }
+    if (look.kind == Kind.ALARM) Hint("A tap opens your clock app. The alarm you set there shows up here by itself.")
+    else if (look.kind == Kind.TIDE) Hint("A tap opens the game. You move the sea, not the boat: hold to raise the water, let go to lower it. Your best run stays on the widget.")
+    else if (look.kind == Kind.TORCH) Hint("A tap turns the light on, and another tap turns it off. The widget is bright while the light is on.")
+    else if (look.kind == Kind.MUTE) {
+        Choice("Turns off and on", Sound.CHOICES, look.action) { set(look.copy(action = it)) }
+        Hint(
+            when (look.action) {
+                Sound.MEDIA -> "Music, videos and games go quiet. The phone still rings."
+                Sound.RINGTONE -> "The phone vibrates instead of ringing. Music and videos still play."
+                else -> "Music, videos and games go quiet, and the phone vibrates instead of ringing."
+            } + " Alarms always ring."
+        )
+    } else Choice("Opens the camera for", listOf("photo" to "Photos", "video" to "Videos"), look.action) { set(look.copy(action = it)) }
+    Hint("To change this widget later, open this app and tap it under \u201cOn your home screen\u201d.")
 }
 
 @Composable
@@ -324,7 +366,7 @@ private fun Pictures(
                     modifier = Modifier.clip(RoundedCornerShape(22.dp)).selectable(on, role = Role.RadioButton, onClick = { onPick(key) }).padding(4.dp)
                 ) {
                     Box(Modifier.border(2.5.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(20.dp)).padding(5.dp)) {
-                        WidgetPreview(l, minute, null, Modifier.width(width), Shape(if (l.kind == Kind.ASK) 4f else if (l.kind.wide) 2f else 1f),
+                        WidgetPreview(l, minute, null, Modifier.width(width), Shape(if (l.kind == Kind.ASK) 4f else if (l.kind.wide) 2f else if (l.kind == Kind.CALC) 0.86f else 1f),
                             behind = if (l.standsAlone() && !l.seeThrough) null else BEHIND[0].first, pad = 4.dp, size = 240)
                     }
                     Text(label, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,

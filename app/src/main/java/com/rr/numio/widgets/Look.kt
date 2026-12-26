@@ -19,10 +19,22 @@ enum class Kind(val label: String, val size: String) {
     COUNTDOWN("Countdown", "2×2"),
     PHOTO("Photo frame", "2×2"),
     QUOTE("Quote", "4×2"),
+    MUTE("Mute", "1×1"),
+    CAMERA("Camera", "1×1"),
+    TORCH("Flashlight", "1×1"),
+    ALARM("Next alarm", "2×2"),
+    CALC("Calculator", "4×4"),
+    TIDE("TIDE", "4×2"),
     ASK("Ask bar", "4×1");
 
+    /** One big button, one cell big */
+    val isButton get() = this == MUTE || this == CAMERA || this == TORCH
+
+    /** A tap does something, so it can't open the settings */
+    val acts get() = isButton || this == ALARM || this == CALC || this == TIDE
+
     /** Takes a whole row in the app */
-    val wide get() = this == POSTER || this == QUOTE || this == ASK
+    val wide get() = this == POSTER || this == QUOTE || this == TIDE || this == ASK
 }
 
 /**
@@ -87,6 +99,10 @@ data class Look(
     val hours: String = HOURS_PHONE,
     /** In the loop only: he is on the second hand, not on the minute hand */
     val seconds: Boolean = true,
+    /** Mute: what it switches, see [Sound]. Camera: "photo" or "video". */
+    val action: String = "",
+    /** Mute, Camera and Flashlight: how much of the space the button takes. The whole space can still be tapped. */
+    val zoom: Float = 1f,
     /** Ask bar only: package names of the picked apps, in order */
     val apps: List<String> = emptyList(),
     /** Ask bar only: use the one-colour version of app icons where there is one */
@@ -99,9 +115,9 @@ data class Look(
     }
 
     // Which options make sense for this design (the editor hides the rest)
-    val usesFirst get() = !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo") &&
+    val usesFirst get() = !(kind == Kind.TIDE && style == "sea") && !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo") &&
         !(kind == Kind.PHOTO && (style == "pixel" || (style == "clock" && (layout == "cut" || (layout !in listOf("duo", "tiles", "dial", "behind", "depth") && pattern in listOf("plain", "blinds"))))))
-    val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR || (kind == Kind.QUOTE && style in listOf("editorial", "big"))
+    val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR || (kind == Kind.CLOCK && style in listOf("over", "sun", "stairs", "echo", "line")) || (kind == Kind.QUOTE && style in listOf("editorial", "big"))
     /** A Type clock or star mirrored in water. It is always straight on the wallpaper, so it has no card. */
     val isReflection get() = (kind == Kind.TYPE || kind == Kind.STAR) && layout == "water"
 
@@ -110,20 +126,20 @@ data class Look(
 
     val canHideCard get() = when (kind) {
         Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
-        Kind.DATE -> false
+        Kind.DATE, Kind.TIDE -> false
         Kind.QUOTE, Kind.PHOTO -> !paintsBoard
         Kind.TYPE, Kind.STAR -> !isReflection
         else -> true
     }
-    val canSeeThrough get() = kind != Kind.POSTER && kind != Kind.DATE && !isReflection && !paintsBoard
-    val usesBack get() = canSeeThrough && card
+    val canSeeThrough get() = kind != Kind.POSTER && kind != Kind.DATE && kind != Kind.TIDE && !isReflection && !paintsBoard
+    val usesBack get() = canSeeThrough && card || kind == Kind.TIDE && style != "sea"
 
     /** The background as it is painted. [back] itself stays solid, for choosing readable text. */
     val backPaint get() = if (seeThrough) (back and 0xFFFFFF) or (0x80 shl 24) else back
 
     /** Light shadows help when the wallpaper is visible behind the text. */
     val needsShadow get() = !card || seeThrough
-    val usesShape get() = (kind == Kind.PHOTO && style == "shape") || kind != Kind.ASK && canSeeThrough && (card || fillsBoard || style in listOf("words", "quiet"))
+    val usesShape get() = (kind == Kind.PHOTO && style == "shape") || kind != Kind.ASK && kind != Kind.CALC && canSeeThrough && (card || fillsBoard || style in listOf("words", "quiet"))
     val canGlow get() = kind == Kind.MOON && !card
     val canBeCool get() = kind == Kind.MOON && style == "photo"
     val usesHemisphere get() = kind == Kind.MOON
@@ -131,7 +147,7 @@ data class Look(
     /** Drawn right up to the edges, so a flower or circle would cut it off. */
     private val fillsBoard get() = kind == Kind.YEAR ||
         (kind == Kind.BATTERY && style in listOf("tank", "dots")) ||
-        (kind == Kind.CLOCK && style in listOf("split", "giant"))
+        (kind == Kind.CLOCK && style in listOf("split", "giant", "sun", "windows", "stairs"))
 
     /** The card shapes this design can have. */
     val shapes get() = if (isReflection) SHAPES.take(1) else if (card && !fillsBoard) SHAPES else SHAPES.take(2)
@@ -141,13 +157,13 @@ data class Look(
     val isLoop get() = kind == Kind.CLOCK && style == "loop"
     /** Has a second hand, which Android moves by itself since version 12 */
     val ticks get() = isLoop && seconds && Build.VERSION.SDK_INT >= 31
-    val usesHours get() = !isLoop && (kind in listOf(Kind.POSTER, Kind.TYPE, Kind.CLOCK)) || (kind == Kind.STAR && time && !isReflection) || (kind == Kind.PHOTO && style == "clock")
+    val usesHours get() = !isLoop && (kind in listOf(Kind.POSTER, Kind.TYPE, Kind.CLOCK, Kind.ALARM)) || (kind == Kind.STAR && time && !isReflection) || (kind == Kind.PHOTO && style == "clock")
 
     fun toJson(): String = JSONObject()
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
-        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours).put("seconds", seconds)
+        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours).put("seconds", seconds).put("action", action).put("zoom", zoom.toDouble())
         .put("apps", JSONArray(apps)).put("oneColour", oneColour)
         .toString()
 
@@ -156,6 +172,7 @@ data class Look(
         const val CREAM = 0xFFF1EEE6.toInt()
         const val DARK = 0xFF1D1D25.toInt()
 
+        const val BLACK = 0xFF191815.toInt()
         const val PAPER = 0xFFFBF3E2.toInt()
         const val FOREST = 0xFF24452F.toInt()
 
@@ -173,6 +190,8 @@ data class Look(
             SHAPE_CIRCLE to "Circle", SHAPE_FLOWER to "Flower", SHAPE_LEAF to "Leaf"
         )
 
+        const val SMALLEST = 0.35f
+
         const val HOURS_PHONE = "phone"
         const val HOURS_12 = "12"
         const val HOURS_24 = "24"
@@ -186,7 +205,9 @@ data class Look(
             Kind.TYPE -> com.rr.numio.widgets.draw.TypeFonts.fonts.map { it.first to it.second }
             Kind.CLOCK -> listOf(
                 "dial" to "Dial", "loop" to "In the loop", "split" to "Split", "giant" to "Giant",
-                "words" to "Words", "orbit" to "Orbit", "quiet" to "Quiet"
+                "words" to "Words", "orbit" to "Orbit", "quiet" to "Quiet",
+                "fill" to "Fill up", "sun" to "Sundial", "windows" to "Windows", "stairs" to "Stairs",
+                "echo" to "Echo", "over" to "Overprint", "line" to "One line"
             )
             Kind.BATTERY -> listOf(
                 "cell" to "Cell", "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words"
@@ -203,12 +224,19 @@ data class Look(
                 "swiss" to "Swiss", "editorial" to "Editorial", "cutout" to "Cut-out", "labels" to "Labels",
                 "card" to "Index card", "cinema" to "Cinema", "big" to "Big type"
             )
+            Kind.MUTE -> listOf("speaker" to "Speaker")
+            Kind.CAMERA -> listOf("camera" to "Camera")
+            Kind.TORCH -> listOf("torch" to "Flashlight")
+            Kind.ALARM -> listOf("alarm" to "Alarm clock")
+            Kind.CALC -> listOf("keys" to "Keys")
+            Kind.TIDE -> listOf("ink" to "Ink", "sea" to "Sea colours")
             Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
         }
 
         fun default(kind: Kind, style: String = styles(kind).first().first) = Look(
             kind, style,
             first = when {
+                kind.acts -> BLACK
                 kind == Kind.STAR -> STAR_RED
                 kind == Kind.PHOTO && style in listOf("stamp", "shape") -> CREAM
                 kind == Kind.PHOTO && style == "torn" -> 0xFFFF7A5C.toInt()
@@ -221,11 +249,14 @@ data class Look(
             second = when {
                 kind == Kind.STAR -> STAR_LIGHT
                 kind == Kind.QUOTE && style == "editorial" -> STAR_RED
+                kind == Kind.CLOCK && style == "over" -> 0xFF7FA6D6.toInt()
                 else -> CREAM
             },
             texts = if (kind == Kind.QUOTE) listOf(Quotes.example(style).text) else emptyList(),
             authors = if (kind == Kind.QUOTE) listOf(Quotes.example(style).by) else emptyList(),
-            back = if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
+            shape = if (kind.isButton) SHAPE_SQUARE else SHAPE_FILL,
+            action = when (kind) { Kind.MUTE -> Sound.ALL; Kind.CAMERA -> "photo"; else -> "" },
+            back = if (kind.acts || (kind == Kind.CLOCK && style in listOf("sun", "over", "stairs"))) CREAM else if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
         )
 
         /** Reads a saved look. Anything missing or unknown falls back to the default. */
@@ -267,6 +298,8 @@ data class Look(
                 authors = o.optJSONArray("authors")?.let { a -> List(a.length()) { a.optString(it) } } ?: emptyList(),
                 hours = o.optString("hours", d.hours),
                 seconds = o.optBoolean("seconds", d.seconds),
+                action = o.optString("action", d.action).takeIf { a -> kind != Kind.MUTE || Sound.CHOICES.any { it.first == a } } ?: d.action,
+                zoom = o.optDouble("zoom", 1.0).toFloat().coerceIn(SMALLEST, 1f),
                 apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
                 oneColour = o.optBoolean("oneColour", d.oneColour)
             )
