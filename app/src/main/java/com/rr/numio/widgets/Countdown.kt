@@ -41,6 +41,8 @@ data class Countdown(
     }
 
     companion object {
+        /** Always the next celebration, so the widget never gets old */
+        const val NEXT = "next"
         const val NEW_YEAR = "newyear"
         const val CHRISTMAS = "christmas"
         const val LONGEST_TITLE = 24
@@ -48,19 +50,43 @@ data class Countdown(
         fun of(look: Look, now: Long = Now.millis(), zone: ZoneId = ZoneId.systemDefault()): Countdown {
             val time = LocalDateTime.ofInstant(Instant.ofEpochMilli(now), zone)
             val today = time.toLocalDate()
-            val day = target(look, today)
+            val next = if (look.day == NEXT) next(today) else null
+            val day = next?.day ?: target(look, today)
             val left = ChronoUnit.MILLIS.between(Instant.ofEpochMilli(now), day.atStartOfDay(zone).toInstant())
-            val title = when (look.day) { NEW_YEAR -> "New Year"; CHRISTMAS -> "Christmas"; else -> look.title.trim() }
+            val title = next?.name ?: when (look.day) { NEW_YEAR -> "New Year"; CHRISTMAS -> "Christmas"; else -> look.title.trim() }
             return Countdown(
                 days = ChronoUnit.DAYS.between(today, day).toInt(),
                 minutes = ((left + 59_999) / 60_000).toInt(),
                 title = title,
-                greeting = when (look.day) {
-                    NEW_YEAR -> "Happy New Year ${day.year}"
-                    CHRISTMAS -> "Happy Christmas"
+                greeting = when {
+                    look.day == NEW_YEAR || next?.name == "New Year" -> "Happy New Year ${day.year}"
+                    next != null -> "Happy ${next.name}"
+                    look.day == CHRISTMAS -> "Happy Christmas"
                     else -> title.ifEmpty { "Today is the day" }
                 }
             )
+        }
+
+        private class Celebration(val name: String, val day: LocalDate)
+
+        /** The next one, today included. Only days that can be worked out without the internet. */
+        private fun next(today: LocalDate): Celebration = listOf(today.year, today.year + 1).flatMap { year ->
+            listOf(
+                Celebration("New Year", LocalDate.of(year, 1, 1)),
+                Celebration("Valentine's Day", LocalDate.of(year, 2, 14)),
+                Celebration("Easter", easter(year)),
+                Celebration("Halloween", LocalDate.of(year, 10, 31)),
+                Celebration("Christmas", LocalDate.of(year, 12, 25))
+            )
+        }.first { !it.day.isBefore(today) }
+
+        /** Easter Sunday in the Gregorian calendar, by the method of Meeus, Jones and Butcher. */
+        internal fun easter(year: Int): LocalDate {
+            val a = year % 19; val b = year / 100; val c = year % 100
+            val h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30
+            val l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7
+            val n = h + l - 7 * ((a + 11 * h + 22 * l) / 451) + 114
+            return LocalDate.of(year, n / 31, n % 31 + 1)
         }
 
         /** The day itself; one that comes every year is the next one, today included. */

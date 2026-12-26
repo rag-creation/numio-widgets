@@ -30,7 +30,7 @@
 - **Year garden** (2×2): one more flower opens every week
 - **Date** (2×2): Tear-off and Pill
 - **Paper star** (2×2): the glowing Christmas star of Kerala, as Kerala star, Many points and Pixel star
-- **Countdown** (2×2): days until New Year, Christmas or your own day, as Fireworks, Pookalam, Flip board and Words
+- **Countdown** (2×2): days until the next celebration (New Year, Valentine's Day, Easter, Halloween, Christmas) or your own day, as Fireworks, Pookalam, Flip board and Words
 - **Photo frame** (2×2): your photos as Stamp, Film, Torn, Pixel, Shape and a Photo clock with 20 fonts, 3 patterns and 7 layouts. In one of them the time is
   inside your photo, behind you: rub over yourself with a finger and the app finds the edge, without any AI model, a new one every day or hour
 - **Quote** (4×2): your own words with a name under it if you like, as Swiss, Editorial, Cut-out, Labels, Index card, Cinema and Big type, a new one each day if you add more
