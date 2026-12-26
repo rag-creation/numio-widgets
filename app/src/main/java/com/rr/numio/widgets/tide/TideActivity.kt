@@ -2,7 +2,7 @@ package com.rr.numio.widgets.tide
 
 import android.content.Context
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.rr.numio.widgets.ui.AppActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +20,7 @@ object TideScore {
 }
 
 /** The game TIDE on the whole screen, opened by tapping its widget. */
-class TideActivity : ComponentActivity() {
+class TideActivity : AppActivity() {
     private var away by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {

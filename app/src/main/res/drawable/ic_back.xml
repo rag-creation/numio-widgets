@@ -1,13 +1,14 @@
-<!-- Based on the Feather icon "arrow-left" by Cole Bemis, MIT licence (licenses/MIT-Feather.txt). -->
+<!-- Based on the Feather icon "chevron-left" by Cole Bemis, MIT licence (licenses/MIT-Feather.txt). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
+    android:autoMirrored="true"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="2"
+        android:strokeWidth="2.6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M19,12 L5,12 M12,19 L5,12 L12,5" />
+        android:pathData="M14.2,5.5 L7.7,12 L14.2,18.5" />
 </vector>

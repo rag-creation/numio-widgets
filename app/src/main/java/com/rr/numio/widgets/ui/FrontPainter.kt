@@ -175,9 +175,9 @@ internal fun FrontPainter(name: String, start: String?, onBack: () -> Unit, onDo
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "Back", tint = MaterialTheme.colorScheme.onBackground) }
-            Text("What's in front?", fontFamily = Serif, fontSize = 26.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f).padding(start = 4.dp))
-            Button(enabled = rubbed != null && busy == 0, shape = LeafShape, modifier = Modifier.padding(end = 8.dp), onClick = {
+            BackButton(onBack)
+            Text("What's in front?", fontFamily = Serif, fontSize = 26.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f).padding(start = 10.dp))
+            Button(enabled = rubbed != null && busy == 0, shape = ButtonShape, modifier = Modifier.padding(end = 8.dp), onClick = {
                 val r = rubbed; val a = alpha
                 if (r == null || a == null) onDone(null)
                 else scope.launch { onDone(withContext(Dispatchers.IO) { Photos.addFront(context, r.mask(a)) }) }
@@ -242,7 +242,7 @@ internal fun FrontPainter(name: String, start: String?, onBack: () -> Unit, onDo
                 }
             }
             if (busy > 0) Text("Finding the edge…", fontSize = 13.sp, color = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp).background(MaterialTheme.colorScheme.primary, LeafShape).padding(horizontal = 14.dp, vertical = 6.dp))
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp).background(MaterialTheme.colorScheme.primary, ButtonShape).padding(horizontal = 14.dp, vertical = 6.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, end = 8.dp)) {
             Tabs(listOf("Rub in", "Rub out"), if (adding) 0 else 1, Modifier.weight(1f)) { adding = it == 0 }

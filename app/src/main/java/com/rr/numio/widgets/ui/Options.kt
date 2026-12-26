@@ -1,5 +1,10 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,9 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -56,17 +59,29 @@ internal val BACKS = listOf(
     0xFF24452F to "Forest", 0xFF7A2E2A to "Brick", 0xFF4A3B73 to "Plum", 0xFFFFC21A to "Amber"
 )
 
-/** A calm card that keeps things together that belong together. */
+/** Keeps things together that belong together, in one of the colours of the first page. Everything on it is cream or amber. */
 @Composable
-internal fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 6.dp, topEnd = 26.dp, bottomEnd = 6.dp, bottomStart = 26.dp))
-        .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 18.dp, vertical = 14.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp), content = content
-)
+internal fun Panel(modifier: Modifier = Modifier, color: Color = LocalPanel.current, content: @Composable ColumnScope.() -> Unit) {
+    val cream = Color(0xFFF1EEE6)
+    val amber = Color(0xFFFFC21A)
+    val scheme = darkColorScheme(
+        primary = amber, onPrimary = Color(0xFF1A1400), secondaryContainer = amber, onSecondaryContainer = Color(0xFF1A1400), tertiary = amber,
+        background = color, onBackground = cream, surface = color, onSurface = cream,
+        surfaceVariant = cream.copy(alpha = 0.13f).compositeOver(color), onSurfaceVariant = cream.copy(alpha = 0.8f).compositeOver(color),
+        outline = cream.copy(alpha = 0.32f).compositeOver(color), surfaceContainerHigh = Color(0xFF1D1C1A)
+    )
+    MaterialTheme(colorScheme = scheme) {
+        Column(
+            modifier.fillMaxWidth().clip(PanelShape)
+                .background(color).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp), content = content
+        )
+    }
+}
 
 @Composable
 internal fun Hint(text: String, modifier: Modifier = Modifier) =
-    Text(text, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+    Text(text, fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 
 /** A slider with its value beside the name. */
 @Composable
@@ -81,17 +96,36 @@ internal fun Sized(title: String, value: Float, range: ClosedFloatingPointRange<
 }
 
 @Composable
-internal fun Title(text: String) = Text(text, fontSize = 15.sp, fontWeight = FontWeight.Medium,
-    color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(bottom = 6.dp))
+internal fun Title(text: String) = Text(text, fontFamily = Serif, fontSize = 21.sp, lineHeight = 25.sp,
+    color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(bottom = 10.dp).semantics { heading() })
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Big buttons, all as wide as they can be. With an odd number, the first one gets a row of its own. */
 @Composable
 internal fun Choice(title: String, options: List<Pair<String, String>>, chosen: String, onPick: (String) -> Unit) {
+    val rows = when {
+        // Only very short words: three beside each other are narrow, above all with bigger text
+        options.size == 3 && options.all { it.second.length <= 6 } -> listOf(options)
+        options.size % 2 == 1 -> listOf(options.take(1)) + options.drop(1).chunked(2)
+        else -> options.chunked(2)
+    }
     Column {
         Title(title)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { (key, label) ->
-                FilterChip(selected = key == chosen, onClick = { onPick(key) }, label = { Text(label) })
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            rows.forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (key, label) ->
+                        val on = key == chosen
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp).clip(ButtonShape)
+                                .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                                .selectable(on, role = Role.RadioButton, onClick = { onPick(key) }).padding(horizontal = 8.dp, vertical = 6.dp)
+                        ) {
+                            Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                                color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground)
+                        }
+                    }
+                }
             }
         }
     }
@@ -137,10 +171,8 @@ private fun Swatch(color: Int, label: String, chosen: Boolean, onPick: () -> Uni
         modifier = Modifier.size(48.dp).selectable(chosen, role = Role.RadioButton, onClick = onPick)
             .semantics { contentDescription = label }
     ) {
-        val ring = if (chosen) MaterialTheme.colorScheme.onBackground else Color.Transparent
-        Box(Modifier.size(44.dp).border(2.dp, ring, CircleShape))
-        Box(Modifier.size(34.dp).clip(CircleShape).background(Color(color))
-            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+        if (chosen) Box(Modifier.size(46.dp).border(2.5.dp, MaterialTheme.colorScheme.onBackground, CircleShape))
+        Box(Modifier.size(36.dp).clip(CircleShape).background(Color(color)).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
     }
 }
 

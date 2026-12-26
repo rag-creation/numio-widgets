@@ -3,7 +3,6 @@ package com.rr.numio.widgets.ui
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
@@ -64,7 +63,7 @@ import com.rr.numio.widgets.draw.inkOn
  * The box that opens over the home screen when the Ask bar is tapped, because Android doesn't
  * allow typing inside a widget. What is typed is only kept while the box is open.
  */
-class AskActivity : ComponentActivity() {
+class AskActivity : AppActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,7 +109,7 @@ private fun AskBox(
     ) {
         Column(
             modifier = Modifier.padding(16.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 40.dp, bottomEnd = 8.dp, bottomStart = 40.dp))
+                .clip(PanelShape)
                 .background(back)
                 .clickable(remember { MutableInteractionSource() }, indication = null) { focus.requestFocus() }
                 .padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 22.dp)

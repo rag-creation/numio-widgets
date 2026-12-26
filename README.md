@@ -101,7 +101,7 @@ The green wall was drawn by Claude. The black one is a photo I took with my hand
 
 The shadow characters, like the man in front of the clock, were drawn by Claude for this app.
 The app icon, the little man in the "In the loop" clock and the Cell battery, and the Echo and Stairs clocks, started from pictures I made with ChatGPT, and were drawn anew in code.
-The back arrow is based on [Feather](https://github.com/feathericons/feather) by Cole Bemis, MIT licence
+The arrows in the app are based on [Feather](https://github.com/feathericons/feather) by Cole Bemis, MIT licence
 ([licenses/MIT-Feather.txt](licenses/MIT-Feather.txt)).
 
 ## 📄 License

@@ -1,10 +1,11 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.CompositionLocalProvider
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -77,7 +78,7 @@ import com.rr.numio.widgets.draw.TypeFonts
  * Changes one placed widget, or prepares a new one before it is added.
  * Nothing is saved until the button is pressed, and other widgets are never touched.
  */
-class EditActivity : ComponentActivity() {
+class EditActivity : AppActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -131,7 +132,7 @@ class EditActivity : ComponentActivity() {
 }
 
 /** Stand-ins for a wallpaper, to see if a widget can be read on a dark, light or colourful one. */
-private val BEHIND = listOf(Color(0xFF14213A) to "Dark wallpaper", Color(0xFFDCE3DC) to "Light wallpaper", Color(0xFF8A5A44) to "Warm wallpaper")
+private fun wallpapers(kind: Kind) = listOf(kind.colours.first to "Colourful wallpaper", Color(0xFF0F0F0E) to "Dark wallpaper", Color(0xFFDCE3DC) to "Light wallpaper")
 
 @Composable
 private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit, onDone: (Look) -> Unit) {
@@ -140,6 +141,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
     var page by rememberSaveable { mutableStateOf(Page.of(start).first()) }
     var behind by rememberSaveable { mutableIntStateOf(0) }
     val look = Look.fromJson(json) ?: start
+    val behinds = wallpapers(look.kind)
     val minute = rememberMinute()
     var painting by rememberSaveable { mutableStateOf<String?>(null) }
     painting?.let { name ->
@@ -157,12 +159,10 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_back), "Back", tint = MaterialTheme.colorScheme.onBackground)
-            }
-            Text(Showcase.title(look), fontFamily = Serif, fontSize = 26.sp, color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f).padding(start = 4.dp).semantics { heading() })
-            Button(onClick = { onDone(look) }, shape = LeafShape, modifier = Modifier.padding(end = 8.dp)) {
+            BackButton(onBack)
+            Text(Showcase.title(look), fontFamily = Serif, fontSize = 30.sp, color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f).padding(start = 10.dp).semantics { heading() })
+            Button(onClick = { onDone(look) }, shape = ButtonShape, modifier = Modifier.padding(end = 8.dp)) {
                 Text(action, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
@@ -170,9 +170,9 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
         // The preview stays in view while the options scroll
         val movable = look.kind == Kind.PHOTO && look.style == "clock" && look.layout == "depth"
         Box(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(if (typing) 140.dp else 270.dp)
-                .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 46.dp, bottomEnd = 10.dp, bottomStart = 46.dp))
-                .background(stage(look, BEHIND[behind].first))
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(if (typing) 140.dp else 296.dp)
+                .clip(HeroShape)
+                .background(stage(look, behinds[behind].first))
                 .then(if (!movable) Modifier else Modifier.pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
                         val now = Look.fromJson(json) ?: return@detectTransformGestures
@@ -180,14 +180,14 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                     }
                 })
         ) {
-            val size = if (shape.ratio > 1.3f) Modifier.fillMaxWidth().padding(horizontal = if (typing) 70.dp else 46.dp) else Modifier.height(if (typing) 116.dp else 236.dp)
+            val size = if (shape.ratio > 1.3f) Modifier.fillMaxWidth().padding(horizontal = if (typing) 70.dp else 46.dp) else Modifier.height(if (typing) 116.dp else 252.dp)
             WidgetPreview(look, minute, "Preview", size.align(Alignment.Center), shape, behind = null, size = 560)
             if (!typing) Column(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
-                BEHIND.forEachIndexed { i, (color, name) ->
+                behinds.forEachIndexed { i, (color, name) ->
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(width = 40.dp, height = 36.dp)
                         .selectable(i == behind, role = Role.RadioButton, onClick = { behind = i }).semantics { contentDescription = name }) {
                         Box(Modifier.size(if (i == behind) 22.dp else 16.dp).clip(CircleShape).background(color)
-                            .border(2.dp, if (behind == 1) Color(0xFF191815) else Color(0xFFF1EEE6), CircleShape))
+                            .border(2.dp, if (behind == 2) Color(0xFF191815) else Color(0xFFF1EEE6), CircleShape))
                     }
                 }
             }
@@ -198,9 +198,9 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
         Tabs(pages.map { it.label(look.kind) }, pages.indexOf(shown), Modifier.padding(top = 14.dp, bottom = 2.dp)) { page = pages[it] }
 
         // Every page starts at its top
-        key(shown) {
+        key(shown) { CompositionLocalProvider(LocalPanel provides look.kind.colours.second) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 28.dp)
             ) {
                 val side = Modifier.padding(horizontal = 16.dp)
@@ -209,10 +209,14 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                         when (look.kind) {
                             Kind.PHOTO -> PhotoChoice(look, onPaint = { painting = it }) { set(it) }
                             Kind.QUOTE -> Panel { WordsChoice(look) { set(it) } }
-                            Kind.COUNTDOWN -> Panel { DayChoice(look) { set(it) } }
+                            Kind.COUNTDOWN -> DayChoice(look, minute) { set(it) }
                             Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> Panel { TapChoice(look) { set(it) } }
                             else -> Panel { AppChoice(look.apps) { set(look.copy(apps = it)) } }
                         }
+                    }
+                    Page.SHAPE -> {
+                        if (look.kind.isButton) Panel(side) { Sized("Size", look.zoom, Look.SMALLEST..1f) { set(look.copy(zoom = it)) } }
+                        if (look.usesShape) Pictures(null, look.shapes, look.drawnShape, minute, { look.copy(shape = it) }, grid = true) { set(look.copy(shape = it)) }
                     }
                     Page.DESIGN -> Designs(look, minute, onPaint = { painting = it }) { set(it) }
                     Page.COLOUR -> Column(side, verticalArrangement = Arrangement.spacedBy(14.dp)) { ColourPage(look) { set(it) } }
@@ -222,17 +226,18 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                     }
                 }
             }
-        }
+        } }
     }
 }
 
 /** The pages under the preview. What the widget is about comes first. */
 private enum class Page {
-    CONTENT, DESIGN, COLOUR, MORE;
+    CONTENT, DESIGN, SHAPE, COLOUR, MORE;
 
     fun label(kind: Kind) = when (this) {
         CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> "Tap"; else -> "Apps" }
-        DESIGN -> "Design"
+        DESIGN -> if (kind == Kind.TYPE) "Font" else "Design"
+        SHAPE -> if (kind.isButton) "Size" else "Shape"
         COLOUR -> "Colour"
         MORE -> "More"
     }
@@ -240,8 +245,8 @@ private enum class Page {
     companion object {
         fun of(look: Look) = buildList {
             if (look.kind.acts || look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.ASK)) add(CONTENT)
-            // The calculator, for one, has nothing to choose there
-            if (Look.styles(look.kind).size > 1 || look.usesShape || look.kind.isButton) add(DESIGN)
+            if (Look.styles(look.kind).size > 1) add(DESIGN)
+            if (look.usesShape || look.kind.isButton) add(SHAPE)
             if (look.usesFirst || look.usesSecond || look.usesBack || look.canHideCard) add(COLOUR)
             if (look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)) add(MORE)
         }
@@ -252,8 +257,9 @@ private enum class Page {
 private fun Designs(look: Look, minute: Long, onPaint: (String) -> Unit, set: (Look) -> Unit) {
     val photoClock = look.kind == Kind.PHOTO && look.style == "clock"
     val styles = Look.styles(look.kind)
-    if (styles.size > 1) Pictures(if (look.kind == Kind.TYPE) "Font" else if (look.kind == Kind.PHOTO) "Frame" else "Design", styles, look.style, minute,
-        { look.copy(style = it, layout = if (look.isReflection) "stacked" else look.layout) }) { set(look.copy(style = it)) }
+    // With more to choose below, one row is enough
+    if (styles.size > 1) Pictures(if (photoClock) "Frame" else null, styles, look.style, minute,
+        { look.copy(style = it, layout = if (look.isReflection) "stacked" else look.layout) }, grid = !photoClock) { set(look.copy(style = it)) }
     if (look.kind == Kind.TYPE) Pictures("Layout", TypeFonts.layouts, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
     if (look.kind == Kind.QUOTE && look.style == "big") Pictures("Pattern", QuoteRenderer.PATTERNS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
     if (photoClock) {
@@ -264,8 +270,6 @@ private fun Designs(look: Look, minute: Long, onPaint: (String) -> Unit, set: (L
         if (look.layout == "stacked" || look.layout == "duo")
             Pictures("Look of the photo", PhotoRenderer.PATTERNS, look.pattern, minute, { look.copy(pattern = it) }) { set(look.copy(pattern = it)) }
     }
-    if (look.kind.isButton) Panel(Modifier.padding(horizontal = 16.dp)) { Sized("Size", look.zoom, Look.SMALLEST..1f) { set(look.copy(zoom = it)) } }
-    if (look.usesShape) Pictures("Shape", look.shapes, look.drawnShape, minute, { look.copy(shape = it) }) { set(look.copy(shape = it)) }
 }
 
 /** [wallpaper], or a lighter or darker one if the card has about the same colour and couldn't be seen on it. */
@@ -300,16 +304,20 @@ private fun ColourPage(look: Look, set: (Look) -> Unit) {
     }
 }
 
+private val TAPS = mapOf(Kind.CALC to "Sums on your home screen", Kind.ALARM to "Your next alarm, by itself", Kind.TIDE to "Move the sea, not the boat",
+    Kind.TORCH to "One tap for light", Kind.MUTE to "One tap for quiet", Kind.CAMERA to "One tap for a photo")
+
 /** What a tap does, for the widgets that do something. */
 @Composable
 private fun TapChoice(look: Look, set: (Look) -> Unit) {
+    Text(TAPS.getValue(look.kind), fontFamily = Serif, fontSize = 27.sp, lineHeight = 31.sp, color = MaterialTheme.colorScheme.onBackground)
     if (look.kind == Kind.CALC) {
         Hint("Tap the keys to do a sum, right on your home screen. ( ) opens a bracket and closes it again. Each calculator remembers its own sum.")
         Hint("To change this widget later, tap the number above the keys.")
         return
     }
     if (look.kind == Kind.ALARM) Hint("A tap opens your clock app. The alarm you set there shows up here by itself.")
-    else if (look.kind == Kind.TIDE) Hint("A tap opens the game. You move the sea, not the boat: hold to raise the water, let go to lower it. Your best run stays on the widget.")
+    else if (look.kind == Kind.TIDE) Hint("A tap opens the game. Hold to raise the water, let go to lower it. Your best run stays on the widget.")
     else if (look.kind == Kind.TORCH) Hint("A tap turns the light on, and another tap turns it off. The widget is bright while the light is on.")
     else if (look.kind == Kind.MUTE) {
         Choice("Turns off and on", Sound.CHOICES, look.action) { set(look.copy(action = it)) }
@@ -347,33 +355,47 @@ private fun MorePage(look: Look, set: (Look) -> Unit) = Panel {
         look.hours) { set(look.copy(hours = it)) }
 }
 
-/** A choice shown as small pictures of the widget itself, in the colours picked so far. */
+/** A choice shown as small pictures of the widget itself, in the colours picked so far: in one row, or as a [grid] like on the first page. */
 @Composable
 private fun Pictures(
-    title: String, options: List<Pair<String, String>>, chosen: String, minute: Long, look: (String) -> Look, onPick: (String) -> Unit
+    title: String?, options: List<Pair<String, String>>, chosen: String, minute: Long, look: (String) -> Look, grid: Boolean = false, onPick: (String) -> Unit
 ) {
     Column {
-        Box(Modifier.padding(horizontal = 16.dp)) { Title(title) }
+        if (title != null) Box(Modifier.padding(horizontal = 20.dp)) { Title(title) }
+        if (grid) {
+            val across = if (look(options[0].first).kind.wide) 2 else 3
+            Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.chunked(across).forEach { row ->
+                    Row {
+                        row.forEach { (key, label) -> Picture(look(key), label, key == chosen, minute, Modifier.weight(1f)) { onPick(key) } }
+                        repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+            return@Column
+        }
         // Starts at the chosen one, so it is never hidden
         val start = rememberLazyListState((options.indexOfFirst { it.first == chosen } - 1).coerceAtLeast(0))
         LazyRow(state = start, contentPadding = PaddingValues(horizontal = 12.dp)) {
             items(options, key = { it.first }) { (key, label) ->
-                val on = key == chosen
                 val l = look(key)
-                val width = if (l.kind.wide) 176.dp else 100.dp
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clip(RoundedCornerShape(22.dp)).selectable(on, role = Role.RadioButton, onClick = { onPick(key) }).padding(4.dp)
-                ) {
-                    Box(Modifier.border(2.5.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(20.dp)).padding(5.dp)) {
-                        WidgetPreview(l, minute, null, Modifier.width(width), Shape(if (l.kind == Kind.ASK) 4f else if (l.kind.wide) 2f else if (l.kind == Kind.CALC) 0.86f else 1f),
-                            behind = if (l.standsAlone() && !l.seeThrough) null else BEHIND[0].first, pad = 4.dp, size = 240)
-                    }
-                    Text(label, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp))
-                }
+                Picture(l, label, key == chosen, minute, Modifier.width(if (l.kind.wide) 194.dp else 122.dp)) { onPick(key) }
             }
         }
     }
+}
+
+/** One of them, with its name. The chosen one has a ring. */
+@Composable
+internal fun Picture(look: Look, label: String, on: Boolean, minute: Long, modifier: Modifier = Modifier, ratio: Float? = null, onPick: () -> Unit) = Column(
+    horizontalAlignment = Alignment.CenterHorizontally,
+    modifier = modifier.clip(RoundedCornerShape(26.dp)).selectable(on, role = Role.RadioButton, onClick = onPick).padding(4.dp)
+) {
+    Box(Modifier.border(3.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(26.dp)).padding(6.dp)) {
+        WidgetPreview(look, minute, null, Modifier.fillMaxWidth(), Shape(ratio ?: if (look.kind == Kind.ASK) 4f else if (look.kind.wide) 2f else if (look.kind == Kind.CALC) 0.86f else 1f),
+            behind = if (look.standsAlone() && !look.seeThrough) null else stage(look, look.kind.colours.first), pad = 5.dp, size = 300)
+    }
+    Text(label, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+        color = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp))
 }

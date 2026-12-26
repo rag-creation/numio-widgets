@@ -1,10 +1,16 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
+import android.widget.Toast
+import android.content.ActivityNotFoundException
+import android.net.Uri
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -84,7 +90,7 @@ import com.rr.numio.widgets.R
 import com.rr.numio.widgets.WidgetUpdater
 import java.time.LocalDate
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppActivity() {
 
     private var resumes by mutableIntStateOf(0)
 
@@ -98,7 +104,7 @@ class MainActivity : ComponentActivity() {
                 var about by rememberSaveable { mutableStateOf(false) }
                 if (about) {
                     BackHandler { about = false }
-                    About(onBack = { about = false })
+                    About(onBack = { about = false }) { ThemeChoice.set(this, it); recreate() }
                 } else Home(resumes, onAbout = { about = true })
             }
         }
@@ -236,7 +242,7 @@ private fun Heroes(minute: Long) {
         val hero = list[page]
         val ink = Color(inkOn(hero.back.toArgb()))
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 12.dp, topEnd = 56.dp, bottomEnd = 12.dp, bottomStart = 56.dp))
+            Modifier.fillMaxWidth().clip(HeroShape)
                 .background(hero.back).clickable(onClickLabel = "Choose") { choose(context, hero.show.look) }
         ) {
             // Only the one that is looked at moves
@@ -260,7 +266,7 @@ private fun Heroes(minute: Long) {
 private fun Mine(mine: List<Placed>, minute: Long) {
     val context = LocalContext.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 8.dp, topEnd = 34.dp, bottomEnd = 8.dp, bottomStart = 34.dp))
+        Modifier.fillMaxWidth().clip(PanelShape)
             .background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = 16.dp)
     ) {
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -286,33 +292,69 @@ private fun Mine(mine: List<Placed>, minute: Long) {
     }
 }
 
+private const val SOURCE = "https://github.com/rag-creation/numio-widgets"
+
+/** Opens a page in the browser. The app itself never goes online. */
+private fun open(context: Context, address: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, address.removePrefix("https://"), Toast.LENGTH_LONG).show()
+    }
+}
+
 @Composable
-private fun About(onBack: () -> Unit) {
+private fun About(onBack: () -> Unit, onTheme: (String) -> Unit) {
+    val context = LocalContext.current
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().verticalScroll(rememberScrollState())) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
-            Icon(painterResource(R.drawable.ic_back), "Back", tint = MaterialTheme.colorScheme.onBackground)
-        }
-        Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Image(
-                painterResource(if (isSystemInDarkTheme()) R.drawable.numio_wordmark_on_dark else R.drawable.numio_wordmark_on_light),
-                contentDescription = "Numio", modifier = Modifier.height(44.dp)
-            )
-            Text("Widgets by Numio", fontFamily = Serif, fontSize = 32.sp, color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() })
-            Fact("Private", "No internet, no ads, no tracking. What you type in the Ask bar is never saved. The app sees only the photos you choose.")
-            Fact("Light", "Widgets redraw once a minute and never wake the phone. If your phone puts this app to sleep, " +
-                "the clocks stop, so keep it out of your phone's list of sleeping apps.")
-            Fact("Open", "Free and open source, GPL-3.0. I filmed the moon myself.")
-            Text("Version ${BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 32.dp))
+        Box(Modifier.padding(8.dp)) { BackButton(onBack) }
+        Image(
+            painterResource(if (isSystemInDarkTheme()) R.drawable.numio_wordmark_on_dark else R.drawable.numio_wordmark_on_light),
+            contentDescription = "Numio", modifier = Modifier.padding(start = 24.dp, top = 6.dp).height(44.dp)
+        )
+        Text("Widgets by Numio", fontFamily = Serif, fontSize = 32.sp, lineHeight = 38.sp, color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 18.dp).semantics { heading() })
+        Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Panel(color = NIGHT) {
+                val theme = remember { ThemeChoice.get(context) }
+                Choice("Theme", listOf(ThemeChoice.PHONE to "Same as phone", ThemeChoice.LIGHT to "Light", ThemeChoice.DARK to "Dark"), theme) {
+                    if (it != theme) onTheme(it)
+                }
+            }
+            LinkTile("Issue or suggestion", "Something is wrong, or you have an idea? Tell me on GitHub.", BRICK) { open(context, "$SOURCE/issues") }
+            LinkTile("Source code", "See how the app is made. Free and open source, GPL-3.0.", FOREST) { open(context, SOURCE) }
+            Fact("Private", "No internet, no ads, no tracking. What you type in the Ask bar is never saved. The app sees only the photos you choose. " +
+                "The two links above open in your browser.", COBALT)
+            Fact("Easy on the battery", "Widgets redraw once a minute and never wake the phone. If your phone puts this app to sleep, " +
+                "the clocks stop, so keep it out of your phone's list of sleeping apps.", PLUM)
+            Text("I filmed the moon myself.\nVersion ${BuildConfig.VERSION_NAME}", fontSize = 13.sp, lineHeight = 20.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 10.dp, top = 6.dp, bottom = 28.dp))
         }
     }
 }
 
 @Composable
-private fun Fact(title: String, text: String) {
-    Column {
-        Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.tertiary)
-        Text(text, fontSize = 15.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 2.dp))
+private fun Heading(text: String) = Text(text, fontFamily = Serif, fontSize = 24.sp, lineHeight = 28.sp, color = MaterialTheme.colorScheme.onBackground)
+
+@Composable
+private fun Fact(title: String, text: String, color: Color) = Panel(color = color) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Heading(title)
+        Text(text, fontSize = 15.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onBackground)
     }
 }
+
+/** A whole panel to tap, with an arrow that points out of the app. */
+@Composable
+private fun LinkTile(title: String, text: String, color: Color, onClick: () -> Unit) =
+    Panel(Modifier.clip(PanelShape).clickable(onClickLabel = "Open in your browser", role = Role.Button, onClick = onClick), color) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Heading(title)
+                Text(text, fontSize = 15.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+            }
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary)) {
+                Icon(painterResource(R.drawable.ic_out), null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp))
+            }
+        }
+    }
