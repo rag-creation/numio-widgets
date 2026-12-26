@@ -3,6 +3,7 @@ package com.rr.numio.widgets
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -62,6 +63,7 @@ object WidgetUpdater {
         Kind.QUOTE -> QuoteWidget::class.java
         Kind.MUTE -> MuteWidget::class.java
         Kind.CAMERA -> CameraWidget::class.java
+        Kind.TORCH -> TorchWidget::class.java
         Kind.ALARM -> AlarmWidget::class.java
         Kind.CALC -> CalcWidget::class.java
         Kind.TIDE -> TideWidget::class.java
@@ -97,7 +99,7 @@ object WidgetUpdater {
                     draw(app, tick).forEach { it.show(app) }
                 } else {
                     // Draw the coming minute now, then show it the moment the clock changes
-                    val ready = Now.at(coming) { draw(app, tick = true, Kind.entries - Kind.MUTE) }
+                    val ready = Now.at(coming) { draw(app, tick = true, Kind.entries - SWITCHES) }
                     val wait = coming - System.currentTimeMillis()
                     if (wait in 1..Minute.LENGTH) Thread.sleep(wait)
                     val late = System.currentTimeMillis() - coming
@@ -105,7 +107,7 @@ object WidgetUpdater {
                     if (late in 0 until Minute.LENGTH) ready.forEach { it.show(app) }
                     else draw(app, tick = false).forEach { it.show(app) }
                     // Not drawn early: it may have been tapped while waiting
-                    showSound(app, tick = true)
+                    showSwitches(app, tick = true)
                 }
             } finally {
                 done()
@@ -113,8 +115,10 @@ object WidgetUpdater {
         }
     }
 
-    /** Shows right away if the sound is on. Not in turn with the drawing, so that a tap never has to wait. */
-    fun showSound(c: Context, tick: Boolean = false) = draw(c, tick, listOf(Kind.MUTE)).forEach { it.show(c) }
+    /** Shows right away if the sound or the light is on. Not in turn with the drawing, so that a tap never has to wait. */
+    fun showSwitches(c: Context, tick: Boolean = false) = draw(c, tick, SWITCHES).forEach { it.show(c) }
+
+    private val SWITCHES = listOf(Kind.MUTE, Kind.TORCH)
 
     /** Only what stands above the keys of a calculator, so that it follows quick fingers. */
     fun showCalc(c: Context, id: Int) {
@@ -151,14 +155,16 @@ object WidgetUpdater {
                 (kind == Kind.PHOTO && look.style != "clock") ||
                 // On its last day a countdown shows hours and minutes
                 (kind == Kind.COUNTDOWN && !Countdown.of(look).isLastDay)
-            val state = if (kind == Kind.MUTE) "${Sound.isMuted(c, look.action)}" else if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
+            if (kind == Kind.TORCH) Torch.watch(c)
+            val state = if (kind == Kind.TORCH) "${Torch.isOn}" else if (kind == Kind.MUTE) "${Sound.isMuted(c, look.action)}" else if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
             if (tick && state != null && drawnFor[id] == state) null
             else try {
                 val (w, h) = pixels(c, id, kind)
                 val views = views(c, look, w, h, isSmall(c, id, kind), dp(c, id, kind).let { (a, b) -> minOf(a, b).toFloat() })
                 when (look.kind) {
                     Kind.ASK -> askTaps(c, views, id, look)
-                    Kind.MUTE -> views.setOnClickPendingIntent(R.id.widget_root, muteIntent(c, id))
+                    Kind.MUTE -> views.setOnClickPendingIntent(R.id.widget_root, switchIntent(c, id, MuteReceiver::class.java))
+                    Kind.TORCH -> views.setOnClickPendingIntent(R.id.widget_root, switchIntent(c, id, TorchReceiver::class.java))
                     Kind.CALC -> calcTaps(c, views, id, w, h, look)
                     Kind.TIDE -> views.setOnClickPendingIntent(R.id.widget_root, activity(c, id, Intent(c, TideActivity::class.java)))
                     Kind.ALARM -> views.setOnClickPendingIntent(R.id.widget_root, NextAlarm.open(c)?.let { activity(c, id, it) } ?: editIntent(c, id))
@@ -195,8 +201,9 @@ object WidgetUpdater {
             Kind.COUNTDOWN -> CountdownRenderer.render(c, w, h, look, small)
             Kind.PHOTO -> PhotoRenderer.render(c, w, h, look, small)
             Kind.QUOTE -> QuoteRenderer.render(c, w, h, look)
-            Kind.MUTE -> ButtonRenderer.render(w, h, look, Sound.isMuted(c, look.action))
-            Kind.CAMERA -> ButtonRenderer.render(w, h, look, muted = false)
+            Kind.MUTE -> ButtonRenderer.render(w, h, look, off = Sound.isMuted(c, look.action))
+            Kind.CAMERA -> ButtonRenderer.render(w, h, look, off = false)
+            Kind.TORCH -> ButtonRenderer.render(w, h, look, off = !Torch.isOn)
             Kind.ALARM -> AlarmRenderer.render(c, w, h, look, NextAlarm.time(c), small)
             Kind.CALC -> CalcRenderer.render(c, w, h, look, EXAMPLE)
             Kind.TIDE -> TideRenderer.render(c, w, h, look, TideScore.best(c))
@@ -259,6 +266,7 @@ object WidgetUpdater {
             Kind.PHOTO -> if (look.usesHours) time(c, look) else look.title.ifBlank { "Your photo" }
             Kind.QUOTE -> Quotes.today(look).let { if (it.by.isEmpty()) it.text else "${it.text}, ${it.by}" }
             Kind.MUTE -> (if (look.action == Sound.ALL) "Sound" else Sound.CHOICES.first { it.first == look.action }.second) + if (Sound.isMuted(c, look.action)) " muted" else " on"
+            Kind.TORCH -> if (Torch.isOn) "Flashlight on" else "Flashlight off"
             Kind.CAMERA -> if (look.action == "video") "Film a video" else "Camera"
             Kind.ALARM -> NextAlarm.time(c)?.let { "Next alarm ${NextAlarm.day(it)} ${SimpleDateFormat(if (look.is24(c)) "HH:mm" else "h:mm a", Locale.getDefault()).format(java.util.Date(it))}" } ?: "No alarm"
             Kind.CALC -> "Calculator"
@@ -331,9 +339,9 @@ object WidgetUpdater {
         }
     }
 
-    private fun muteIntent(c: Context, id: Int): PendingIntent = PendingIntent.getBroadcast(
+    private fun switchIntent(c: Context, id: Int, receiver: Class<out BroadcastReceiver>): PendingIntent = PendingIntent.getBroadcast(
         c, id,
-        Intent(c, MuteReceiver::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+        Intent(c, receiver).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 

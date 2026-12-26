@@ -21,13 +21,14 @@ enum class Kind(val label: String, val size: String) {
     QUOTE("Quote", "4×2"),
     MUTE("Mute", "1×1"),
     CAMERA("Camera", "1×1"),
+    TORCH("Flashlight", "1×1"),
     ALARM("Next alarm", "2×2"),
     CALC("Calculator", "4×4"),
     TIDE("TIDE", "4×2"),
     ASK("Ask bar", "4×1");
 
     /** One big button, one cell big */
-    val isButton get() = this == MUTE || this == CAMERA
+    val isButton get() = this == MUTE || this == CAMERA || this == TORCH
 
     /** A tap does something, so it can't open the settings */
     val acts get() = isButton || this == ALARM || this == CALC || this == TIDE
@@ -100,7 +101,7 @@ data class Look(
     val seconds: Boolean = true,
     /** Mute: what it switches, see [Sound]. Camera: "photo" or "video". */
     val action: String = "",
-    /** Mute and Camera: how much of the space the button takes. The whole space can still be tapped. */
+    /** Mute, Camera and Flashlight: how much of the space the button takes. The whole space can still be tapped. */
     val zoom: Float = 1f,
     /** Ask bar only: package names of the picked apps, in order */
     val apps: List<String> = emptyList(),
@@ -225,6 +226,7 @@ data class Look(
             )
             Kind.MUTE -> listOf("speaker" to "Speaker")
             Kind.CAMERA -> listOf("camera" to "Camera")
+            Kind.TORCH -> listOf("torch" to "Flashlight")
             Kind.ALARM -> listOf("alarm" to "Alarm clock")
             Kind.CALC -> listOf("keys" to "Keys")
             Kind.TIDE -> listOf("ink" to "Ink", "sea" to "Sea colours")

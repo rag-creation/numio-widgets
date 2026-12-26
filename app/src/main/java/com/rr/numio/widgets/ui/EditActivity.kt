@@ -210,7 +210,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                             Kind.PHOTO -> PhotoChoice(look, onPaint = { painting = it }) { set(it) }
                             Kind.QUOTE -> Panel { WordsChoice(look) { set(it) } }
                             Kind.COUNTDOWN -> Panel { DayChoice(look) { set(it) } }
-                            Kind.MUTE, Kind.CAMERA, Kind.ALARM, Kind.CALC, Kind.TIDE -> Panel { TapChoice(look) { set(it) } }
+                            Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> Panel { TapChoice(look) { set(it) } }
                             else -> Panel { AppChoice(look.apps) { set(look.copy(apps = it)) } }
                         }
                     }
@@ -231,7 +231,7 @@ private enum class Page {
     CONTENT, DESIGN, COLOUR, MORE;
 
     fun label(kind: Kind) = when (this) {
-        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; Kind.MUTE, Kind.CAMERA, Kind.ALARM, Kind.CALC, Kind.TIDE -> "Tap"; else -> "Apps" }
+        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> "Tap"; else -> "Apps" }
         DESIGN -> "Design"
         COLOUR -> "Colour"
         MORE -> "More"
@@ -310,6 +310,7 @@ private fun TapChoice(look: Look, set: (Look) -> Unit) {
     }
     if (look.kind == Kind.ALARM) Hint("A tap opens your clock app. The alarm you set there shows up here by itself.")
     else if (look.kind == Kind.TIDE) Hint("A tap opens the game. You move the sea, not the boat: hold to raise the water, let go to lower it. Your best run stays on the widget.")
+    else if (look.kind == Kind.TORCH) Hint("A tap turns the light on, and another tap turns it off. The widget is bright while the light is on.")
     else if (look.kind == Kind.MUTE) {
         Choice("Turns off and on", Sound.CHOICES, look.action) { set(look.copy(action = it)) }
         Hint(

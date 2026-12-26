@@ -26,6 +26,8 @@
     <string name="widget_mute_about">Tap to turn the ringtone, music and videos off and on</string>
     <string name="widget_camera">Camera</string>
     <string name="widget_camera_about">Tap to open your camera, for photos or videos</string>
+    <string name="widget_torch">Flashlight</string>
+    <string name="widget_torch_about">Tap to turn the light of your phone on and off</string>
     <string name="widget_alarm">Next alarm</string>
     <string name="widget_alarm_about">When your next alarm rings, and how long until then</string>
     <string name="widget_calc">Calculator</string>

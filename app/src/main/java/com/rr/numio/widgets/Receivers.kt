@@ -41,6 +41,7 @@ class PhotoWidget : NumioWidget()
 class QuoteWidget : NumioWidget()
 class MuteWidget : NumioWidget()
 class CameraWidget : NumioWidget()
+class TorchWidget : NumioWidget()
 class AlarmWidget : NumioWidget()
 class CalcWidget : NumioWidget() {
     override fun onDeleted(c: Context, ids: IntArray) {
@@ -56,7 +57,16 @@ class MuteReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, intent: Intent) {
         val look = LookStore.get(c, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)) ?: Look.default(Kind.MUTE)
         Sound.toggle(c, look.action)
-        WidgetUpdater.showSound(c)
+        WidgetUpdater.showSwitches(c)
+    }
+}
+
+/** The Flashlight widget was tapped. */
+class TorchReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, intent: Intent) {
+        // The light may need a moment, so this isn't over when the function is
+        val pending: PendingResult? = goAsync()
+        Torch.toggle(c) { pending?.finish() }
     }
 }
 

@@ -37,6 +37,7 @@
 - **Quote** (4×2): your own words with a name under it if you like, as Swiss, Editorial, Cut-out, Labels, Index card, Cinema and Big type, a new one each day if you add more
 - **Mute** (1×1): one tap turns the ringtone to vibrate, and music and videos off. Another tap brings them back. Or choose only one of them
 - **Camera** (1×1): one tap opens your camera, for photos or videos
+- **Flashlight** (1×1): one tap for light. The widget is bright while it is on
 - **Next alarm** (2×2): when your clock app rings next, and how long until then
 - **Calculator** (4×4): quick sums on the home screen, with exact answers
 - **TIDE** (4×2): a small game. You move the sea, not the boat. The widget shows your best run, and a tap opens the game
@@ -45,13 +46,13 @@
 All but the Poster clock, the Quote, the Calculator, TIDE and the Ask bar can shrink to 1×1.
 
 Every widget on your home screen has its own design, colours and background.
-Tap a widget to change it. Mute, Camera, Next alarm, TIDE and the Ask bar do something when you tap them, so change those
+Tap a widget to change it. Mute, Camera, Flashlight, Next alarm, TIDE and the Ask bar do something when you tap them, so change those
 in the app, under "On your home screen". For the Calculator, tap the number above its keys.
 
 ## 🔒 Permissions
 
 Only exact alarms, used to redraw the widgets once a minute. It never wakes the phone.
-Mute, Camera and Next alarm need no permission: the camera that opens is your own camera app.
+Mute, Camera, Flashlight and Next alarm need no permission: the camera that opens is your own camera app.
 
 Photo frames use Android's own photo picker, so the app sees only the photos you choose. It keeps small copies on
 the phone, without location details, and leaves them out of phone backups.

@@ -17,7 +17,7 @@ enum class Group(val label: String, vararg val kinds: Kind) {
     PHOTOS("Photos", Kind.PHOTO),
     WORDS("Quotes", Kind.QUOTE),
     DAYS("Sky and days", Kind.MOON, Kind.STAR, Kind.COUNTDOWN, Kind.YEAR, Kind.DATE),
-    HANDY("Handy", Kind.BATTERY, Kind.ALARM, Kind.CALC, Kind.MUTE, Kind.CAMERA, Kind.TIDE, Kind.ASK)
+    HANDY("Handy", Kind.BATTERY, Kind.ALARM, Kind.CALC, Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.TIDE, Kind.ASK)
 }
 
 /** A big one at the top, on its own colour and with a line about it. */
@@ -130,6 +130,7 @@ object Showcase {
         Show(type("tall", INK, BRICK, AMBER, layout = "badge"), TALL),
         Show(Look.default(Kind.MUTE)),
         Show(Look.default(Kind.CAMERA).copy(first = CREAM, back = Look.BLACK)),
+        Show(Look.default(Kind.TORCH).copy(first = Look.BLACK, back = AMBER)),
         Show(Look.default(Kind.CALC), TALL),
         Show(Look.default(Kind.ALARM)),
         Show(Look.default(Kind.TIDE), 2f),
@@ -186,7 +187,7 @@ object Showcase {
         Block.Side(Show(photoClock("depth", "tube").copy(place = 0f, size = 1f, dated = true), TALL), Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
             Show(Look(Kind.DATE, "tearoff", first = CORAL), 1f, Color(MOONLIGHT)), left = false),
         Block.Wide(Show(Look(Kind.ASK, "pill", first = AMBER, back = INK), 4.6f, Color(AMBER))),
-        Block.Side(Show(of(Kind.BATTERY, "cell", INK, CREAM), TALL), Show(Look.default(Kind.MUTE)), Show(Look.default(Kind.CAMERA).copy(first = CREAM, back = Look.BLACK)), left = false),
+        Block.Row(listOf(Show(Look.default(Kind.MUTE)), Show(Look.default(Kind.TORCH).copy(first = Look.BLACK, back = AMBER)), Show(Look.default(Kind.CAMERA)))),
         Block.Wide(Show(Look.default(Kind.QUOTE, "swiss"), 2f)),
         Block.Side(Show(Look.default(Kind.CALC), TALL), Show(Look.default(Kind.ALARM)), Show(of(Kind.YEAR, "garden", AMBER, FOREST))),
         Block.Wide(Show(Look.default(Kind.TIDE), 2f))

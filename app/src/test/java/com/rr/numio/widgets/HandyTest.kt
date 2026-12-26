@@ -256,6 +256,29 @@ class HandyTest {
             }
     }
 
+    /** Taps switch the light on and off, and the widget follows when something else does it. */
+    @Test fun flashlight() {
+        val main = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        fun tap() { TorchReceiver().onReceive(context, Intent()); main.idleFor(java.time.Duration.ofSeconds(1)) }
+        // No flash: only a message
+        tap(); assertTrue(!Torch.isOn)
+        val manager = context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+        val back = org.robolectric.shadows.ShadowCameraCharacteristics.newCameraCharacteristics()
+        org.robolectric.Shadows.shadowOf(back).apply {
+            set(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE, true)
+            set(android.hardware.camera2.CameraCharacteristics.LENS_FACING, android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK)
+        }
+        org.robolectric.Shadows.shadowOf(manager).addCamera("0", back)
+        val look = Look.default(Kind.TORCH)
+        val off = WidgetUpdater.render(context, look, 200, 260); save("button_torch_off", off)
+        tap(); assertTrue(Torch.isOn); assertTrue(org.robolectric.Shadows.shadowOf(manager).getTorchMode("0"))
+        val on = WidgetUpdater.render(context, look, 200, 260); save("button_torch_on", on); assertTrue(!on.sameAs(off))
+        save("button_torch_amber", WidgetUpdater.render(context, look.copy(back = Look.AMBER), 200, 260))
+        save("button_torch_clear", WidgetUpdater.render(context, look.copy(card = false, first = Look.CREAM), 200, 260))
+        File("build/previews/widget_torch_preview.png").outputStream().use { WidgetUpdater.render(context, look, 300, 300).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        tap(); assertTrue(!Torch.isOn); assertTrue(!org.robolectric.Shadows.shadowOf(manager).getTorchMode("0"))
+    }
+
     /** For the widget list of the launcher, copied to res/drawable-nodpi. */
     @Test fun drawPreviews() {
         val out = File("build/previews").apply { mkdirs() }

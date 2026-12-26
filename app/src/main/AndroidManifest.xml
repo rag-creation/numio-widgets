@@ -164,6 +164,13 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_camera" />
         </receiver>
 
+        <receiver android:name=".TorchWidget" android:exported="false" android:label="@string/widget_torch">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_torch" />
+        </receiver>
+
         <receiver android:name=".AlarmWidget" android:exported="false" android:label="@string/widget_alarm">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -186,6 +193,8 @@
         </receiver>
 
         <receiver android:name=".MuteReceiver" android:exported="false" />
+
+        <receiver android:name=".TorchReceiver" android:exported="false" />
 
         <receiver android:name=".CalcReceiver" android:exported="false" />
 
