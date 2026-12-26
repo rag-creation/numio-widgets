@@ -11,7 +11,7 @@
 
 <p align="center">🌐 Part of <a href="https://getnumio.org">Numio</a></p>
 
-> Early test version. Not released yet.
+<p align="center"><a href="https://github.com/rag-creation/numio-widgets/releases/latest"><b>Download the latest version</b></a></p>
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="230" alt="A home screen at night with a glowing paper star, the moon, a pixel clock, a battery ring and the Ask bar" />
