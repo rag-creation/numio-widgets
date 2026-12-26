@@ -279,6 +279,18 @@ class HandyTest {
         tap(); assertTrue(!Torch.isOn); assertTrue(!org.robolectric.Shadows.shadowOf(manager).getTorchMode("0"))
     }
 
+    /** The app icon as Android draws it, and its one-colour version. */
+    @Test fun appIcon() {
+        for ((name, id) in listOf("icon" to R.drawable.ic_launcher_widgets, "icon_mono" to R.drawable.ic_launcher_widgets_mono)) {
+            val pic = Bitmap.createBitmap(432, 432, Bitmap.Config.ARGB_8888)
+            context.getDrawable(id)!!.apply { setBounds(0, 0, 432, 432); draw(Canvas(pic)) }
+            save(name, pic)
+            // Launchers may cut off everything outside the middle circle
+            for (x in 0 until 432) for (y in 0 until 432) if (android.graphics.Color.alpha(pic.getPixel(x, y)) > 0)
+                assertTrue("$name $x $y", kotlin.math.hypot(x - 216.0, y - 216.0) < 144)
+        }
+    }
+
     /** For the widget list of the launcher, copied to res/drawable-nodpi. */
     @Test fun drawPreviews() {
         val out = File("build/previews").apply { mkdirs() }
