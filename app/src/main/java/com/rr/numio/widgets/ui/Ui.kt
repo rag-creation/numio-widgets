@@ -1,5 +1,8 @@
 package com.rr.numio.widgets.ui
 
+import com.rr.numio.widgets.Kind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -52,3 +55,21 @@ fun Tabs(labels: List<String>, chosen: Int, modifier: Modifier = Modifier, onPic
         }
     }
 }
+
+private val NIGHT = Color(0xFF14213A)
+private val PLUM = Color(0xFF4A3B73)
+private val FOREST = Color(0xFF24452F)
+private val COBALT = Color(0xFF1F3A8A)
+private val BRICK = Color(0xFF7A2E2A)
+
+/** The two colours of a widget's settings, taken from the tiles on the first page: behind the preview, and for the panels. */
+internal val Kind.colours: Pair<Color, Color> get() = when (this) {
+    Kind.POSTER, Kind.DATE, Kind.CAMERA, Kind.COUNTDOWN, Kind.ASK -> PLUM to NIGHT
+    Kind.TYPE, Kind.BATTERY, Kind.MUTE, Kind.CALC -> COBALT to PLUM
+    Kind.CLOCK, Kind.PHOTO, Kind.TORCH -> FOREST to COBALT
+    Kind.YEAR, Kind.QUOTE, Kind.ALARM -> BRICK to NIGHT
+    Kind.MOON, Kind.STAR, Kind.TIDE -> NIGHT to PLUM
+}
+
+/** The colour of the panels on this screen. */
+internal val LocalPanel = staticCompositionLocalOf { NIGHT }

@@ -39,7 +39,7 @@ object CountdownRenderer {
             c.clipPath(board.cardPath())
         }
         val ink = if (look.card) inkOn(look.back) else Look.CREAM
-        if (look.style == "fireworks") fireworks(c, board, look.first, ink, left)     // may reach the edges
+        if (look.style == "fireworks") fireworks(c, board, look.first, ink, left, inside = !look.card)     // may reach the edges of a card
         if (look.card) board.fitInside(round = look.style == "pookalam" && small)
         when (look.style) {
             "pookalam" -> pookalam(context, board, look, left, ink, small)
@@ -83,7 +83,7 @@ object CountdownRenderer {
         Triple(0.33f, 0.06f, 26f), Triple(0.95f, 0.07f, 30f), Triple(0.62f, 0.95f, 26f)
     )
 
-    private fun fireworks(c: Canvas, board: Board, accent: Int, ink: Int, left: Countdown) {
+    private fun fireworks(c: Canvas, board: Board, accent: Int, ink: Int, left: Countdown, inside: Boolean) {
         val dark = ink == Look.CREAM
         val others = if (dark) listOf(0xFFFF7A5C, 0xFF6FD3D6, 0xFFF2A7BE, 0xFFFFE9B0) else listOf(0xFFC0392B, 0xFF1F3A8A, 0xFF4A3B73, 0xFF24452F)
         val colours = listOf(accent) + others.map { it.toInt() }
@@ -94,7 +94,11 @@ object CountdownRenderer {
             // Those behind the text are far away and dim, so it stays readable
             val behind = y > 0.3f
             if (behind) c.saveLayerAlpha(null, 85)
-            burst(c, x * board.w, y * board.h, r, colours[i % colours.size], Random(40 + i), dark)
+            // Without a card there is no edge that could hide a part of it, so all of it stays inside
+            val room = r * 1.25f
+            val bx = if (inside) (x * board.w).coerceIn(room, board.w - room) else x * board.w
+            val by = if (inside) (y * board.h).coerceIn(room, board.h - room) else y * board.h
+            burst(c, bx, by, r, colours[i % colours.size], Random(40 + i), dark)
             if (behind) c.restore()
         }
     }
