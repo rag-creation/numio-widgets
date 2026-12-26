@@ -24,7 +24,7 @@
 
 - **Poster clock** (4×2): Sketch, Bubble, Bloom, Sadhya, Marker and Bold
 - **Type clock** (2×2): 9 fonts, 4 layouts (one is a water reflection), two colours
-- **Shape clock** (2×2): Dial, In the loop, Split, Giant, Words, Orbit and Quiet.
+- **Shape clock** (2×2): Dial, In the loop, Split, Giant, Words, Orbit, Quiet, Fill up, Sundial, Windows, Stairs, Echo, Overprint and One line.
   In the loop is the home of Mr. Loop, who holds on to the second hand and has a pose for every second
 - **Battery** (2×2): Cell, Tank, Hundred dots, Petals, Ring and Words
 - **Moon** (2×2): Photo, Drawn and Dots
@@ -99,7 +99,7 @@ The wallpapers in the screenshots are not part of the app. I made the night rive
 The green wall was drawn by Claude. The black one is a photo I took with my hand over the camera.
 
 The shadow characters, like the man in front of the clock, were drawn by Claude for this app.
-The little man in the "In the loop" clock and the Cell battery started from pictures I made with ChatGPT, and were drawn anew in code.
+The little man in the "In the loop" clock and the Cell battery, and the Echo and Stairs clocks, started from pictures I made with ChatGPT, and were drawn anew in code.
 The back arrow is based on [Feather](https://github.com/feathericons/feather) by Cole Bemis, MIT licence
 ([licenses/MIT-Feather.txt](licenses/MIT-Feather.txt)).
 

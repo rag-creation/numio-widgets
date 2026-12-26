@@ -116,7 +116,7 @@ data class Look(
     // Which options make sense for this design (the editor hides the rest)
     val usesFirst get() = !(kind == Kind.TIDE && style == "sea") && !(kind == Kind.POSTER && style == "sadhya") && !(kind == Kind.MOON && style == "photo") &&
         !(kind == Kind.PHOTO && (style == "pixel" || (style == "clock" && (layout == "cut" || (layout !in listOf("duo", "tiles", "dial", "behind", "depth") && pattern in listOf("plain", "blinds"))))))
-    val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR || (kind == Kind.QUOTE && style in listOf("editorial", "big"))
+    val usesSecond get() = kind == Kind.TYPE || kind == Kind.STAR || (kind == Kind.CLOCK && style == "over") || (kind == Kind.QUOTE && style in listOf("editorial", "big"))
     /** A Type clock or star mirrored in water. It is always straight on the wallpaper, so it has no card. */
     val isReflection get() = (kind == Kind.TYPE || kind == Kind.STAR) && layout == "water"
 
@@ -146,7 +146,7 @@ data class Look(
     /** Drawn right up to the edges, so a flower or circle would cut it off. */
     private val fillsBoard get() = kind == Kind.YEAR ||
         (kind == Kind.BATTERY && style in listOf("tank", "dots")) ||
-        (kind == Kind.CLOCK && style in listOf("split", "giant"))
+        (kind == Kind.CLOCK && style in listOf("split", "giant", "sun", "windows", "stairs"))
 
     /** The card shapes this design can have. */
     val shapes get() = if (isReflection) SHAPES.take(1) else if (card && !fillsBoard) SHAPES else SHAPES.take(2)
@@ -204,7 +204,9 @@ data class Look(
             Kind.TYPE -> com.rr.numio.widgets.draw.TypeFonts.fonts.map { it.first to it.second }
             Kind.CLOCK -> listOf(
                 "dial" to "Dial", "loop" to "In the loop", "split" to "Split", "giant" to "Giant",
-                "words" to "Words", "orbit" to "Orbit", "quiet" to "Quiet"
+                "words" to "Words", "orbit" to "Orbit", "quiet" to "Quiet",
+                "fill" to "Fill up", "sun" to "Sundial", "windows" to "Windows", "stairs" to "Stairs",
+                "echo" to "Echo", "over" to "Overprint", "line" to "One line"
             )
             Kind.BATTERY -> listOf(
                 "cell" to "Cell", "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words"
@@ -245,13 +247,14 @@ data class Look(
             second = when {
                 kind == Kind.STAR -> STAR_LIGHT
                 kind == Kind.QUOTE && style == "editorial" -> STAR_RED
+                kind == Kind.CLOCK && style == "over" -> 0xFF7FA6D6.toInt()
                 else -> CREAM
             },
             texts = if (kind == Kind.QUOTE) listOf(Quotes.example(style).text) else emptyList(),
             authors = if (kind == Kind.QUOTE) listOf(Quotes.example(style).by) else emptyList(),
             shape = if (kind.isButton) SHAPE_SQUARE else SHAPE_FILL,
             action = when (kind) { Kind.MUTE -> Sound.ALL; Kind.CAMERA -> "photo"; else -> "" },
-            back = if (kind.acts) CREAM else if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
+            back = if (kind.acts || (kind == Kind.CLOCK && style in listOf("sun", "over", "stairs"))) CREAM else if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
         )
 
         /** Reads a saved look. Anything missing or unknown falls back to the default. */

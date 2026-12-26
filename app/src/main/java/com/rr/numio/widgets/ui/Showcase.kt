@@ -134,6 +134,13 @@ object Showcase {
         Show(Look.default(Kind.ALARM)),
         Show(Look.default(Kind.TIDE), 2f),
         Show(Look.default(Kind.TIDE, "sea"), 2f),
+        Show(of(Kind.CLOCK, "fill", AMBER, INK), TALL),
+        Show(Look.default(Kind.CLOCK, "sun")),
+        Show(of(Kind.CLOCK, "windows", AMBER, NIGHT), TALL),
+        Show(Look.default(Kind.CLOCK, "stairs").copy(first = CORAL)),
+        Show(of(Kind.CLOCK, "echo", LAVENDER, INK)),
+        Show(Look.default(Kind.CLOCK, "over"), TALL),
+        Show(of(Kind.CLOCK, "line", AMBER, FOREST)),
         Show(Look(Kind.POSTER, "bold"), 2f, Color(PLUM))
     )
 
@@ -182,7 +189,7 @@ object Showcase {
         Block.Wide(Show(Look.default(Kind.QUOTE, "swiss"), 2f)),
         Block.Side(Show(Look.default(Kind.CALC), TALL), Show(Look.default(Kind.ALARM)), Show(of(Kind.YEAR, "garden", AMBER, FOREST))),
         Block.Wide(Show(Look.default(Kind.TIDE), 2f)),
-        Block.Row(listOf(Show(Look.default(Kind.PHOTO, "film"), TALL, Color(LAVENDER)), Show(of(Kind.CLOCK, "words", CORAL, CREAM), TALL)))
+        Block.Row(listOf(Show(of(Kind.CLOCK, "windows", AMBER, NIGHT), TALL), Show(of(Kind.CLOCK, "fill", AMBER, INK), TALL)))
     )
 
     fun of(group: Group): List<Show> = if (group == Group.BEST) blocks.flatMap { it.shows } else arrange(designs.filter { it.look.kind in group.kinds || (group == Group.CLOCKS && it.look.kind == Kind.PHOTO && it.look.style == "clock") })

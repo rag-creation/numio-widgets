@@ -216,6 +216,26 @@ class HandyTest {
         save("alarm_clear", Now.at(now) { AlarmRenderer.render(context, 350, 350, base.copy(card = false, first = Look.CREAM), at(26, 5, 30).timeInMillis) })
     }
 
+    /** The clocks in which something moves: every size, card and hour that could go wrong. */
+    @Test fun drawMovingClocks() {
+        for (style in listOf("fill", "sun", "windows", "stairs", "echo", "over", "line")) {
+            val base = Look.default(Kind.CLOCK, style).copy(hours = Look.HOURS_24)
+            fun shot(name: String, look: Look, time: Calendar, w: Int = 350, h: Int = 350, small: Boolean = false) =
+                com.rr.numio.widgets.draw.ClockRenderer.render(context, w, h, look, small, time).also { save("mc_${style}_$name", it) }
+            for ((h, m) in listOf(10 to 26, 0 to 0, 6 to 5, 13 to 47, 17 to 58, 23 to 39)) shot("t%02d%02d".format(h, m), base, at(26, h, m))
+            shot("wide", base, at(26, 14, 38), 740, 350); shot("low", base, at(26, 14, 38), 740, 160); shot("tall", base, at(26, 14, 38), 350, 521)
+            shot("small", base, at(26, 14, 38), 150, 236, true); shot("smallsquare", base, at(26, 14, 38), 150, 150, true); shot("flat", base, at(26, 14, 38), 350, 110, true)
+            shot("clear", base.copy(card = false, first = Look.AMBER), at(26, 9, 38)); shot("cleartall", base.copy(card = false, first = Look.AMBER), at(26, 9, 38), 350, 521)
+            shot("see", base.copy(seeThrough = true), at(26, 9, 38)); shot("forest", base.copy(back = Look.FOREST), at(26, 9, 38)); shot("ink", base.copy(first = Look.CREAM, back = Look.BLACK), at(26, 9, 38))
+            shot("cream", base.copy(first = Look.BLACK, back = Look.CREAM), at(26, 9, 38)); shot("same", base.copy(first = Look.CREAM, back = Look.CREAM), at(26, 9, 38))
+            shot("circle", base.copy(shape = Look.SHAPE_CIRCLE), at(26, 9, 38)); shot("flower", base.copy(shape = Look.SHAPE_FLOWER), at(26, 9, 38)); shot("h12", base.copy(hours = Look.HOURS_12), at(26, 21, 5))
+            // No two minutes may look the same
+            var before: Bitmap? = null
+            for (m in 0 until 60) com.rr.numio.widgets.draw.ClockRenderer.render(context, 200, 200, base, false, at(26, 8, m)).also { pic -> before?.let { assertTrue("$style $m", !it.sameAs(pic)) }; before = pic }
+        }
+        for (d in 0 until 5) save("mc_digits_$d", com.rr.numio.widgets.draw.ClockRenderer.render(context, 350, 350, Look.default(Kind.CLOCK, "line").copy(hours = Look.HOURS_24), false, at(26, listOf(1, 23, 4, 6, 8)[d], listOf(23, 45, 56, 57, 59)[d])))
+    }
+
     /** For the widget list of the launcher, copied to res/drawable-nodpi. */
     @Test fun drawPreviews() {
         val out = File("build/previews").apply { mkdirs() }
