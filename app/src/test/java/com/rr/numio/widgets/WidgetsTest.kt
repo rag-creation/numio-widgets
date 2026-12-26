@@ -740,6 +740,7 @@ class WidgetsTest {
             shot("edit_depth", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = names.take(1)))
             shot("edit_type_dark", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.TYPE, "tall"))
             shot("edit_star", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR))
+            shot("edit_echo", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CLOCK, "echo").copy(back = 0xFF14213A.toInt()))
             shot("edit_mute", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.MUTE))
             for (k in listOf(Kind.ALARM, Kind.CALC, Kind.TIDE)) shot("edit_$k", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(k))
             shot("edit_camera", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CAMERA))

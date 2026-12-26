@@ -228,6 +228,11 @@ class HandyTest {
             shot("clear", base.copy(card = false, first = Look.AMBER), at(26, 9, 38)); shot("cleartall", base.copy(card = false, first = Look.AMBER), at(26, 9, 38), 350, 521)
             shot("see", base.copy(seeThrough = true), at(26, 9, 38)); shot("forest", base.copy(back = Look.FOREST), at(26, 9, 38)); shot("ink", base.copy(first = Look.CREAM, back = Look.BLACK), at(26, 9, 38))
             shot("cream", base.copy(first = Look.BLACK, back = Look.CREAM), at(26, 9, 38)); shot("same", base.copy(first = Look.CREAM, back = Look.CREAM), at(26, 9, 38))
+            // The user's own wallpaper: golden, without a card, in red
+            for ((n, sz) in listOf("tall" to (350 to 521), "wide" to (540 to 521))) com.rr.numio.widgets.draw.ClockRenderer.render(context, sz.first, sz.second, base.copy(card = false, first = 0xFFE0342B.toInt(), second = Look.CREAM), false, at(26, 11, 48)).let { pic ->
+                val page = Bitmap.createBitmap(pic.width, pic.height, Bitmap.Config.ARGB_8888); Canvas(page).apply { drawColor(0xFFBFA017.toInt()); drawBitmap(pic, 0f, 0f, null) }
+                save("mc_${style}_gold$n", page)
+            }
             shot("circle", base.copy(shape = Look.SHAPE_CIRCLE), at(26, 9, 38)); shot("flower", base.copy(shape = Look.SHAPE_FLOWER), at(26, 9, 38)); shot("h12", base.copy(hours = Look.HOURS_12), at(26, 21, 5))
             // No two minutes may look the same
             var before: Bitmap? = null

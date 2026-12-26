@@ -49,6 +49,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -170,7 +172,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
         Box(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(if (typing) 140.dp else 270.dp)
                 .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 46.dp, bottomEnd = 10.dp, bottomStart = 46.dp))
-                .background(BEHIND[behind].first)
+                .background(stage(look, BEHIND[behind].first))
                 .then(if (!movable) Modifier else Modifier.pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
                         val now = Look.fromJson(json) ?: return@detectTransformGestures
@@ -266,12 +268,24 @@ private fun Designs(look: Look, minute: Long, onPaint: (String) -> Unit, set: (L
     if (look.usesShape) Pictures("Shape", look.shapes, look.drawnShape, minute, { look.copy(shape = it) }) { set(look.copy(shape = it)) }
 }
 
+/** [wallpaper], or a lighter or darker one if the card has about the same colour and couldn't be seen on it. */
+private fun stage(look: Look, wallpaper: Color): Color {
+    val card = ColorUtils.setAlphaComponent(look.back, 255)
+    if (!look.card || ColorUtils.calculateContrast(card, wallpaper.toArgb()) >= 1.3) return wallpaper
+    return lerp(wallpaper, if (ColorUtils.calculateLuminance(card) < 0.4) Color.White else Color.Black, 0.22f)
+}
+
+/** What the two colours of a clock are for, where that isn't clear by itself. */
+private val CLOCK_COLOURS = mapOf("over" to ("Hours" to "Minutes"), "sun" to ("Sun and moon" to "Time"), "stairs" to ("Stairs" to "Time"),
+    "echo" to ("Past minutes" to "Time now"), "line" to ("Dot" to "Line"))
+
 @Composable
 private fun ColourPage(look: Look, set: (Look) -> Unit) {
     if (look.usesFirst || look.usesSecond) Panel {
         val paper = look.kind == Kind.STAR || (look.kind == Kind.QUOTE && look.style in listOf("editorial", "card"))
-        if (look.usesFirst) Colours(if (paper) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
-        if (look.usesSecond) Colours(if (look.kind == Kind.STAR) "Light" else "Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
+        val names = if (look.kind == Kind.CLOCK) CLOCK_COLOURS[look.style] else null
+        if (look.usesFirst) Colours(names?.first ?: if (paper) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
+        if (look.usesSecond) Colours(names?.second ?: if (look.kind == Kind.STAR) "Light" else "Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
     }
     if (look.canSeeThrough || look.canHideCard || look.usesBack) Panel {
         if (look.canSeeThrough) Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),

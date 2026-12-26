@@ -7,6 +7,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import androidx.core.graphics.ColorUtils
+import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.R
 import java.util.Calendar
 import kotlin.math.hypot
@@ -34,6 +35,13 @@ internal object MovingClocks {
     private val ClockRenderer.Face.bold get() =
         if (!card || ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(color, 255), ColorUtils.setAlphaComponent(back, 255)) >= 1.25) color else inkOn(back)
 
+    /** The colour of the time itself, where that can be chosen too. Cream is only the start, so it gives way on a light card. */
+    private val ClockRenderer.Face.own get() = when {
+        !card -> look.second
+        look.second == Look.CREAM && ColorUtils.calculateContrast(Look.CREAM, ColorUtils.setAlphaComponent(back, 255)) < 3.0 -> ink
+        else -> seenOn(look.second, back)
+    }
+
     /** Digits as one outline: a line of them, or hours above minutes, in the middle of [box]. */
     private class Digits(val path: Path, val bounds: RectF, val height: Float)
 
@@ -54,7 +62,12 @@ internal object MovingClocks {
     // ── Fill up ─────────────────────────────────────────────────────────────
     fun fill(f: ClockRenderer.Face) = with(f) {
         val d = digits(RectF(32f, 30f, w - 32f, h - 30f), stacked = !board.wide)
-        c.drawPath(d.path, fill(faint(ink, 0x52), shadow && !card))
+        if (shadow && !card) {
+            // Only around the digits: under the empty part it would look dirty
+            c.drawPath(d.path, fill(Color.BLACK, shadow = true))
+            c.drawPath(d.path, fill(Color.BLACK).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
+        }
+        c.drawPath(d.path, fill(faint(ink, if (card) 0x52 else 0x80)))
         val level = d.bounds.bottom - d.bounds.height() * minute / 60f
         if (minute == 0) return@with
         val water = Path().apply {
@@ -96,7 +109,7 @@ internal object MovingClocks {
         // Nothing outside the card
         if (card) c.drawPath(board.cardPath().apply { fillType = Path.FillType.INVERSE_WINDING }, Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
         c.restoreToCount(layer)
-        c.drawPath(d.path, fill(ink, shadow))
+        c.drawPath(d.path, fill(own, shadow))
         val disc = Path().apply { addCircle(sx, sy, r, Path.Direction.CW) }
         if (!day) disc.op(Path().apply { addCircle(sx + 8f, sy - 5f, r * 0.88f, Path.Direction.CW) }, Path.Op.DIFFERENCE)
         c.drawPath(disc, fill(bold, shadow))
@@ -117,8 +130,10 @@ internal object MovingClocks {
         // Two inks on light paper get darker where they meet, and lights on a dark card get lighter
         fun mix(a: Int, b: Int, get: (Int) -> Int) = if (!card || light(back)) get(a) * get(b) / 255 else 255 - (255 - get(a)) * (255 - get(b)) / 255
         val both = Color.rgb(mix(bold, second, Color::red), mix(bold, second, Color::green), mix(bold, second, Color::blue))
-        c.drawPath(hours, fill(bold, shadow))
-        c.drawPath(minutes, fill(second, shadow))
+        // One shadow for both, or the minutes would leave a dark edge on the hours
+        if (shadow) c.drawPath(Path().apply { op(hours, minutes, Path.Op.UNION) }, fill(bold, shadow = true))
+        c.drawPath(hours, fill(bold))
+        c.drawPath(minutes, fill(second))
         c.drawPath(Path().apply { op(hours, minutes, Path.Op.INTERSECT) }, fill(both))
     }
 
@@ -129,7 +144,7 @@ internal object MovingClocks {
         val space = 32f
         fun length(s: String) = s.sumOf { if (it == ' ') space.toDouble() else 62.0 }.toFloat()
         val scale = min((w - 70f) / (if (rows.size == 2) 140f else 286f), (h - 80f) / (100f * rows.size + 44f * (rows.size - 1)))
-        val pen = fill(ink, shadow).apply {
+        val pen = fill(own, shadow).apply {
             style = Paint.Style.STROKE; strokeWidth = (if (small) 11f else 8f); strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
         }
         val step = 144f * scale
@@ -185,6 +200,8 @@ internal object MovingClocks {
         val ch = min(cw * 0.86f, (h - roof - 34f) / (needed + 0.6f))
         val floors = ((h - roof - 34f) / ch).toInt().coerceAtLeast(needed)
         val left = (w - cw * columns) / 2f
+        // Without a card there is no building, and the windows go in the middle
+        val top = if (card) roof + 6f else (h - floors * ch) / 2f + ch * 0.16f
         if (card) c.drawPath(Path().apply {
             addRoundRect(RectF(left - 10f, roof - 10f, w - left + 10f, h + 20f), 8f, 8f, Path.Direction.CW)
             op(board.cardPath(), Path.Op.INTERSECT)
@@ -196,35 +213,38 @@ internal object MovingClocks {
         else { put(hh[0], 1, first); put(hh[1], 5, first); put(mm[0], 1, first + 6); put(mm[1], 5, first + 6) }
         val dark = fill(faint(ink, if (card) 0x20 else 0x3A)); val on = fill(main, shadow)
         for (y in 0 until floors) for (x in 0 until columns) {
-            val a = left + x * cw + cw * 0.14f; val b = roof + 6f + y * ch
+            val a = left + x * cw + cw * 0.14f; val b = top + y * ch
             c.drawRoundRect(a, b, a + cw * 0.72f, b + ch * 0.68f, 2.5f, 2.5f, if ((x to y) in lit) on else dark)
         }
     }
 
     // ── Echo ────────────────────────────────────────────────────────────────
     fun echo(f: ClockRenderer.Face) = with(f) {
-        val p = text(context, R.font.anton, 300f, ink, Paint.Align.CENTER)
+        val p = text(context, R.font.anton, 300f, own, Paint.Align.CENTER)
         fitWidth(p, "88:88", w - 52f)
         while (digitHeight(p) > h * 0.44f) p.textSize *= 0.98f
-        val tall = digitHeight(p)
-        // On a plain card the old minutes stand behind, and otherwise above
-        val covers = card && !look.seeThrough
-        val step = if (covers) tall * 0.46f else tall * 1.14f
+        val tall = digitHeight(p); val step = tall * 0.46f
         val count = ((h - 56f - tall) / step).toInt().coerceIn(0, 3)
         val y = h / 2f + step * count / 2f
+        // Fainter on a card than straight on a wallpaper, where the oldest would be lost
+        val past = if (card && !look.seeThrough) listOf(0xCC, 0x73, 0x36) else listOf(0xE0, 0xA0, 0x68)
+        // In a layer of its own, where each time cuts its outline out of the ones behind it, whatever the background is
+        val layer = c.saveLayer(0f, 0f, w, h, null)
         for (i in count downTo 0) {
             val then = (now.clone() as Calendar).apply { add(Calendar.MINUTE, -i) }
             val hour = then.get(Calendar.HOUR_OF_DAY).let { if (h24) it else (it + 11) % 12 + 1 }
             val s = "%02d:%02d".format(java.util.Locale.ENGLISH, hour, then.get(Calendar.MINUTE))
             val base = middle(p, y - step * i)
-            if (covers && i < count) c.drawText(s, w / 2f, base, Paint(p).apply { style = Paint.Style.STROKE; strokeWidth = tall * 0.09f; strokeJoin = Paint.Join.ROUND; color = back })
-            val color = when {
-                i == 0 -> ink
-                covers -> ColorUtils.blendARGB(ColorUtils.setAlphaComponent(back, 255), main, listOf(0.8f, 0.45f, 0.2f)[i - 1])
-                else -> faint(main, listOf(0xD0, 0x90, 0x58)[i - 1])
-            }
-            c.drawText(s, w / 2f, base, Paint(p).apply { this.color = color; if (shadow && i == 0) setShadowLayer(4f, 1f, 2f, SHADOW) })
+            if (i < count) c.drawText(s, w / 2f, base, Paint(p).apply {
+                style = Paint.Style.FILL_AND_STROKE; strokeWidth = tall * 0.09f; strokeJoin = Paint.Join.ROUND
+                color = Color.BLACK; xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+            })
+            c.drawText(s, w / 2f, base, Paint(p).apply {
+                color = if (i == 0) own else faint(main, past[i - 1])
+                if (shadow && i == 0) setShadowLayer(4f, 1f, 2f, SHADOW)
+            })
         }
+        c.restoreToCount(layer)
     }
 
     // ── Stairs ──────────────────────────────────────────────────────────────
@@ -233,13 +253,15 @@ internal object MovingClocks {
         fun steps(which: IntRange) = Path().apply {
             // A little over each other, so that no line shows between them
             for (i in which) addRect(i * sw, h - top(i, h), (i + 1) * sw + if (i < which.last) 1f else 0f, h, Path.Direction.CW)
-            op(board.cardPath(), Path.Op.INTERSECT)
+            // Straight corners when there is no card to follow
+            val edge = board.cardPath()
+            op(if (card) edge else Path().apply { addRect(RectF().also { edge.computeBounds(it, true) }, Path.Direction.CW) }, Path.Op.INTERSECT)
         }
         val built = minute / 5
         if (built < 11) c.drawPath(steps(built + 1..11), fill(faint(ink, if (card) 0x1C else 0x40)))
         c.drawPath(steps(0..built), fill(bold))
         val box = if (board.wide) RectF(w * 0.06f, h * 0.1f, w * 0.56f, h * 0.52f) else RectF(30f, h * 0.09f, w * 0.5f, h * 0.54f)
-        c.drawPath(digits(box, stacked = !board.wide, leading = 1.12f).path, fill(ink, shadow))
+        c.drawPath(digits(box, stacked = !board.wide, leading = 1.12f).path, fill(own, shadow))
     }
 
     private fun top(step: Int, h: Float) = h * (0.1f + 0.6f * step / 11f)
