@@ -774,9 +774,13 @@ class WidgetsTest {
             // On its side there must be room for the options too
             if (night) {
                 org.robolectric.RuntimeEnvironment.setQualifiers("+w840dp-h390dp-land")
+                shot("land_home", com.rr.numio.widgets.ui.MainActivity::class.java)
+                shot("land_clocks", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 40, tab = 0.33f, at = 0.045f)
                 shot("land_type", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.TYPE))
                 shot("land_day", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN))
                 shot("land_quote", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.QUOTE))
+                org.robolectric.RuntimeEnvironment.setQualifiers("+w800dp-h1280dp-port")
+                shot("tablet_home", com.rr.numio.widgets.ui.MainActivity::class.java)
                 org.robolectric.RuntimeEnvironment.setQualifiers("+w411dp-h914dp-port")
             }
             shot("edit_mute", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.MUTE))

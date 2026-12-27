@@ -1,5 +1,12 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
@@ -134,29 +141,47 @@ private fun Home(resumes: Int, onAbout: () -> Unit) {
     val wall = rememberLazyStaggeredGridState()
     LaunchedEffect(chosen) { wall.scrollToItem(0) }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp)) {
-            Text("Widgets", fontFamily = Serif, fontSize = 38.sp, color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f).semantics { heading() })
+    // A tablet, or a phone on its side, shows more beside each other instead of making everything huge
+    val screen = LocalConfiguration.current
+    val broad = screen.screenWidthDp >= 600
+    val low = broad && screen.screenHeightDp < 520
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).besideCamera().statusBarsPadding()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = if (low) 8.dp else 0.dp)) {
+            Text("Widgets", fontFamily = Serif, fontSize = if (low) 32.sp else 38.sp, color = MaterialTheme.colorScheme.onBackground,
+                modifier = (if (low) Modifier else Modifier.weight(1f)).semantics { heading() })
+            if (low) Tabs(Group.entries.map { it.label }, chosen, Modifier.weight(1f)) { chosen = it }
             IconButton(onClick = onAbout) {
                 Icon(painterResource(R.drawable.ic_info), "About", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Tabs(Group.entries.map { it.label }, chosen, Modifier.padding(top = 8.dp, bottom = 12.dp)) { chosen = it }
+        if (!low) Tabs(Group.entries.map { it.label }, chosen, Modifier.padding(top = 8.dp, bottom = 12.dp)) { chosen = it }
 
         val bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        if (group == Group.BEST) LazyColumn(
+        val more = @Composable {
+            Text("There are more designs under the names above, and inside every widget.", fontSize = 14.sp, textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 16.dp))
+        }
+        if (group == Group.BEST && broad) LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Fixed((screen.screenWidthDp / 330).coerceIn(2, 3)),
+            state = wall,
+            contentPadding = PaddingValues(bottom = bottom),
+            verticalItemSpacing = GAP,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            item(key = "heroes", span = StaggeredGridItemSpan.FullLine) { Heroes(minute, if (low) 250.dp else 340.dp) }
+            if (mine.isNotEmpty()) item(key = "mine", span = StaggeredGridItemSpan.FullLine) { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { Mine(mine, minute) } }
+            items(Showcase.blocks, key = { it.shows[0].key }) { BlockOf(it, minute, Modifier.padding(horizontal = 16.dp)) }
+            item(key = "more", span = StaggeredGridItemSpan.FullLine) { more() }
+        } else if (group == Group.BEST) LazyColumn(
             contentPadding = PaddingValues(bottom = bottom), verticalArrangement = Arrangement.spacedBy(GAP), modifier = Modifier.fillMaxSize()
         ) {
             item(key = "heroes") { Heroes(minute) }
             if (mine.isNotEmpty()) item(key = "mine") { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { Mine(mine, minute) } }
             items(Showcase.blocks, key = { it.shows[0].key }) { BlockOf(it, minute, Modifier.padding(horizontal = 16.dp)) }
-            item(key = "more") {
-                Text("There are more designs under the names above, and inside every widget.", fontSize = 14.sp, textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 16.dp))
-            }
+            item(key = "more") { more() }
         } else LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(2),
+            columns = StaggeredGridCells.Fixed((screen.screenWidthDp / 270).coerceIn(2, 4)),
             state = wall,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottom),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -164,7 +189,7 @@ private fun Home(resumes: Int, onAbout: () -> Unit) {
             modifier = Modifier.fillMaxSize()
         ) {
             items(Showcase.of(group), key = { it.key },
-                span = { if (it.look.kind.wide) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }) { show ->
+                span = { if (it.look.kind.wide && !broad) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }) { show ->
                 Column {
                     Tile(show, minute, Modifier.fillMaxWidth())
                     Text(Showcase.name(show.look), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -176,6 +201,10 @@ private fun Home(resumes: Int, onAbout: () -> Unit) {
 }
 
 private val GAP = 14.dp
+
+/** With the phone on its side, the camera and the buttons of the phone are at the side. */
+@Composable
+private fun Modifier.besideCamera() = windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
 
 private fun choose(context: Context, look: Look) =
     context.startActivity(Intent(context, EditActivity::class.java).putExtra(EditActivity.NEW, look.toJson()))
@@ -227,9 +256,9 @@ private fun BlockOf(block: Block, minute: Long, modifier: Modifier) {
     }
 }
 
-/** The big ones at the top. A different one comes first each day, the others are a swipe away. */
+/** The big ones at the top. A different one comes first each day, the others are a swipe away. With a [width] there are several beside each other. */
 @Composable
-private fun Heroes(minute: Long) {
+private fun Heroes(minute: Long, width: Dp? = null) {
     val context = LocalContext.current
     val today = LocalDate.now()
     val list = remember(today) {
@@ -238,7 +267,7 @@ private fun Heroes(minute: Long) {
         if (today.monthValue == 12 && today.dayOfMonth in 18..28) turned.sortedByDescending { it.show.look.kind == Kind.STAR } else turned
     }
     val pager = rememberPagerState { list.size }
-    HorizontalPager(pager, contentPadding = PaddingValues(start = 16.dp, end = 44.dp), pageSpacing = GAP) { page ->
+    HorizontalPager(pager, contentPadding = PaddingValues(start = 16.dp, end = 44.dp), pageSize = if (width == null) PageSize.Fill else PageSize.Fixed(width), pageSpacing = GAP) { page ->
         val hero = list[page]
         val ink = Color(inkOn(hero.back.toArgb()))
         Column(
@@ -254,7 +283,7 @@ private fun Heroes(minute: Long) {
                 Modifier.padding(horizontal = 26.dp).padding(top = if (hero.sways) 0.dp else 26.dp, bottom = if (hero.sways) 26.dp else 0.dp).fillMaxWidth()
                     .graphicsLayer { rotationZ = turn; transformOrigin = TransformOrigin(0.5f, 0f) },
                 Shape(hero.show.ratio), behind = null, size = 720)
-            Text(hero.title, fontFamily = Serif, fontSize = 27.sp, lineHeight = 30.sp, color = ink, modifier = Modifier.padding(start = 34.dp, end = 26.dp, top = 14.dp))
+            Text(hero.title, fontFamily = Serif, fontSize = if (width != null && width < 300.dp) 22.sp else 27.sp, lineHeight = 30.sp, maxLines = if (width == null) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis, color = ink, modifier = Modifier.padding(start = 34.dp, end = 26.dp, top = 14.dp))
             Text(hero.about, fontSize = 14.sp, color = ink.copy(alpha = 0.72f), minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 34.dp, end = 26.dp, top = 4.dp, bottom = 24.dp))
         }
@@ -306,7 +335,7 @@ private fun open(context: Context, address: String) {
 @Composable
 private fun About(onBack: () -> Unit, onTheme: (String) -> Unit) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).besideCamera().statusBarsPadding().verticalScroll(rememberScrollState())) {
         Box(Modifier.padding(8.dp)) { BackButton(onBack) }
         Image(
             painterResource(if (isSystemInDarkTheme()) R.drawable.numio_wordmark_on_dark else R.drawable.numio_wordmark_on_light),
