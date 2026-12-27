@@ -775,6 +775,9 @@ class WidgetsTest {
             if (night) {
                 org.robolectric.RuntimeEnvironment.setQualifiers("+w840dp-h390dp-land")
                 shot("land_home", com.rr.numio.widgets.ui.MainActivity::class.java)
+                org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+                shot("land_home_big", com.rr.numio.widgets.ui.MainActivity::class.java)
+                org.robolectric.RuntimeEnvironment.setFontScale(1f)
                 shot("land_clocks", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 40, tab = 0.33f, at = 0.045f)
                 shot("land_type", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.TYPE))
                 shot("land_day", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN))

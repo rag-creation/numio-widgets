@@ -267,6 +267,10 @@ private fun Heroes(minute: Long, width: Dp? = null) {
         if (today.monthValue == 12 && today.dayOfMonth in 18..28) turned.sortedByDescending { it.show.look.kind == Kind.STAR } else turned
     }
     val pager = rememberPagerState { list.size }
+    // A narrow card needs all its room for the words, also with bigger text
+    val narrow = width != null && width < 300.dp
+    val left = if (narrow) 22.dp else 34.dp
+    val right = if (narrow) 12.dp else 26.dp
     HorizontalPager(pager, contentPadding = PaddingValues(start = 16.dp, end = 44.dp), pageSize = if (width == null) PageSize.Fill else PageSize.Fixed(width), pageSpacing = GAP) { page ->
         val hero = list[page]
         val ink = Color(inkOn(hero.back.toArgb()))
@@ -283,9 +287,9 @@ private fun Heroes(minute: Long, width: Dp? = null) {
                 Modifier.padding(horizontal = 26.dp).padding(top = if (hero.sways) 0.dp else 26.dp, bottom = if (hero.sways) 26.dp else 0.dp).fillMaxWidth()
                     .graphicsLayer { rotationZ = turn; transformOrigin = TransformOrigin(0.5f, 0f) },
                 Shape(hero.show.ratio), behind = null, size = 720)
-            Text(hero.title, fontFamily = Serif, fontSize = if (width != null && width < 300.dp) 22.sp else 27.sp, lineHeight = 30.sp, maxLines = if (width == null) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis, color = ink, modifier = Modifier.padding(start = 34.dp, end = 26.dp, top = 14.dp))
-            Text(hero.about, fontSize = 14.sp, color = ink.copy(alpha = 0.72f), minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 34.dp, end = 26.dp, top = 4.dp, bottom = 24.dp))
+            Text(hero.title, fontFamily = Serif, fontSize = if (narrow) 20.sp else 27.sp, lineHeight = if (narrow) 25.sp else 30.sp, maxLines = if (width == null) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis, color = ink, modifier = Modifier.padding(start = left, end = right, top = if (narrow) 8.dp else 14.dp))
+            Text(hero.about, fontSize = 14.sp, color = ink.copy(alpha = 0.72f), lineHeight = 18.sp, minLines = if (narrow) 2 else 1, maxLines = if (narrow) 2 else 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = left, end = right, top = 4.dp, bottom = if (narrow) 16.dp else 24.dp))
         }
     }
 }
