@@ -327,6 +327,10 @@ class HandyTest {
             assertTrue(over.await(30, java.util.concurrent.TimeUnit.SECONDS))
             assertTrue(!Dice.isRolling(id))
             val n = DiceStore.get(context, id); seen += n
+            // The quick pictures of a roll don't arrive in Robolectric, so draw everything once
+            val drawn = java.util.concurrent.CountDownLatch(1)
+            WidgetUpdater.updateAllAsync(context) { drawn.countDown() }
+            assertTrue(drawn.await(30, java.util.concurrent.TimeUnit.SECONDS))
             val shown = org.robolectric.Shadows.shadowOf(manager).getViewFor(id).findViewById<View>(R.id.widget_image)
             assertEquals("Dice, $n. Tap to roll", shown.contentDescription)
         }
