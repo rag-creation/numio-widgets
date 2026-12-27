@@ -134,7 +134,7 @@ object WidgetUpdater {
         views.setContentDescription(R.id.calc_show, describe(calc))
     }
 
-    private fun describe(calc: Calc) = "Calculator, ${calc.sum().ifEmpty { "0" }}" + calc.outcome().let { if (it.isEmpty()) "" else if (calc.error) ". $it" else " equals $it" }
+    private fun describe(calc: Calc) = "Calculator, ${calc.sum().ifEmpty { "0" }}" + calc.outcome().let { if (it.isEmpty()) "" else if (calc.error || calc.full) ". $it" else " equals $it" }
 
     /** A dice that lies still, with the number it has now. */
     fun showDice(c: Context, id: Int) {

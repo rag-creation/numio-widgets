@@ -1,1 +1,2 @@
 - Fixed: the calculator could still miss keys when typing fast
+- The calculator takes much longer sums, and tells you when there is no more room

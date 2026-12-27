@@ -63,6 +63,20 @@ class HandyTest {
         }
     }
 
+    /** Long sums go on, and at the very end the calculator says that it is full instead of ignoring keys. */
+    @Test fun longSums() {
+        val many = List(12) { "123456789" }.joinToString("+")
+        assertEquals("1481481468", answer(many))
+        val packed = press("1".repeat(Calc.LONGEST))
+        assertEquals(Calc.LONGEST, packed.typed.length); assertTrue(!packed.full)
+        val more = packed.press("5")
+        assertEquals(packed.typed, more.typed); assertEquals("No more room", more.outcome())
+        assertEquals("No more room", Calc.fromJson(more.toJson()).outcome())
+        assertTrue(!more.press("⌫").full); assertTrue(!more.press("=").full); assertEquals(Calc(), more.press("AC"))
+        val look = Look.default(Kind.CALC)
+        save("calc_long", CalcRenderer.render(context, 520, 600, look, press(many))); save("calc_full", CalcRenderer.render(context, 520, 600, look, more))
+    }
+
     /** Text typed in the Ask bar waits while the apps are picked, but only once and only for that widget. */
     @Test fun askBarKeepsWhatWasTyped() {
         val draft = com.rr.numio.widgets.ui.AskActivity.Draft
@@ -139,7 +153,7 @@ class HandyTest {
         var big = press("999999999×999999999=")
         repeat(400) { big = big.press("×"); repeat(9) { big = big.press("9") }; big = big.press("=") }
         assertTrue(big.error)
-        assertTrue(press("1".repeat(200)).typed.length <= 40)
+        assertEquals(Calc.LONGEST, press("1".repeat(300)).typed.length)
     }
 
     /** Fingers do strange things: nothing may crash, and what is stored comes back the same. */
