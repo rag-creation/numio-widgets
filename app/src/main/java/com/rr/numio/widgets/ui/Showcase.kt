@@ -17,7 +17,7 @@ enum class Group(val label: String, vararg val kinds: Kind) {
     PHOTOS("Photos", Kind.PHOTO),
     WORDS("Quotes", Kind.QUOTE),
     DAYS("Sky and days", Kind.MOON, Kind.STAR, Kind.COUNTDOWN, Kind.YEAR, Kind.DATE),
-    HANDY("Handy", Kind.BATTERY, Kind.ALARM, Kind.CALC, Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.TIDE, Kind.ASK)
+    HANDY("Handy", Kind.BATTERY, Kind.ALARM, Kind.CALC, Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.DICE, Kind.TIDE, Kind.ASK)
 }
 
 /** A big one at the top, on its own colour and with a line about it. */
@@ -133,6 +133,8 @@ object Showcase {
         Show(Look.default(Kind.TORCH).copy(first = Look.BLACK, back = AMBER)),
         Show(Look.default(Kind.CALC), TALL),
         Show(Look.default(Kind.ALARM)),
+        Show(Look.default(Kind.DICE)),
+        Show(Look.default(Kind.DICE, "classic").copy(first = CORAL, back = CREAM)),
         Show(Look.default(Kind.TIDE), 2f),
         Show(Look.default(Kind.TIDE, "sea"), 2f),
         Show(of(Kind.CLOCK, "fill", AMBER, INK), TALL),
@@ -182,7 +184,7 @@ object Showcase {
         Block.Row(listOf(Show(of(Kind.CLOCK, "windows", AMBER, INK), TALL), Show(of(Kind.CLOCK, "fill", CORAL, FOREST), TALL))),
         Block.Wide(Show(Look(Kind.POSTER, "marker"), 1.45f, Color(COBALT))),
         Block.Row(listOf(Show(Look.default(Kind.CLOCK, "sun")), Show(of(Kind.CLOCK, "echo", LAVENDER, INK)), Show(Look.default(Kind.CLOCK, "stairs").copy(first = CORAL)))),
-        Block.Row(listOf(Show(Look.default(Kind.COUNTDOWN, "pookalam").copy(back = FOREST)), Show(Look.default(Kind.COUNTDOWN, "flip").copy(first = INK, back = CREAM)))),
+        Block.Row(listOf(Show(Look.default(Kind.COUNTDOWN, "pookalam").copy(back = FOREST)), Show(Look.default(Kind.DICE)))),
         Block.Wide(Show(Look.default(Kind.QUOTE, "editorial"), 2f)),
         Block.Side(Show(photoClock("depth", "tube").copy(place = 0f, size = 1f, dated = true), TALL), Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
             Show(Look(Kind.DATE, "tearoff", first = CORAL), 1f, Color(MOONLIGHT)), left = false),
@@ -208,9 +210,9 @@ object Showcase {
                 look.pattern != "plain" -> PhotoRenderer.PATTERNS.firstOrNull { it.first == look.pattern }?.second?.lowercase() ?: ""
                 else -> "digits"
             }
-            look.kind.acts && look.kind != Kind.TIDE -> look.kind.label
+            look.kind.acts && look.kind != Kind.TIDE && look.kind != Kind.DICE -> look.kind.label
             look.kind == Kind.YEAR -> "Year garden"
-            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.PHOTO, Kind.TIDE, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
+            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.PHOTO, Kind.DICE, Kind.TIDE, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
             else -> style
         }
     }

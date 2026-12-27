@@ -24,6 +24,7 @@ enum class Kind(val label: String, val size: String) {
     TORCH("Flashlight", "1×1"),
     ALARM("Next alarm", "2×2"),
     CALC("Calculator", "4×4"),
+    DICE("Dice", "2×2"),
     TIDE("TIDE", "4×2"),
     ASK("Ask bar", "4×1");
 
@@ -31,7 +32,7 @@ enum class Kind(val label: String, val size: String) {
     val isButton get() = this == MUTE || this == CAMERA || this == TORCH
 
     /** A tap does something, so it can't open the settings */
-    val acts get() = isButton || this == ALARM || this == CALC || this == TIDE
+    val acts get() = isButton || this == ALARM || this == CALC || this == DICE || this == TIDE
 
     /** Takes a whole row in the app */
     val wide get() = this == POSTER || this == QUOTE || this == TIDE || this == ASK
@@ -176,6 +177,7 @@ data class Look(
         const val PAPER = 0xFFFBF3E2.toInt()
         const val FOREST = 0xFF24452F.toInt()
 
+        const val LAGOON = 0xFF2C5A63.toInt()
         const val NIGHT = 0xFF14213A.toInt()
         const val STAR_RED = 0xFFE0342B.toInt()
         const val STAR_LIGHT = 0xFFFFD66B.toInt()
@@ -229,6 +231,7 @@ data class Look(
             Kind.TORCH -> listOf("torch" to "Flashlight")
             Kind.ALARM -> listOf("alarm" to "Alarm clock")
             Kind.CALC -> listOf("keys" to "Keys")
+            Kind.DICE -> listOf("man" to "Lucky man", "classic" to "Classic")
             Kind.TIDE -> listOf("ink" to "Ink", "sea" to "Sea colours")
             Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
         }
@@ -236,6 +239,7 @@ data class Look(
         fun default(kind: Kind, style: String = styles(kind).first().first) = Look(
             kind, style,
             first = when {
+                kind == Kind.DICE -> CREAM
                 kind.acts -> BLACK
                 kind == Kind.STAR -> STAR_RED
                 kind == Kind.PHOTO && style in listOf("stamp", "shape") -> CREAM
@@ -256,7 +260,7 @@ data class Look(
             authors = if (kind == Kind.QUOTE) listOf(Quotes.example(style).by) else emptyList(),
             shape = if (kind.isButton) SHAPE_SQUARE else SHAPE_FILL,
             action = when (kind) { Kind.MUTE -> Sound.ALL; Kind.CAMERA -> "photo"; else -> "" },
-            back = if (kind.acts || (kind == Kind.CLOCK && style in listOf("sun", "over", "stairs"))) CREAM else if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
+            back = if (kind == Kind.DICE) (if (style == "man") LAGOON else DARK) else if (kind.acts || (kind == Kind.CLOCK && style in listOf("sun", "over", "stairs"))) CREAM else if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
         )
 
         /** Reads a saved look. Anything missing or unknown falls back to the default. */

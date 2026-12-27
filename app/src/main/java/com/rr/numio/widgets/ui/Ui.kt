@@ -87,7 +87,7 @@ internal val Kind.colours: Pair<Color, Color> get() = when (this) {
     Kind.TYPE, Kind.BATTERY, Kind.MUTE, Kind.CALC -> COBALT to PLUM
     Kind.CLOCK, Kind.PHOTO, Kind.TORCH -> FOREST to COBALT
     Kind.YEAR, Kind.QUOTE, Kind.ALARM -> BRICK to NIGHT
-    Kind.MOON, Kind.STAR, Kind.TIDE -> NIGHT to PLUM
+    Kind.MOON, Kind.STAR, Kind.TIDE, Kind.DICE -> NIGHT to PLUM
 }
 
 /** The colour of the panels on this screen. */

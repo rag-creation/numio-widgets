@@ -223,7 +223,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                                 Kind.PHOTO -> PhotoChoice(look, onPaint = { painting = it }) { set(it) }
                                 Kind.QUOTE -> Panel { WordsChoice(look) { set(it) } }
                                 Kind.COUNTDOWN -> DayChoice(look, minute) { set(it) }
-                                Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> Panel { TapChoice(look) { set(it) } }
+                                Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.DICE, Kind.TIDE -> Panel { TapChoice(look) { set(it) } }
                                 else -> Panel { AppChoice(look.apps) { set(look.copy(apps = it)) } }
                             }
                         }
@@ -256,7 +256,7 @@ private enum class Page {
     CONTENT, DESIGN, SHAPE, COLOUR, MORE;
 
     fun label(kind: Kind) = when (this) {
-        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> "Tap"; else -> "Apps" }
+        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.DICE, Kind.TIDE -> "Tap"; else -> "Apps" }
         DESIGN -> if (kind == Kind.TYPE) "Font" else "Design"
         SHAPE -> if (kind.isButton) "Size" else "Shape"
         COLOUR -> "Colour"
@@ -309,7 +309,7 @@ private fun ColourPage(look: Look, set: (Look) -> Unit) {
     if (look.usesFirst || look.usesSecond) Panel {
         val paper = look.kind == Kind.STAR || (look.kind == Kind.QUOTE && look.style in listOf("editorial", "card"))
         val names = if (look.kind == Kind.CLOCK) CLOCK_COLOURS[look.style] else null
-        if (look.usesFirst) Colours(names?.first ?: if (paper) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
+        if (look.usesFirst) Colours(names?.first ?: if (look.kind == Kind.DICE) "Dice" else if (paper) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
         if (look.usesSecond) Colours(names?.second ?: if (look.kind == Kind.STAR) "Light" else "Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
     }
     if (look.canSeeThrough || look.canHideCard || look.usesBack) Panel {
@@ -325,7 +325,7 @@ private fun ColourPage(look: Look, set: (Look) -> Unit) {
     }
 }
 
-private val TAPS = mapOf(Kind.CALC to "Sums on your home screen", Kind.ALARM to "Your next alarm, by itself", Kind.TIDE to "Move the sea, not the boat",
+private val TAPS = mapOf(Kind.CALC to "Sums on your home screen", Kind.ALARM to "Your next alarm, by itself", Kind.TIDE to "Move the sea, not the boat", Kind.DICE to "Tap, and hope for a six",
     Kind.TORCH to "One tap for light", Kind.MUTE to "One tap for quiet", Kind.CAMERA to "One tap for a photo")
 
 /** What a tap does, for the widgets that do something. */
@@ -338,6 +338,7 @@ private fun TapChoice(look: Look, set: (Look) -> Unit) {
         return
     }
     if (look.kind == Kind.ALARM) Hint("A tap opens your clock app. The alarm you set there shows up here by itself.")
+    else if (look.kind == Kind.DICE) Hint("A tap rolls the dice, right on your home screen. Every number has the same chance." + if (look.style == "man") " He runs along, and he really doesn't want a one." else "")
     else if (look.kind == Kind.TIDE) Hint("A tap opens the game. Hold to raise the water, let go to lower it. Your best run stays on the widget.")
     else if (look.kind == Kind.TORCH) Hint("A tap turns the light on, and another tap turns it off. The widget is bright while the light is on.")
     else if (look.kind == Kind.MUTE) {

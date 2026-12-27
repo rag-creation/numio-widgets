@@ -299,6 +299,70 @@ class HandyTest {
         tap(); assertTrue(!Torch.isOn); assertTrue(!org.robolectric.Shadows.shadowOf(manager).getTorchMode("0"))
     }
 
+    /** Every number comes about as often, and a roll ends on it, lying flat. */
+    @Test fun diceIsFair() {
+        val count = IntArray(7)
+        repeat(60_000) { count[Dice.number()]++ }
+        for (n in 1..6) assertTrue("$n came ${count[n]} times", count[n] in 9_500..10_500)
+        for (n in 1..6) repeat(50) {
+            val faces = Dice.faces(n)
+            assertEquals(n, faces.last()); assertEquals(6, faces.size)
+            assertTrue("$faces", faces.zipWithNext().all { (a, b) -> a != b } && faces.all { it in 1..6 })
+        }
+        assertEquals(450f, Dice.angle(Dice.ROLL), 0.01f)
+        assertEquals(5, com.rr.numio.widgets.draw.DiceRenderer.face(450f))
+        for (i in 1..Dice.ROLL) assertTrue(Dice.angle(i) > Dice.angle(i - 1))
+    }
+
+    /** A tap saves a number and shows it, and each dice keeps its own. */
+    @Test fun diceRolls() {
+        val manager = AppWidgetManager.getInstance(context)
+        val id = org.robolectric.Shadows.shadowOf(manager).createWidget(DiceWidget::class.java, R.layout.widget_picture)
+        assertEquals(5, DiceStore.get(context, id))
+        val seen = mutableSetOf<Int>()
+        repeat(8) {
+            val over = java.util.concurrent.CountDownLatch(1)
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(1))
+            Dice.roll(context, id) { over.countDown() }
+            assertTrue(over.await(30, java.util.concurrent.TimeUnit.SECONDS))
+            assertTrue(!Dice.isRolling(id))
+            val n = DiceStore.get(context, id); seen += n
+            val shown = org.robolectric.Shadows.shadowOf(manager).getViewFor(id).findViewById<View>(R.id.widget_image)
+            assertEquals("Dice, $n. Tap to roll", shown.contentDescription)
+        }
+        assertTrue("$seen", seen.size > 1)
+        DiceStore.remove(context, intArrayOf(id))
+        assertEquals(5, DiceStore.get(context, id))
+    }
+
+    /** All six moods, and a whole roll. */
+    @Test fun drawDice() {
+        val render = com.rr.numio.widgets.draw.DiceRenderer
+        val man = Look.default(Kind.DICE); val classic = Look.default(Kind.DICE, "classic")
+        val looks = listOf(man, man.copy(back = Look.DARK), man.copy(back = Look.CREAM), man.copy(card = false), man.copy(back = Look.AMBER, shape = Look.SHAPE_CIRCLE), classic, classic.copy(first = Look.BLACK, back = Look.AMBER, shape = Look.SHAPE_FLOWER))
+        val sheet = Bitmap.createBitmap(6 * 300, looks.size * 300, Bitmap.Config.ARGB_8888)
+        val c = Canvas(sheet)
+        looks.forEachIndexed { row, look -> for (n in 1..6) c.drawBitmap(render.render(290, 290, look, n), (n - 1) * 300f, row * 300f, null) }
+        save("dice_moods", sheet)
+        val roll = Bitmap.createBitmap(6 * 300, 8 * 300, Bitmap.Config.ARGB_8888)
+        val faces = Dice.faces(6)
+        listOf(man, classic).forEachIndexed { half, look -> for (i in 0 until Dice.ROLL) {
+            val a = Dice.angle(i)
+            Canvas(roll).drawBitmap(render.render(290, 290, look, faces[render.face(a)], angle = a), i % 6 * 300f, (half * 4 + i / 6) * 300f, null)
+        } }
+        save("dice_roll", roll)
+        save("dice_wide", render.render(700, 330, man, 1)); save("dice_tall", render.render(330, 560, man, 6)); save("dice_one", render.render(150, 200, man, 4, small = true))
+        // Straight on the wallpaper nothing may be cut off, not even while he jumps
+        for (n in 1..6) for (hop in listOf(0f, 12f)) noneAtTheEdge("$n $hop", render.render(300, 300, man.copy(card = false), n, hop = hop))
+        for (i in 0 until 90 step 5) for (look in listOf(man, classic)) noneAtTheEdge("${look.style} $i", render.render(300, 300, look.copy(card = false), 6, angle = i.toFloat()))
+        File("build/previews/widget_dice_preview.png").outputStream().use { render.render(300, 300, man, 5).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun noneAtTheEdge(name: String, pic: Bitmap) {
+        for (i in 0 until pic.width) for ((x, y) in listOf(i to 0, i to pic.height - 1, 0 to i, pic.width - 1 to i))
+            assertEquals("$name at $x,$y", 0, android.graphics.Color.alpha(pic.getPixel(x, y)))
+    }
+
     /** The app icon as Android draws it, and its one-colour version. */
     @Test fun appIcon() {
         for ((name, id) in listOf("icon" to R.drawable.ic_launcher_widgets, "icon_mono" to R.drawable.ic_launcher_widgets_mono)) {

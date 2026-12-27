@@ -32,6 +32,8 @@
     <string name="widget_alarm_about">When your next alarm rings, and how long until then</string>
     <string name="widget_calc">Calculator</string>
     <string name="widget_calc_about">Do a quick sum right on your home screen</string>
+    <string name="widget_dice">Dice</string>
+    <string name="widget_dice_about">Tap to roll the dice, with a man who runs along</string>
     <string name="widget_tide">TIDE</string>
     <string name="widget_tide_about">A small game where you move the sea, with your best run on the widget</string>
     <string name="widget_ask">Ask bar</string>

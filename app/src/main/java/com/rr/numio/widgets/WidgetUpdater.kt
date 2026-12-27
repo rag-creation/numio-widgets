@@ -27,6 +27,7 @@ import com.rr.numio.widgets.draw.CalcRenderer
 import com.rr.numio.widgets.draw.ClockRenderer
 import com.rr.numio.widgets.draw.CountdownRenderer
 import com.rr.numio.widgets.draw.DayRenderer
+import com.rr.numio.widgets.draw.DiceRenderer
 import com.rr.numio.widgets.draw.LoopPoses
 import com.rr.numio.widgets.draw.MoonRenderer
 import com.rr.numio.widgets.draw.PhotoRenderer
@@ -66,6 +67,7 @@ object WidgetUpdater {
         Kind.TORCH -> TorchWidget::class.java
         Kind.ALARM -> AlarmWidget::class.java
         Kind.CALC -> CalcWidget::class.java
+        Kind.DICE -> DiceWidget::class.java
         Kind.TIDE -> TideWidget::class.java
         Kind.ASK -> AskWidget::class.java
     }
@@ -134,6 +136,20 @@ object WidgetUpdater {
 
     private fun describe(calc: Calc) = "Calculator, ${calc.sum().ifEmpty { "0" }}" + calc.outcome().let { if (it.isEmpty()) "" else if (calc.error) ". $it" else " equals $it" }
 
+    /** A dice that lies still, with the number it has now. */
+    fun showDice(c: Context, id: Int) {
+        val look = LookStore.get(c, id)?.takeIf { it.kind == Kind.DICE } ?: Look.default(Kind.DICE)
+        val (w, h) = pixels(c, id, Kind.DICE)
+        val number = DiceStore.get(c, id)
+        AppWidgetManager.getInstance(c).partiallyUpdateAppWidget(id, RemoteViews(c.packageName, R.layout.widget_picture).apply {
+            setImageViewBitmap(R.id.widget_image, DiceRenderer.render(w, h, look, number, isSmall(c, id, Kind.DICE)))
+            setContentDescription(R.id.widget_image, describe(number))
+        })
+        drawnFor[id] = "$number"
+    }
+
+    private fun describe(dice: Int) = "Dice, $dice. Tap to roll"
+
     /** A finished picture, waiting to be shown on its widget. */
     private class Drawn(val id: Int, val kind: Kind, val views: RemoteViews, val state: String?) {
         fun show(c: Context) {
@@ -142,6 +158,8 @@ object WidgetUpdater {
                 if (state != null) drawnFor[id] = state
                 // A key may have been pressed since this was drawn
                 if (kind == Kind.CALC) showCalc(c, id)
+                // Or the dice was rolled
+                if (kind == Kind.DICE && state != "${DiceStore.get(c, id)}") showDice(c, id)
             } catch (e: Exception) {
                 Log.w("NumioWidgets", "Could not show widget $id", e)   // keep the others going
             }
@@ -156,16 +174,22 @@ object WidgetUpdater {
                 // On its last day a countdown shows hours and minutes
                 (kind == Kind.COUNTDOWN && !Countdown.of(look).isLastDay)
             if (kind == Kind.TORCH) Torch.watch(c)
-            val state = if (kind == Kind.TORCH) "${Torch.isOn}" else if (kind == Kind.MUTE) "${Sound.isMuted(c, look.action)}" else if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
+            if (tick && kind == Kind.DICE && Dice.isRolling(id)) return@mapNotNull null
+            val state = if (kind == Kind.DICE) "${DiceStore.get(c, id)}" else if (kind == Kind.TORCH) "${Torch.isOn}" else if (kind == Kind.MUTE) "${Sound.isMuted(c, look.action)}" else if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
             if (tick && state != null && drawnFor[id] == state) null
             else try {
                 val (w, h) = pixels(c, id, kind)
                 val views = views(c, look, w, h, isSmall(c, id, kind), dp(c, id, kind).let { (a, b) -> minOf(a, b).toFloat() })
+                if (kind == Kind.DICE) state!!.toInt().let { number ->
+                    views.setImageViewBitmap(R.id.widget_image, DiceRenderer.render(w, h, look, number, isSmall(c, id, kind)))
+                    views.setContentDescription(R.id.widget_image, describe(number))
+                }
                 when (look.kind) {
                     Kind.ASK -> askTaps(c, views, id, look)
                     Kind.MUTE -> views.setOnClickPendingIntent(R.id.widget_root, switchIntent(c, id, MuteReceiver::class.java))
                     Kind.TORCH -> views.setOnClickPendingIntent(R.id.widget_root, switchIntent(c, id, TorchReceiver::class.java))
                     Kind.CALC -> calcTaps(c, views, id, w, h, look)
+                    Kind.DICE -> views.setOnClickPendingIntent(R.id.widget_root, switchIntent(c, id, DiceReceiver::class.java))
                     Kind.TIDE -> views.setOnClickPendingIntent(R.id.widget_root, activity(c, id, Intent(c, TideActivity::class.java)))
                     Kind.ALARM -> views.setOnClickPendingIntent(R.id.widget_root, NextAlarm.open(c)?.let { activity(c, id, it) } ?: editIntent(c, id))
                     Kind.CAMERA -> views.setOnClickPendingIntent(R.id.widget_root, cameraIntent(c, id, look))
@@ -206,6 +230,7 @@ object WidgetUpdater {
             Kind.TORCH -> ButtonRenderer.render(w, h, look, off = !Torch.isOn)
             Kind.ALARM -> AlarmRenderer.render(c, w, h, look, NextAlarm.time(c), small)
             Kind.CALC -> CalcRenderer.render(c, w, h, look, EXAMPLE)
+            Kind.DICE -> DiceRenderer.render(w, h, look, DiceStore.EXAMPLE, small)
             Kind.TIDE -> TideRenderer.render(c, w, h, look, TideScore.best(c))
             Kind.ASK -> AskRenderer.render(c, w, h, look)
         }
@@ -270,6 +295,7 @@ object WidgetUpdater {
             Kind.CAMERA -> if (look.action == "video") "Film a video" else "Camera"
             Kind.ALARM -> NextAlarm.time(c)?.let { "Next alarm ${NextAlarm.day(it)} ${SimpleDateFormat(if (look.is24(c)) "HH:mm" else "h:mm a", Locale.getDefault()).format(java.util.Date(it))}" } ?: "No alarm"
             Kind.CALC -> "Calculator"
+            Kind.DICE -> describe(DiceStore.EXAMPLE)
             Kind.TIDE -> "Play TIDE" + TideScore.best(c).let { if (it > 0) ", best $it metres" else "" }
             Kind.ASK -> "Ask or write"
             else -> time(c, look)

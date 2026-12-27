@@ -185,6 +185,13 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_calc" />
         </receiver>
 
+        <receiver android:name=".DiceWidget" android:exported="false" android:label="@string/widget_dice">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_dice" />
+        </receiver>
+
         <receiver android:name=".TideWidget" android:exported="false" android:label="@string/widget_tide">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -197,6 +204,7 @@
         <receiver android:name=".TorchReceiver" android:exported="false" />
 
         <receiver android:name=".CalcReceiver" android:exported="false" />
+        <receiver android:name=".DiceReceiver" android:exported="false" />
 
         <receiver android:name=".TickReceiver" android:exported="false">
             <intent-filter>

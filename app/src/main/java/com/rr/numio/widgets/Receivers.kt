@@ -49,6 +49,12 @@ class CalcWidget : NumioWidget() {
         CalcStore.remove(c, ids)
     }
 }
+class DiceWidget : NumioWidget() {
+    override fun onDeleted(c: Context, ids: IntArray) {
+        super.onDeleted(c, ids)
+        DiceStore.remove(c, ids)
+    }
+}
 class TideWidget : NumioWidget()
 class AskWidget : NumioWidget()
 
@@ -67,6 +73,14 @@ class TorchReceiver : BroadcastReceiver() {
         // The light may need a moment, so this isn't over when the function is
         val pending: PendingResult? = goAsync()
         Torch.toggle(c) { pending?.finish() }
+    }
+}
+
+/** A dice was tapped. */
+class DiceReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, intent: Intent) {
+        val pending: PendingResult? = goAsync()
+        Dice.roll(c, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)) { pending?.finish() }
     }
 }
 
