@@ -53,10 +53,14 @@ class HandyTest {
 
     private fun answer(keys: String) = press("$keys=").outcome().replace('–', '-')
 
-    /** A ripple on the keys made the home screen lose presses when typing fast. */
-    @Test fun keysHaveNoRipple() {
-        val key = org.robolectric.RuntimeEnvironment.getApplication().getDrawable(R.drawable.key_press)
-        assertTrue("$key", key is android.graphics.drawable.StateListDrawable)
+    /** Anything on the keys that changes while they are touched makes the home screen lose presses when typing fast. */
+    @Test fun keysDoNotChangeWhenTouched() {
+        val calc = android.view.LayoutInflater.from(context).inflate(R.layout.widget_calc, FrameLayout(context), false)
+        for (id in listOf(R.id.key_0, R.id.key_1, R.id.key_2, R.id.key_3, R.id.key_4, R.id.key_5, R.id.key_6, R.id.key_7, R.id.key_8, R.id.key_9,
+            R.id.key_10, R.id.key_11, R.id.key_12, R.id.key_13, R.id.key_14, R.id.key_15, R.id.key_16, R.id.key_17, R.id.key_18, R.id.key_19)) {
+            val key = calc.findViewById<View>(id)
+            assertNull(key.background); assertNull(key.foreground); assertNull(key.stateListAnimator)
+        }
     }
 
     /** Text typed in the Ask bar waits while the apps are picked, but only once and only for that widget. */
