@@ -30,6 +30,8 @@ object DiceRenderer {
     private const val SHIRT = 0xFFD9472F.toInt()
     private const val COLLAR = 0xFFA8321F.toInt()
     private const val CLOTH = 0xFFF4ECDC.toInt()
+    private const val FOLD = 0xFFB5A687.toInt()
+    private const val TAN = 0xFF8F5A10.toInt()
     private const val GOLD = 0xFFD08E12.toInt()
     private const val SHORTS = 0xFF6FA3DC.toInt()
     private const val SWEAT = 0xFFA9D3F2.toInt()
@@ -62,7 +64,9 @@ object DiceRenderer {
         c.drawLine(38f, GROUND + 3f, 262f, GROUND + 3f, stroke(line, 5f).apply { if (look.needsShadow) setShadowLayer(4f, 1f, 2f, SHADOW) })
         dice(c, 150f, GROUND - middle, 1f, turned, number, body, look.needsShadow)
         // His hair is dark, so on a dark card it needs a light edge. The wallpaper can be dark too.
-        val edge = !look.card || look.seeThrough || ColorUtils.calculateContrast(HAIR, ColorUtils.setAlphaComponent(look.back, 255)) < 1.9
+        fun lost(color: Int, below: Double) = look.card && ColorUtils.calculateContrast(color, ColorUtils.setAlphaComponent(look.back, 255)) < below
+        // The same for his white mundu on a light card, and for his skin on a yellow one
+        val edge = Rims(hair = !look.card || look.seeThrough || lost(HAIR, 1.9), cloth = lost(CLOTH, 1.3), skin = lost(SKIN, 1.35))
         c.save()
         if (angle == null) {
             c.translate(150f, GROUND - 2 * HALF - hop)
@@ -138,13 +142,21 @@ object DiceRenderer {
 
     private fun path(vararg points: P) = "M" + points.joinToString("L") { "${it.x},${it.y}" }
 
+    /** What needs a thin line around it to be seen on the card. */
+    private class Rims(val hair: Boolean, val cloth: Boolean, val skin: Boolean)
+
     /** [mood] is the number, or 0 while he runs. */
-    private fun man(c: Canvas, q: Pose, mood: Int, edge: Boolean) {
+    private fun man(c: Canvas, q: Pose, mood: Int, rims: Rims) {
+        if (rims.skin) {
+            for ((from, limb) in listOf(q.hips to q.leg1, q.hips to q.leg2, q.neck to q.near, q.neck to q.far)) c.line(path(from, *limb.toTypedArray()), TAN, 10f)
+            for (hand in listOf(q.near[1], q.far[1])) c.dot(hand.x, hand.y, 6.5f, TAN)
+        }
         val s = q.neck; val h = q.hips
         fun sleeve(elbow: P) = path(s, P(s.x + (elbow.x - s.x) * 0.62f, s.y + (elbow.y - s.y) * 0.62f))
         for (leg in listOf(q.leg1, q.leg2)) c.line(path(h, *leg.toTypedArray()), SKIN, 7f)
         val m = q.mundu
         if (m != null) {
+            if (rims.cloth) c.shape(path(*m.toTypedArray()) + "Z", FOLD, 8f)
             c.shape(path(*m.toTypedArray()) + "Z", CLOTH, 5f)
             c.line(path(m[2], m[3]), GOLD, 3.4f)
             c.line(path(P(m[1].x - 5f, m[1].y + 4f), P(m[2].x - 9f, m[2].y - 1f)), GOLD, 2.6f)
@@ -152,9 +164,11 @@ object DiceRenderer {
             c.line("M22,-8L46,-8", SHORTS, 17f)
             for ((x, y) in listOf(25f to -12f, 33f to -5f, 41f to -12f, 48f to -5f)) c.dot(x, y, 2f, CLOTH)
             // And there it lies
-            c.shape("M56,100L62,90L74,94L84,85L96,95L108,91L113,100Z", CLOTH, 3f)
-            c.line("M62,90L74,94L84,85L96,95L108,91", GOLD, 3f)
-            c.line("M74,94L71,99M96,95L93,99", GOLD, 1.8f)
+            val fallen = "M54,101L60,96Q72,97 76,91Q84,87 90,93Q95,97 104,95L117,98L116,101Z"
+            if (rims.cloth) c.shape(fallen, FOLD, 6f)
+            c.shape(fallen, CLOTH, 3f)
+            c.line("M60,97Q74,99 80,94Q86,91 90,96Q96,100 116,98.5", GOLD, 3f)
+            c.line("M82,90L83,94", FOLD, 1.6f)
         }
         c.line(path(s, *q.far.toTypedArray()), SKIN, 7f)
         c.shape(path(P(s.x - 6f, s.y + 3f), P(s.x + 6f, s.y + 3f), P(h.x + 7f, h.y - 4f), P(h.x - 7f, h.y - 4f)) + "Z", SHIRT, 8f)
@@ -165,7 +179,7 @@ object DiceRenderer {
         c.shape(path(P(s.x - 9f, s.y - 2f), P(s.x, s.y + 7f), P(s.x + 9f, s.y - 2f)) + "Z", COLLAR, 3f)
         c.shape(path(P(s.x - 4f, s.y - 2f), P(s.x, s.y + 3f), P(s.x + 4f, s.y - 2f)) + "Z", SKIN, 2f)
         c.save(); c.translate(q.head.x - 3f, q.head.y)
-        head(c, mood, edge)
+        head(c, mood, rims)
         c.restore()
         for (hand in listOf(q.near[1], q.far[1])) c.dot(hand.x, hand.y, 5f, SKIN)
     }
@@ -178,8 +192,9 @@ object DiceRenderer {
         "M-5,-10L1,-8M9,-10L15,-12", "M-5,-9L1,-10M9,-10L15,-9", "M-5,-11Q-2,-13 1,-11M9,-11Q12,-13 15,-11"
     )
 
-    private fun head(c: Canvas, mood: Int, edge: Boolean) {
-        if (edge) { c.shape(TOP, CLOTH, 4f); c.shape(BEARD, CLOTH, 4f) }
+    private fun head(c: Canvas, mood: Int, rims: Rims) {
+        if (rims.skin) c.dot(-15f, 4f, 6.5f, TAN)
+        if (rims.hair) { c.shape(TOP, CLOTH, 4f); c.shape(BEARD, CLOTH, 4f) }
         c.shape(TOP, HAIR, 1f)
         c.drawOval(RectF(-13f, -17f, 21f, 19f), fill(SKIN))
         c.dot(-15f, 4f, 5f, SKIN)

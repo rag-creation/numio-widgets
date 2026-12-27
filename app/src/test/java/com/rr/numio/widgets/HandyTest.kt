@@ -322,7 +322,6 @@ class HandyTest {
         val seen = mutableSetOf<Int>()
         repeat(8) {
             val over = java.util.concurrent.CountDownLatch(1)
-            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(1))
             Dice.roll(context, id) { over.countDown() }
             assertTrue(over.await(30, java.util.concurrent.TimeUnit.SECONDS))
             assertTrue(!Dice.isRolling(id))
@@ -348,13 +347,16 @@ class HandyTest {
         val c = Canvas(sheet)
         looks.forEachIndexed { row, look -> for (n in 1..6) c.drawBitmap(render.render(290, 290, look, n), (n - 1) * 300f, row * 300f, null) }
         save("dice_moods", sheet)
-        val roll = Bitmap.createBitmap(6 * 300, 8 * 300, Bitmap.Config.ARGB_8888)
+        val roll = Bitmap.createBitmap(6 * 300, 12 * 300, Bitmap.Config.ARGB_8888)
         val faces = Dice.faces(6)
         listOf(man, classic).forEachIndexed { half, look -> for (i in 0 until Dice.ROLL) {
             val a = Dice.angle(i)
-            Canvas(roll).drawBitmap(render.render(290, 290, look, faces[render.face(a)], angle = a), i % 6 * 300f, (half * 4 + i / 6) * 300f, null)
+            Canvas(roll).drawBitmap(render.render(290, 290, look, faces[render.face(a)], angle = a), i % 6 * 300f, (half * 6 + i / 6) * 300f, null)
         } }
         save("dice_roll", roll)
+        val big = Bitmap.createBitmap(1800, 1200, Bitmap.Config.ARGB_8888)
+        listOf(man, man.copy(back = Look.CREAM), man.copy(back = Look.AMBER)).forEachIndexed { i, look -> for ((y, n) in listOf(1, 5).withIndex()) Canvas(big).drawBitmap(render.render(590, 590, look, n), i * 600f, y * 600f, null) }
+        save("dice_big", big)
         save("dice_wide", render.render(700, 330, man, 1)); save("dice_tall", render.render(330, 560, man, 6)); save("dice_one", render.render(150, 200, man, 4, small = true))
         // Straight on the wallpaper nothing may be cut off, not even while he jumps
         for (n in 1..6) for (hop in listOf(0f, 12f)) noneAtTheEdge("$n $hop", render.render(300, 300, man.copy(card = false), n, hop = hop))

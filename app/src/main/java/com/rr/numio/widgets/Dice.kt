@@ -1,10 +1,10 @@
 package com.rr.numio.widgets
 
 import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
-import android.os.SystemClock
 import android.util.Log
 import android.widget.RemoteViews
 import com.rr.numio.widgets.draw.DiceRenderer
@@ -22,14 +22,13 @@ object Dice {
     private val chance = SecureRandom()
     private val worker = Executors.newCachedThreadPool()
 
-    /** Widgets that are rolling now, and when others stopped */
+    /** Widgets that are rolling now. Taps on them do nothing. */
     private val rolling = ConcurrentHashMap.newKeySet<Int>()
-    private val stopped = ConcurrentHashMap<Int, Long>()
 
     /** Time between two pictures, and how many a roll and a jump have */
-    const val STEP = 60L
-    const val ROLL = 24
-    private const val JUMP = 14
+    const val STEP = 40L
+    const val ROLL = 36
+    private const val JUMP = 20
 
     /** The moving pictures are not bigger than this, the last one is as sharp as always */
     private const val SIDE = 360
@@ -52,9 +51,7 @@ object Dice {
     /** Rolls, and calls [done] when it lies still. */
     fun roll(context: Context, id: Int, done: () -> Unit = {}) {
         val c = context.applicationContext
-        // Taps while it rolls come in only afterwards, all at once
-        val last = stopped[id]
-        if ((last != null && SystemClock.elapsedRealtime() - last < 250) || !rolling.add(id)) { done(); return }
+        if (!rolling.add(id)) { done(); return }
         worker.execute {
             try {
                 val number = number()
@@ -67,7 +64,6 @@ object Dice {
                 }
                 WidgetUpdater.showDice(c, id)
             } finally {
-                stopped[id] = SystemClock.elapsedRealtime()
                 rolling.remove(id)
                 done()
             }
@@ -109,7 +105,9 @@ object DiceStore {
     private fun prefs(c: Context) = c.getSharedPreferences("dice", Context.MODE_PRIVATE)
 
     fun get(c: Context, id: Int): Int = prefs(c).getInt("$id", EXAMPLE).coerceIn(1, 6)
-    fun save(c: Context, id: Int, number: Int) = prefs(c).edit().putInt("$id", number).apply()
+    /** Written before it returns, because Android may end the app any time during a roll. */
+    @SuppressLint("ApplySharedPref")
+    fun save(c: Context, id: Int, number: Int) { prefs(c).edit().putInt("$id", number).commit() }
     fun remove(c: Context, ids: IntArray) = prefs(c).edit().apply { ids.forEach { remove("$it") } }.apply()
 
     /** Before the first roll, and in the app */

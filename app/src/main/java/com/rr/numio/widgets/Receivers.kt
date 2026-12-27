@@ -79,8 +79,8 @@ class TorchReceiver : BroadcastReceiver() {
 /** A dice was tapped. */
 class DiceReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, intent: Intent) {
-        val pending: PendingResult? = goAsync()
-        Dice.roll(c, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)) { pending?.finish() }
+        // Over right away: until then, Android holds back every other tap and the minute
+        Dice.roll(c, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
     }
 }
 
