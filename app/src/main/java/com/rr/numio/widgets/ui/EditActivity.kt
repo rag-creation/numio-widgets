@@ -1,5 +1,7 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.CompositionLocalProvider
 import android.appwidget.AppWidgetManager
@@ -167,66 +169,85 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
             }
         }
 
-        // The preview stays in view while the options scroll
+        // Lying on its side, a phone is too low for all of it: then the options go beside the preview
+        val screen = LocalConfiguration.current
+        val low = screen.screenHeightDp < 520
+        val beside = low && screen.screenWidthDp > screen.screenHeightDp
+        val high = when {
+            beside -> (screen.screenHeightDp - 120).coerceIn(140, 296).dp
+            typing || low -> 140.dp
+            else -> 296.dp
+        }
         val movable = look.kind == Kind.PHOTO && look.style == "clock" && look.layout == "depth"
-        Box(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(if (typing) 140.dp else 296.dp)
-                .clip(HeroShape)
-                .background(stage(look, behinds[behind].first))
-                .then(if (!movable) Modifier else Modifier.pointerInput(Unit) {
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        val now = Look.fromJson(json) ?: return@detectTransformGestures
-                        set(now.copy(place = (now.place + pan.y / (this.size.height * 0.5f)).coerceIn(0f, 1f), size = (now.size * zoom).coerceIn(0.3f, 1f)))
-                    }
-                })
-        ) {
-            val size = if (shape.ratio > 1.3f) Modifier.fillMaxWidth().padding(horizontal = if (typing) 70.dp else 46.dp) else Modifier.height(if (typing) 116.dp else 252.dp)
-            WidgetPreview(look, minute, "Preview", size.align(Alignment.Center), shape, behind = null, size = 560)
-            if (!typing) Column(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
-                behinds.forEachIndexed { i, (color, name) ->
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(width = 40.dp, height = 36.dp)
-                        .selectable(i == behind, role = Role.RadioButton, onClick = { behind = i }).semantics { contentDescription = name }) {
-                        Box(Modifier.size(if (i == behind) 22.dp else 16.dp).clip(CircleShape).background(color)
-                            .border(2.dp, if (behind == 2) Color(0xFF191815) else Color(0xFFF1EEE6), CircleShape))
+        // The preview stays in view while the options scroll
+        val preview: @Composable (Modifier) -> Unit = { modifier ->
+            Box(
+                modifier.fillMaxWidth().padding(horizontal = 16.dp).height(high)
+                    .clip(HeroShape)
+                    .background(stage(look, behinds[behind].first))
+                    .then(if (!movable) Modifier else Modifier.pointerInput(Unit) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            val now = Look.fromJson(json) ?: return@detectTransformGestures
+                            set(now.copy(place = (now.place + pan.y / (this.size.height * 0.5f)).coerceIn(0f, 1f), size = (now.size * zoom).coerceIn(0.3f, 1f)))
+                        }
+                    })
+            ) {
+                val size = if (shape.ratio > 1.3f) Modifier.fillMaxWidth().padding(horizontal = if (high < 200.dp) 70.dp else 46.dp) else Modifier.height(if (high < 200.dp) high - 24.dp else high - 44.dp)
+                WidgetPreview(look, minute, "Preview", size.align(Alignment.Center), shape, behind = null, size = 560)
+                if (high > 180.dp) Column(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
+                    behinds.forEachIndexed { i, (color, name) ->
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(width = 40.dp, height = 36.dp)
+                            .selectable(i == behind, role = Role.RadioButton, onClick = { behind = i }).semantics { contentDescription = name }) {
+                            Box(Modifier.size(if (i == behind) 22.dp else 16.dp).clip(CircleShape).background(color)
+                                .border(2.dp, if (behind == 2) Color(0xFF191815) else Color(0xFFF1EEE6), CircleShape))
+                        }
                     }
                 }
             }
         }
+        val options: @Composable ColumnScope.() -> Unit = {
+            val pages = Page.of(look)
+            val shown = if (page in pages) page else pages.first()
+            Tabs(pages.map { it.label(look.kind) }, pages.indexOf(shown), Modifier.padding(top = 14.dp, bottom = 2.dp)) { page = pages[it] }
 
-        val pages = Page.of(look)
-        val shown = if (page in pages) page else pages.first()
-        Tabs(pages.map { it.label(look.kind) }, pages.indexOf(shown), Modifier.padding(top = 14.dp, bottom = 2.dp)) { page = pages[it] }
-
-        // Every page starts at its top
-        key(shown) { CompositionLocalProvider(LocalPanel provides look.kind.colours.second) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 28.dp)
-            ) {
-                val side = Modifier.padding(horizontal = 16.dp)
-                when (shown) {
-                    Page.CONTENT -> Column(side) {
-                        when (look.kind) {
-                            Kind.PHOTO -> PhotoChoice(look, onPaint = { painting = it }) { set(it) }
-                            Kind.QUOTE -> Panel { WordsChoice(look) { set(it) } }
-                            Kind.COUNTDOWN -> DayChoice(look, minute) { set(it) }
-                            Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> Panel { TapChoice(look) { set(it) } }
-                            else -> Panel { AppChoice(look.apps) { set(look.copy(apps = it)) } }
+            // Every page starts at its top
+            key(shown) { CompositionLocalProvider(LocalPanel provides look.kind.colours.second) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 28.dp)
+                ) {
+                    val side = Modifier.padding(horizontal = 16.dp)
+                    when (shown) {
+                        Page.CONTENT -> Column(side) {
+                            when (look.kind) {
+                                Kind.PHOTO -> PhotoChoice(look, onPaint = { painting = it }) { set(it) }
+                                Kind.QUOTE -> Panel { WordsChoice(look) { set(it) } }
+                                Kind.COUNTDOWN -> DayChoice(look, minute) { set(it) }
+                                Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> Panel { TapChoice(look) { set(it) } }
+                                else -> Panel { AppChoice(look.apps) { set(look.copy(apps = it)) } }
+                            }
+                        }
+                        Page.SHAPE -> {
+                            if (look.kind.isButton) Panel(side) { Sized("Size", look.zoom, Look.SMALLEST..1f) { set(look.copy(zoom = it)) } }
+                            if (look.usesShape) Pictures(null, look.shapes, look.drawnShape, minute, { look.copy(shape = it) }, grid = true) { set(look.copy(shape = it)) }
+                        }
+                        Page.DESIGN -> Designs(look, minute, onPaint = { painting = it }) { set(it) }
+                        Page.COLOUR -> Column(side, verticalArrangement = Arrangement.spacedBy(14.dp)) { ColourPage(look) { set(it) } }
+                        Page.MORE -> Column(side, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            if (movable) ClockPlace(look) { set(it) }
+                            MorePage(look) { set(it) }
                         }
                     }
-                    Page.SHAPE -> {
-                        if (look.kind.isButton) Panel(side) { Sized("Size", look.zoom, Look.SMALLEST..1f) { set(look.copy(zoom = it)) } }
-                        if (look.usesShape) Pictures(null, look.shapes, look.drawnShape, minute, { look.copy(shape = it) }, grid = true) { set(look.copy(shape = it)) }
-                    }
-                    Page.DESIGN -> Designs(look, minute, onPaint = { painting = it }) { set(it) }
-                    Page.COLOUR -> Column(side, verticalArrangement = Arrangement.spacedBy(14.dp)) { ColourPage(look) { set(it) } }
-                    Page.MORE -> Column(side, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        if (movable) ClockPlace(look) { set(it) }
-                        MorePage(look) { set(it) }
-                    }
                 }
-            }
-        } }
+            } }
+        }
+        if (beside) Row(Modifier.weight(1f)) {
+            preview(Modifier.weight(1f))
+            Column(Modifier.weight(1f), content = options)
+        } else {
+            preview(Modifier)
+            options()
+        }
     }
 }
 

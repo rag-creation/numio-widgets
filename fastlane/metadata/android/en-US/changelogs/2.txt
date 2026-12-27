@@ -1,0 +1,3 @@
+- Calculator: no more lost keys when you type fast
+- The settings can now be used with the phone on its side
+- Ask bar: what you typed is still there after picking your apps
