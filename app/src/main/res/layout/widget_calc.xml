@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The card with its keys is one picture, and what stands above them another, so that a key press
-     has little to redraw. The tap areas are in parts of 1000 that match CalcRenderer. -->
+     has little to redraw. The keys have no background that
+     changes while they are touched: with one, the home screen loses keys when typing fast. The tap areas are in parts of 1000 that match CalcRenderer. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -45,7 +46,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="Clear" />
 
             <FrameLayout
@@ -53,7 +53,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="Delete" />
 
             <FrameLayout
@@ -61,7 +60,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="Percent" />
 
             <FrameLayout
@@ -69,7 +67,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="Divide" />
         </LinearLayout>
 
@@ -86,7 +83,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="7" />
 
             <FrameLayout
@@ -94,7 +90,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="8" />
 
             <FrameLayout
@@ -102,7 +97,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="9" />
 
             <FrameLayout
@@ -110,7 +104,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="Times" />
         </LinearLayout>
 
@@ -127,7 +120,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="4" />
 
             <FrameLayout
@@ -135,7 +127,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="5" />
 
             <FrameLayout
@@ -143,7 +134,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="6" />
 
             <FrameLayout
@@ -151,7 +141,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="Minus" />
         </LinearLayout>
 
@@ -168,7 +157,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="1" />
 
             <FrameLayout
@@ -176,7 +164,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="2" />
 
             <FrameLayout
@@ -184,7 +171,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="3" />
 
             <FrameLayout
@@ -192,7 +178,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="Plus" />
         </LinearLayout>
 
@@ -209,7 +194,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="Bracket" />
 
             <FrameLayout
@@ -217,7 +201,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="0" />
 
             <FrameLayout
@@ -225,7 +208,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="Point" />
 
             <FrameLayout
@@ -233,7 +215,6 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="230"
-                android:background="@drawable/key_press"
                 android:contentDescription="Equals" />
         </LinearLayout>
 

@@ -53,10 +53,28 @@ class HandyTest {
 
     private fun answer(keys: String) = press("$keys=").outcome().replace('–', '-')
 
-    /** A ripple on the keys made the home screen lose presses when typing fast. */
-    @Test fun keysHaveNoRipple() {
-        val key = org.robolectric.RuntimeEnvironment.getApplication().getDrawable(R.drawable.key_press)
-        assertTrue("$key", key is android.graphics.drawable.StateListDrawable)
+    /** Anything on the keys that changes while they are touched makes the home screen lose presses when typing fast. */
+    @Test fun keysDoNotChangeWhenTouched() {
+        val calc = android.view.LayoutInflater.from(context).inflate(R.layout.widget_calc, FrameLayout(context), false)
+        for (id in listOf(R.id.key_0, R.id.key_1, R.id.key_2, R.id.key_3, R.id.key_4, R.id.key_5, R.id.key_6, R.id.key_7, R.id.key_8, R.id.key_9,
+            R.id.key_10, R.id.key_11, R.id.key_12, R.id.key_13, R.id.key_14, R.id.key_15, R.id.key_16, R.id.key_17, R.id.key_18, R.id.key_19)) {
+            val key = calc.findViewById<View>(id)
+            assertNull(key.background); assertNull(key.foreground); assertNull(key.stateListAnimator)
+        }
+    }
+
+    /** Long sums go on, and at the very end the calculator says that it is full instead of ignoring keys. */
+    @Test fun longSums() {
+        val many = List(12) { "123456789" }.joinToString("+")
+        assertEquals("1481481468", answer(many))
+        val packed = press("1".repeat(Calc.LONGEST))
+        assertEquals(Calc.LONGEST, packed.typed.length); assertTrue(!packed.full)
+        val more = packed.press("5")
+        assertEquals(packed.typed, more.typed); assertEquals("No more room", more.outcome())
+        assertEquals("No more room", Calc.fromJson(more.toJson()).outcome())
+        assertTrue(!more.press("⌫").full); assertTrue(!more.press("=").full); assertEquals(Calc(), more.press("AC"))
+        val look = Look.default(Kind.CALC)
+        save("calc_long", CalcRenderer.render(context, 520, 600, look, press(many))); save("calc_full", CalcRenderer.render(context, 520, 600, look, more))
     }
 
     /** Text typed in the Ask bar waits while the apps are picked, but only once and only for that widget. */
@@ -135,7 +153,7 @@ class HandyTest {
         var big = press("999999999×999999999=")
         repeat(400) { big = big.press("×"); repeat(9) { big = big.press("9") }; big = big.press("=") }
         assertTrue(big.error)
-        assertTrue(press("1".repeat(200)).typed.length <= 40)
+        assertEquals(Calc.LONGEST, press("1".repeat(300)).typed.length)
     }
 
     /** Fingers do strange things: nothing may crash, and what is stored comes back the same. */

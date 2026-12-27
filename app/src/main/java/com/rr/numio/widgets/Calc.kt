@@ -19,19 +19,21 @@ data class Calc(
     /** After = : the result with all its digits */
     val result: String? = null,
     /** After = : this can't be worked out, like ÷ 0 */
-    val error: Boolean = false
+    val error: Boolean = false,
+    /** The last key didn't fit any more */
+    val full: Boolean = false
 ) {
     fun press(key: String): Calc = when (key) {
         "AC" -> Calc()
-        "⌫" -> copy(typed = typed.dropLast(1), result = null, error = false)
+        "⌫" -> copy(typed = typed.dropLast(1), result = null, error = false, full = false)
         "=" -> equals()
         else -> type(key)
     }
 
     private fun equals(): Calc {
         if (result != null || !isComplete(typed)) return this
-        val value = value() ?: return copy(error = true)
-        return copy(typed = closed(typed), result = value.toString(), error = false)
+        val value = value() ?: return copy(error = true, full = false)
+        return copy(typed = closed(typed), result = value.toString(), error = false, full = false)
     }
 
     private fun type(key: String): Calc {
@@ -39,7 +41,7 @@ data class Calc(
         // After = an operator carries on from the answer, and anything else starts again
         val base = if (result == null) this else if (goesOn) Calc(ANSWER.toString(), result) else Calc()
         val next = append(base.typed, key)
-        return if (next.length > LONGEST) copy(error = false) else base.copy(typed = next, error = false)
+        return if (next.length > LONGEST) copy(error = false, full = true) else base.copy(typed = next, error = false, full = false)
     }
 
     /** What is typed, ready to show. */
@@ -48,6 +50,7 @@ data class Calc(
     /** The answer: the final one after =, or the one so far while typing. Empty if there is nothing to tell. */
     fun outcome(): String = when {
         error -> "Can't work that out"
+        full -> "No more room"
         result != null -> format(BigDecimal(result))
         !isComplete(typed) -> ""
         else -> value()?.let { format(it) }.orEmpty()
@@ -61,7 +64,7 @@ data class Calc(
         null
     }
 
-    fun toJson(): String = JSONObject().put("typed", typed).put("answer", answer).put("error", error).apply { if (result != null) put("result", result) }.toString()
+    fun toJson(): String = JSONObject().put("typed", typed).put("answer", answer).put("error", error).put("full", full).apply { if (result != null) put("result", result) }.toString()
 
     /**
      * expression := term (+|- term)* ; term := unary (×|÷ unary)*
@@ -121,7 +124,8 @@ data class Calc(
         const val ANSWER = 'A'
         val KEYS = listOf("AC", "⌫", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "-", "1", "2", "3", "+", "()", "0", ".", "=")
         private val OPERATORS = setOf("+", "-", "×", "÷")
-        private const val LONGEST = 40
+        /** Long enough for any real sum. After that the calculator says so. */
+        const val LONGEST = 200
         private val PRECISE = MathContext(60)
         private val BIG = BigDecimal("1E15")
         private val TINY = BigDecimal("1E-6")
@@ -180,7 +184,7 @@ data class Calc(
 
         fun fromJson(text: String?): Calc = runCatching {
             val o = JSONObject(text!!)
-            Calc(o.getString("typed"), o.getString("answer"), if (o.has("result")) o.getString("result") else null, o.optBoolean("error"))
+            Calc(o.getString("typed"), o.getString("answer"), if (o.has("result")) o.getString("result") else null, o.optBoolean("error"), o.optBoolean("full"))
                 .also { it.sum(); it.outcome() }
         }.getOrDefault(Calc())
     }

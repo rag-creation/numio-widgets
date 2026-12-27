@@ -132,7 +132,7 @@ object WidgetUpdater {
         views.setContentDescription(R.id.calc_show, describe(calc))
     }
 
-    private fun describe(calc: Calc) = "Calculator, ${calc.sum().ifEmpty { "0" }}" + calc.outcome().let { if (it.isEmpty()) "" else if (calc.error) ". $it" else " equals $it" }
+    private fun describe(calc: Calc) = "Calculator, ${calc.sum().ifEmpty { "0" }}" + calc.outcome().let { if (it.isEmpty()) "" else if (calc.error || calc.full) ". $it" else " equals $it" }
 
     /** A finished picture, waiting to be shown on its widget. */
     private class Drawn(val id: Int, val kind: Kind, val views: RemoteViews, val state: String?) {
