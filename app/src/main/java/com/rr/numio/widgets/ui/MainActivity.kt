@@ -315,7 +315,7 @@ private fun Mine(mine: List<Placed>, minute: Long) {
                 // Low and wide ones, like the Ask bar, are kept narrow enough to see the next one
                 val size = if (p.shape.ratio > 2f) Modifier.height((250 / p.shape.ratio).dp) else Modifier.height(124.dp)
                 WidgetPreview(p.look, minute, "Change ${Showcase.name(p.look)}",
-                    size.clip(RoundedCornerShape(26.dp)).clickable {
+                    size.clip(RoundedCornerShape(12.dp)).clickable {
                         context.startActivity(
                             Intent(context, EditActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, p.id)
                         )
