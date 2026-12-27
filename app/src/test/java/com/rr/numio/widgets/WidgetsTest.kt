@@ -771,6 +771,21 @@ class WidgetsTest {
             shot("big_colour", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR).copy(card = false), wait = 30, tab = 0.45f, at = 0.98f)
             shot("big_mute", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.MUTE))
             org.robolectric.RuntimeEnvironment.setFontScale(1f)
+            // On its side there must be room for the options too
+            if (night) {
+                org.robolectric.RuntimeEnvironment.setQualifiers("+w840dp-h390dp-land")
+                shot("land_home", com.rr.numio.widgets.ui.MainActivity::class.java)
+                org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+                shot("land_home_big", com.rr.numio.widgets.ui.MainActivity::class.java)
+                org.robolectric.RuntimeEnvironment.setFontScale(1f)
+                shot("land_clocks", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 40, tab = 0.33f, at = 0.045f)
+                shot("land_type", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.TYPE))
+                shot("land_day", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN))
+                shot("land_quote", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.QUOTE))
+                org.robolectric.RuntimeEnvironment.setQualifiers("+w800dp-h1280dp-port")
+                shot("tablet_home", com.rr.numio.widgets.ui.MainActivity::class.java)
+                org.robolectric.RuntimeEnvironment.setQualifiers("+w411dp-h914dp-port")
+            }
             shot("edit_mute", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.MUTE))
             for (k in listOf(Kind.ALARM, Kind.CALC, Kind.TIDE)) shot("edit_$k", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(k))
             shot("edit_camera", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CAMERA))

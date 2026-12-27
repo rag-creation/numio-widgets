@@ -1,5 +1,8 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import android.os.SystemClock
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
@@ -61,7 +64,8 @@ import com.rr.numio.widgets.draw.inkOn
 
 /**
  * The box that opens over the home screen when the Ask bar is tapped, because Android doesn't
- * allow typing inside a widget. What is typed is only kept while the box is open.
+ * allow typing inside a widget. What is typed is never saved. It is only kept in memory while
+ * the box is open, or for a few minutes while the apps of the widget are being picked.
  */
 class AskActivity : AppActivity() {
 
@@ -70,11 +74,13 @@ class AskActivity : AppActivity() {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
         val look = LookStore.get(this, id)?.takeIf { it.kind == Kind.ASK } ?: Look.default(Kind.ASK)
         enableEdgeToEdge()
+        val draft = Draft.take(id)
         setContent {
             WidgetsTheme {
-                AskBox(look, Apps.installed(this, look.apps),
+                AskBox(look, Apps.installed(this, look.apps), draft,
                     onClose = { finish() },
-                    onEdit = {
+                    onEdit = { text ->
+                        Draft.keep(id, text)
                         startActivity(Intent(this, EditActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
                         finish()
                     },
@@ -85,14 +91,35 @@ class AskActivity : AppActivity() {
             }
         }
     }
+
+    /** Text that was typed before going to the widget's settings. Only in memory, and gone once it is used. */
+    internal object Draft {
+        private const val KEPT = 5 * 60_000L
+        private var id = 0
+        private var text = ""
+        private var since = 0L
+
+        fun keep(id: Int, text: String) {
+            this.id = id
+            this.text = text
+            since = SystemClock.elapsedRealtime()
+        }
+
+        fun take(id: Int): String {
+            val mine = if (id == this.id && SystemClock.elapsedRealtime() - since < KEPT) text else ""
+            text = ""
+            return mine
+        }
+    }
 }
 
 @Composable
 private fun AskBox(
-    look: Look, apps: List<String>, onClose: () -> Unit, onEdit: () -> Unit, onSend: (String?, String) -> Unit
+    look: Look, apps: List<String>, draft: String, onClose: () -> Unit, onEdit: (String) -> Unit, onSend: (String?, String) -> Unit
 ) {
     val context = LocalContext.current
-    var text by remember { mutableStateOf("") }
+    var field by remember { mutableStateOf(TextFieldValue(draft, TextRange(draft.length))) }
+    val text = field.text
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
@@ -116,24 +143,24 @@ private fun AskBox(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Ask or write", color = accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                IconButton(onClick = onEdit) {
+                IconButton(onClick = { onEdit(text) }) {
                     Icon(painterResource(R.drawable.ic_tune), "Change this widget", tint = ink.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
                 }
             }
             BasicTextField(
-                value = text, onValueChange = { text = it },
+                value = field, onValueChange = { field = it },
                 textStyle = TextStyle(color = ink, fontSize = 20.sp, lineHeight = 28.sp),
                 cursorBrush = SolidColor(accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp, max = 220.dp).focusRequester(focus),
-                decorationBox = { field ->
+                decorationBox = { inner ->
                     if (text.isEmpty()) Text("Type anything", color = ink.copy(alpha = 0.45f), fontSize = 20.sp, lineHeight = 28.sp)
-                    field()
+                    inner()
                 }
             )
             Text(if (text.isBlank()) "Open" else "Send it to", color = ink.copy(alpha = 0.65f), fontSize = 13.sp,
                 modifier = Modifier.padding(top = 12.dp, bottom = 10.dp))
-            if (apps.isEmpty()) TextButton(onClick = onEdit) { Text("Pick your apps", color = accent) }
+            if (apps.isEmpty()) TextButton(onClick = { onEdit(text) }) { Text("Pick your apps", color = accent) }
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 apps.forEach { app ->
                     val name = remember(app) { Apps.name(context, app) }

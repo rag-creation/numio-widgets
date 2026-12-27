@@ -53,6 +53,26 @@ class HandyTest {
 
     private fun answer(keys: String) = press("$keys=").outcome().replace('–', '-')
 
+    /** A ripple on the keys made the home screen lose presses when typing fast. */
+    @Test fun keysHaveNoRipple() {
+        val key = org.robolectric.RuntimeEnvironment.getApplication().getDrawable(R.drawable.key_press)
+        assertTrue("$key", key is android.graphics.drawable.StateListDrawable)
+    }
+
+    /** Text typed in the Ask bar waits while the apps are picked, but only once and only for that widget. */
+    @Test fun askBarKeepsWhatWasTyped() {
+        val draft = com.rr.numio.widgets.ui.AskActivity.Draft
+        draft.keep(7, "buy milk")
+        assertEquals("buy milk", draft.take(7))
+        assertEquals("", draft.take(7))
+        draft.keep(7, "buy milk")
+        assertEquals("", draft.take(8))
+        assertEquals("", draft.take(7))
+        draft.keep(7, "buy milk")
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMinutes(6))
+        assertEquals("", draft.take(7))
+    }
+
     @Test fun sums() {
         for ((keys, right) in listOf(
             "2+3" to "5", "0.1+0.2" to "0.3", "1÷3" to "0.333333333333333", "2÷3" to "0.666666666666667", "1÷3×3" to "1",
