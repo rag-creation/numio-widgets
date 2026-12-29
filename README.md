@@ -104,6 +104,11 @@ The app icon, the little man in the "In the loop" clock and the Cell battery, an
 The arrows in the app are based on [Feather](https://github.com/feathericons/feather) by Cole Bemis, MIT licence
 ([licenses/MIT-Feather.txt](licenses/MIT-Feather.txt)).
 
+## 🤝 Contributing
+
+Issues and pull requests are welcome. If AI helped you, please say so, and test on a real phone first.
+The rules for AI helpers are in [AGENTS.md](AGENTS.md).
+
 ## 📄 License
 
 GPL-3.0, see [LICENSE](LICENSE)
