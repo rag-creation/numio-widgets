@@ -33,6 +33,9 @@ enum class Kind(val label: String, val size: String) {
     /** A tap does something, so it can't open the settings */
     val acts get() = isButton || this == ALARM || this == CALC || this == TIDE
 
+    /** Only shows something, so a tap can open an app instead of the settings. See [Look.opens]. */
+    val canOpen get() = !acts && this != ASK
+
     /** Takes a whole row in the app */
     val wide get() = this == POSTER || this == QUOTE || this == TIDE || this == ASK
 }
@@ -106,7 +109,9 @@ data class Look(
     /** Ask bar only: package names of the picked apps, in order */
     val apps: List<String> = emptyList(),
     /** Ask bar only: use the one-colour version of app icons where there is one */
-    val oneColour: Boolean = true
+    val oneColour: Boolean = true,
+    /** All that only show something: package name of the app a tap opens, or nothing for the settings of the widget */
+    val opens: String = ""
 ) {
     fun is24(context: Context): Boolean = when (hours) {
         HOURS_12 -> false
@@ -164,7 +169,7 @@ data class Look(
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
         .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours).put("seconds", seconds).put("action", action).put("zoom", zoom.toDouble())
-        .put("apps", JSONArray(apps)).put("oneColour", oneColour)
+        .put("apps", JSONArray(apps)).put("oneColour", oneColour).put("opens", opens)
         .toString()
 
     companion object {
@@ -301,7 +306,8 @@ data class Look(
                 action = o.optString("action", d.action).takeIf { a -> kind != Kind.MUTE || Sound.CHOICES.any { it.first == a } } ?: d.action,
                 zoom = o.optDouble("zoom", 1.0).toFloat().coerceIn(SMALLEST, 1f),
                 apps = o.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.apps,
-                oneColour = o.optBoolean("oneColour", d.oneColour)
+                oneColour = o.optBoolean("oneColour", d.oneColour),
+                opens = if (kind.canOpen) o.optString("opens", d.opens) else ""
             )
         }.getOrNull()
     }
