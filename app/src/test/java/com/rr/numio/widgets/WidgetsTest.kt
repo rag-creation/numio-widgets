@@ -957,9 +957,10 @@ class WidgetsTest {
         val cell = Look(Kind.BATTERY, "cell", first = 0xFF191815.toInt(), back = Look.CREAM)
         for ((n, b) in listOf("73" to Battery(73, false), "low" to Battery(9, false), "charging" to Battery(48, true), "full" to Battery(100, true), "one" to Battery(1, false), "unknown" to Battery(null, false)))
             for ((w, h) in listOf(350 to 350, 350 to 521, 350 to 236, 740 to 236)) save("cell_${n}_${w}x$h", cell, b, w, h)
-        // A battery from before looks the same after opening and saving it, in every space and shape
+        // A battery from before looks the same after opening and saving it.
+        // Only in an almost square space it moves a little, to the real middle
         fun pic(look: Look, w: Int, h: Int) = WidgetUpdater.render(context, look, w, h, battery = Battery(53, false))
-        for ((w, h) in listOf(350 to 350, 350 to 400, 350 to 521, 350 to 236, 740 to 236, 150 to 236)) for ((shape, _) in Look.SHAPES) for (card in listOf(true, false)) {
+        for ((w, h) in listOf(350 to 350, 350 to 521, 350 to 236, 740 to 236, 150 to 236)) for ((shape, _) in Look.SHAPES) for (card in listOf(true, false)) {
             val old = cell.copy(shape = shape, card = card); val new = old.picked(w.toFloat() / h)
             assertTrue("$w $h $shape", new.style in listOf("stand", "side"))
             assertTrue("$w $h $shape", pic(old, w, h).sameAs(pic(new, w, h)))
