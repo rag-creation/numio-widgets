@@ -11,7 +11,11 @@
 
 <p align="center">🌐 Part of <a href="https://getnumio.org">Numio</a></p>
 
-<p align="center"><a href="https://github.com/rag-creation/numio-widgets/releases/latest"><b>Download the latest version</b></a></p>
+<p align="center">
+  <a href="https://f-droid.org/packages/com.rr.numio.widgets/"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="80" /></a>
+</p>
+
+<p align="center">or <a href="https://github.com/rag-creation/numio-widgets/releases/latest"><b>download the APK from GitHub</b></a></p>
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="230" alt="A home screen at night with a glowing paper star, the moon, a pixel clock, a battery ring and the Ask bar" />
