@@ -8,7 +8,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,9 +66,7 @@ internal fun DayChoice(look: Look, minute: Long, onChange: (Look) -> Unit) {
                 look.title, { onChange(look.copy(title = it.take(Countdown.LONGEST_TITLE))) },
                 singleLine = true, label = { Text("Name, like Mum's birthday") }, modifier = Modifier.fillMaxWidth()
             )
-            OutlinedButton(onClick = { picking = true }, shape = ButtonShape) {
-                Text(date.format(DateTimeFormatter.ofPattern("d MMMM yyyy")), color = MaterialTheme.colorScheme.onBackground)
-            }
+            PanelButton(date.format(DateTimeFormatter.ofPattern("d MMMM yyyy"))) { picking = true }
             Toggle("Every year", look.yearly) { onChange(look.copy(yearly = it)) }
             if (look.yearly) Text("For days that keep the same date. Eid and Diwali move, so set those again each year.",
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

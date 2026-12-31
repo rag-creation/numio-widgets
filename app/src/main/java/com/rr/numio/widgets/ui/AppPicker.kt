@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,11 +51,9 @@ fun AppChoice(picked: List<String>, onPick: (List<String>) -> Unit) {
         Text("Apps", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onBackground)
         Text(
             if (picked.isEmpty()) "Pick up to ${Apps.MOST}" else picked.joinToString(", ") { Apps.name(context, it) },
-            fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 4.dp)
+            fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
         )
-        OutlinedButton(onClick = { choosing = true }) {
-            Text(if (picked.isEmpty()) "Pick apps" else "Change apps", color = MaterialTheme.colorScheme.onBackground)
-        }
+        PanelButton(if (picked.isEmpty()) "Pick apps" else "Change apps") { choosing = true }
     }
     if (choosing) AppDialog(picked, onClose = { choosing = false }) { choosing = false; onPick(it) }
 }
@@ -74,8 +71,8 @@ fun OpenChoice(opens: String, onPick: (String) -> Unit) {
     else {
         Column {
             Text(if (gone) "This app is no longer on your phone" else "Opens ${Apps.name(context, opens)}",
-                fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(bottom = 4.dp))
-            OutlinedButton(onClick = { choosing = true }) { Text("Pick another app", color = MaterialTheme.colorScheme.onBackground) }
+                fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(bottom = 10.dp))
+            PanelButton("Pick another app") { choosing = true }
         }
         Hint("To change this widget later, open this app and tap it under \u201cOn your home screen\u201d.")
     }

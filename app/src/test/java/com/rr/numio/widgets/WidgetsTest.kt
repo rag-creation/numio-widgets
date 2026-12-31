@@ -775,6 +775,7 @@ class WidgetsTest {
             shot("tab_star_more", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR), wait = 30, tab = 0.79f)
             for ((n, app) in listOf("settings" to "", "app" to context.packageName, "gone" to "not.on.this.phone"))
                 shot("tap_$n", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.BATTERY).copy(opens = app), wait = 30, tab = 0.8f)
+            shot("edit_ask", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.ASK).copy(apps = List(1) { context.packageName }), wait = 30)
             // The app's own theme wins over the phone's
             com.rr.numio.widgets.ui.ThemeChoice.set(context, com.rr.numio.widgets.ui.ThemeChoice.LIGHT)
             shot("about_light", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 30, tab = 0.922f, at = 0.083f)

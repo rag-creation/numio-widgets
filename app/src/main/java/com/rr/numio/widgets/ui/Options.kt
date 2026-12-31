@@ -22,6 +22,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -98,6 +100,13 @@ internal fun Sized(title: String, value: Float, range: ClosedFloatingPointRange<
 @Composable
 internal fun Title(text: String) = Text(text, fontFamily = Serif, fontSize = 21.sp, lineHeight = 25.sp,
     color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(bottom = 10.dp).semantics { heading() })
+
+/** One wide button on a [Panel], filled so that it is easy to see on every colour. */
+@Composable
+internal fun PanelButton(text: String, onClick: () -> Unit) = Button(
+    onClick, shape = ButtonShape, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onBackground)
+) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
 
 /** Big buttons, all as wide as they can be. With an odd number, the first one gets a row of its own. */
 @Composable
