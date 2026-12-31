@@ -776,6 +776,7 @@ class WidgetsTest {
             for ((n, app) in listOf("settings" to "", "app" to context.packageName, "gone" to "not.on.this.phone"))
                 shot("tap_$n", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.BATTERY).copy(opens = app), wait = 30, tab = 0.8f)
             shot("edit_ask", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.ASK).copy(apps = List(1) { context.packageName }), wait = 30)
+            shot("edit_battery", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.BATTERY, "cell", first = 0xFFFF7A5C.toInt(), card = false), wait = 30)
             // The app's own theme wins over the phone's
             com.rr.numio.widgets.ui.ThemeChoice.set(context, com.rr.numio.widgets.ui.ThemeChoice.LIGHT)
             shot("about_light", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 30, tab = 0.922f, at = 0.083f)
@@ -820,12 +821,12 @@ class WidgetsTest {
     /** The wall in the app must show every design, and nothing twice. */
     @Test fun wallShowsEveryDesign() {
         val shown = com.rr.numio.widgets.ui.Group.entries.drop(1).flatMap { com.rr.numio.widgets.ui.Showcase.of(it) }.distinct()
-        for (kind in Kind.entries) for ((style, _) in Look.styles(kind))
+        for (kind in Kind.entries) for ((style, _) in Look.designs(kind))
             assertTrue("$kind $style is missing", shown.any { it.look.kind == kind && it.look.style == style })
         for (g in com.rr.numio.widgets.ui.Group.entries.drop(1)) com.rr.numio.widgets.ui.Showcase.of(g).let { l -> assertEquals(l.size, l.map { it.key }.toSet().size) }
         // The first page is only a taste: every kind once, but not much more
         val first = com.rr.numio.widgets.ui.Showcase.blocks.flatMap { it.shows }
-        assertTrue("${first.size}", first.size in 15..24)
+        assertTrue("${first.size}", first.size in 15..25)
         assertEquals(first.size, first.map { it.key }.toSet().size)
         val kinds = (first + com.rr.numio.widgets.ui.Showcase.heroes.map { it.show }).map { it.look.kind }.toSet()
         assertEquals(Kind.entries.toSet(), kinds)
@@ -956,6 +957,21 @@ class WidgetsTest {
         val cell = Look(Kind.BATTERY, "cell", first = 0xFF191815.toInt(), back = Look.CREAM)
         for ((n, b) in listOf("73" to Battery(73, false), "low" to Battery(9, false), "charging" to Battery(48, true), "full" to Battery(100, true), "one" to Battery(1, false), "unknown" to Battery(null, false)))
             for ((w, h) in listOf(350 to 350, 350 to 521, 350 to 236, 740 to 236)) save("cell_${n}_${w}x$h", cell, b, w, h)
+        // A battery from before looks the same after opening and saving it.
+        // Only in an almost square space it moves a little, to the real middle
+        fun pic(look: Look, w: Int, h: Int) = WidgetUpdater.render(context, look, w, h, battery = Battery(53, false))
+        for ((w, h) in listOf(350 to 350, 350 to 521, 350 to 236, 740 to 236, 150 to 236)) for ((shape, _) in Look.SHAPES) for (card in listOf(true, false)) {
+            val old = cell.copy(shape = shape, card = card); val new = old.picked(w.toFloat() / h)
+            assertTrue("$w $h $shape", new.style in listOf("stand", "side"))
+            assertTrue("$w $h $shape", pic(old, w, h).sameAs(pic(new, w, h)))
+        }
+        assertFalse(pic(cell.copy(style = "stand"), 350, 350).sameAs(pic(cell.copy(style = "side"), 350, 350)))
+        for (style in listOf("stand", "side")) for ((w, h) in listOf(350 to 350, 350 to 521, 350 to 236, 740 to 236))
+            save("way_${style}_${w}x$h", cell.copy(style = style, first = Look.CREAM, card = false), Battery(53, false), w, h)
+        val symbol = Look(Kind.BATTERY, "symbol", first = 0xFF191815.toInt(), back = Look.CREAM, shape = Look.SHAPE_SQUARE)
+        for ((n, b) in listOf("53" to Battery(53, false), "low" to Battery(9, false), "charging" to Battery(48, true), "full" to Battery(100, true), "unknown" to Battery(null, false)))
+            save("symbol_$n", symbol, b, 236, 236)
+        save("symbol_clear", symbol.copy(first = Look.CREAM, card = false), Battery(53, true), 236, 236)
         save("BATTERY_tank_low", Look(Kind.BATTERY, "tank"), Battery(12, false))
         save("BATTERY_tank_full", Look(Kind.BATTERY, "tank", back = Look.CREAM), Battery(100, true))
         save("BATTERY_petals_full", Look(Kind.BATTERY, "petals", back = Look.CREAM), Battery(100, true))

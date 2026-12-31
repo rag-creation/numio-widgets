@@ -137,7 +137,8 @@ class EditActivity : AppActivity() {
 private fun wallpapers(kind: Kind) = listOf(kind.colours.first to "Colourful wallpaper", Color(0xFF0F0F0E) to "Dark wallpaper", Color(0xFFDCE3DC) to "Light wallpaper")
 
 @Composable
-private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit, onDone: (Look) -> Unit) {
+private fun Editor(from: Look, shape: Shape, action: String, onBack: () -> Unit, onDone: (Look) -> Unit) {
+    val start = from.picked(shape.ratio)
     // Kept as text so it survives turning the phone
     var json by rememberSaveable { mutableStateOf(start.toJson()) }
     var page by rememberSaveable { mutableStateOf(Page.of(start).first()) }
@@ -236,7 +237,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                         Page.MORE -> Column(side, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             if (movable) ClockPlace(look) { set(it) }
                             if (Page.hasMore(look)) MorePage(look) { set(it) }
-                            if (look.kind.canOpen) Panel { OpenChoice(look.opens) { set(look.copy(opens = it)) } }
+                            if (look.kind.canOpen) Panel { OpenChoice(look) { set(look.copy(opens = it)) } }
                         }
                     }
                 }
@@ -267,7 +268,7 @@ private enum class Page {
     companion object {
         fun of(look: Look) = buildList {
             if (look.kind.acts || look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.ASK)) add(CONTENT)
-            if (Look.styles(look.kind).size > 1) add(DESIGN)
+            if (Look.designs(look.kind).size > 1) add(DESIGN)
             if (look.usesShape || look.kind.isButton) add(SHAPE)
             if (look.usesFirst || look.usesSecond || look.usesBack || look.canHideCard) add(COLOUR)
             if (hasMore(look) || look.kind.canOpen) add(MORE)
@@ -281,7 +282,7 @@ private enum class Page {
 @Composable
 private fun Designs(look: Look, minute: Long, onPaint: (String) -> Unit, set: (Look) -> Unit) {
     val photoClock = look.kind == Kind.PHOTO && look.style == "clock"
-    val styles = Look.styles(look.kind)
+    val styles = Look.designs(look.kind)
     // With more to choose below, one row is enough
     if (styles.size > 1) Pictures(if (photoClock) "Frame" else null, styles, look.style, minute,
         { look.copy(style = it, layout = if (look.isReflection) "stacked" else look.layout) }, grid = !photoClock) { set(look.copy(style = it)) }
@@ -320,8 +321,8 @@ private fun ColourPage(look: Look, set: (Look) -> Unit) {
         if (look.canSeeThrough) Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),
             if (!look.card) "none" else if (look.seeThrough) "see" else "solid") {
                 val changed = look.copy(card = it != "none", seeThrough = it == "see")
-                // Straight on the wallpaper, a dark man or icon would be lost on most of them
-                val lost = (look.isLoop || look.kind.acts) && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
+                // Straight on the wallpaper, a dark man, icon or battery would be lost on most of them
+                val lost = (look.isLoop || look.kind.acts || look.kind == Kind.BATTERY) && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
                 set(if (lost) changed.copy(first = Look.CREAM) else changed)
             }
         else if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }

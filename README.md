@@ -30,7 +30,7 @@
 - **Type clock** (2×2): 9 fonts, 4 layouts (one is a water reflection), two colours
 - **Shape clock** (2×2): Dial, In the loop, Split, Giant, Words, Orbit, Quiet, Fill up, Sundial, Windows, Stairs, Echo, Overprint and One line.
   In the loop is the home of Mr. Loop, who holds on to the second hand and has a pose for every second
-- **Battery** (2×2): Cell, Tank, Hundred dots, Petals, Ring and Words
+- **Battery** (2×2): Standing, On its side, Tank, Hundred dots, Petals, Ring, Words and Symbol, a simple icon that goes with the Camera and Flashlight
 - **Moon** (2×2): Photo, Drawn and Dots
 - **Year garden** (2×2): one more flower opens every week
 - **Date** (2×2): Tear-off and Pill

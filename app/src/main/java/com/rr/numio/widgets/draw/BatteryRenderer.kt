@@ -16,12 +16,14 @@ import kotlin.math.roundToInt
 
 /**
  * Battery widget designs, drawn on a [Board] shaped like the widget:
- *  - Cell: a real battery with five blocks, and a bolt in it while charging
+ *  - Standing and On its side: a real battery with five blocks, and a bolt in it while charging.
+ *    "cell" is the same from before there was a choice: it stands or lies, whichever has more room
  *  - Tank: the whole tile fills up like a tank
  *  - Hundred dots: one dot for each percent
  *  - Petals: a flower with ten petals, one for each 10%
  *  - Ring: a thick ring around the number
  *  - Words: the level written out
+ *  - Symbol: only a battery, in the same lines as the Camera and Flashlight buttons
  */
 object BatteryRenderer {
 
@@ -35,12 +37,13 @@ object BatteryRenderer {
         val card = look.card
         if (card) {
             board.drawCard(fill(look.backPaint))
-            board.fitInside(round = look.style == "petals" || look.style == "ring")
+            board.fitInside(round = look.style == "petals" || look.style == "ring" || look.style == "symbol")
         }
         // On the wallpaper: light ink with a soft shadow, so it reads anywhere
         val ink = if (card) inkOn(look.back) else Look.CREAM
         when (look.style) {
-            "cell" -> cell(context, board, battery, color, ink, shadow = look.needsShadow, small)
+            "cell", "stand", "side" -> cell(context, board, battery, color, ink, shadow = look.needsShadow, small, look.style)
+            "symbol" -> symbol(board, battery, if (card) seenOn(color, look.back) else color, look.needsShadow)
             "dots" -> dots(context, board, battery, color, ink, shadow = look.needsShadow, small)
             "petals" -> petals(context, board, battery, color, ink, shadow = look.needsShadow, small)
             "ring" -> ring(context, board, battery, color, ink, shadow = look.needsShadow, small)
@@ -54,8 +57,12 @@ object BatteryRenderer {
     private fun number(b: Battery) = b.percent?.toString() ?: "--"
 
     // ── Cell ────────────────────────────────────────────────────────────────
-    private fun cell(context: Context, board: Board, b: Battery, color: Int, ink: Int, shadow: Boolean, small: Boolean) {
+    private fun cell(context: Context, board: Board, b: Battery, color: Int, ink: Int, shadow: Boolean, small: Boolean, style: String) {
         val c = board.canvas; val w = board.w; val h = board.h
+        val stands = style == "stand"
+        // On its side in a tall or wide space: drawn like on a square, in the middle
+        val square = style == "side" && w <= h * 2.2f
+        if (square) c.translate(w / 2f - 150f, h / 2f - 150f)
         val note = when {
             small || b.percent == null -> ""
             b.charging -> if (b.percent == 100) "Full" else "Charging"
@@ -64,18 +71,25 @@ object BatteryRenderer {
         }
         when {
             // 4×1: the number first, and one long battery after it
-            w > h * 2.2f -> {
+            !stands && w > h * 2.2f -> {
                 val number = level(context, c, b, 44f, 150f, 138f, w * 0.34f, ink, shadow, Paint.Align.LEFT)
                 val end = maxOf(number, 48f + note(context, c, note, 48f, 248f, 34f, w * 0.34f, ink, shadow, Paint.Align.LEFT))
                 battery(c, RectF(end + 44f, 66f, w - 40f, h - 66f), b, color, ink, shadow, 10)
             }
-            w > h * 1.2f -> {
+            !square && w > h * 1.2f -> {
                 battery(c, RectF(40f, 40f, 40f + 114f, h - 40f), b, color, ink, shadow, 5)
                 val x = 190f; val room = w - x - 32f
                 level(context, c, b, x, 134f, 122f, room, ink, shadow, Paint.Align.LEFT)
                 note(context, c, note, x + 3f, 216f, 30f, room, ink, shadow, Paint.Align.LEFT)
             }
-            h > w * 1.2f -> {
+            // Standing on a square: everything a little smaller, to leave room for the battery
+            stands && h <= w * 1.2f -> {
+                val tall = h - 30f - if (small) 118f else 128f; val wide = tall * 0.54f
+                battery(c, RectF(w / 2f - wide / 2f, 30f, w / 2f + wide / 2f, 30f + tall), b, color, ink, shadow, 5)
+                level(context, c, b, w / 2f, h - if (small) 66f else 87f, if (small) 100f else 68f, w - 60f, ink, shadow, Paint.Align.CENTER, sign = !small)
+                note(context, c, note, w / 2f, h - 28f, 24f, w - 60f, ink, shadow, Paint.Align.CENTER)
+            }
+            !square && h > w * 1.2f -> {
                 val foot = if (small) 150f else 160f
                 val tall = h - 40f - foot; val wide = (tall * 0.52f).coerceAtMost(150f)
                 battery(c, RectF(w / 2f - wide / 2f, 40f, w / 2f + wide / 2f, 40f + tall), b, color, ink, shadow, 5)
@@ -113,15 +127,22 @@ object BatteryRenderer {
         return p.measureText(words)
     }
 
+    // ── Symbol ──────────────────────────────────────────────────────────────
+    private fun symbol(board: Board, b: Battery, color: Int, shadow: Boolean) {
+        board.canvas.translate(board.w / 2f - 150f, board.h / 2f - 150f)
+        // A dark shadow under a dark icon only blurs it
+        battery(board.canvas, RectF(56f, 98f, 248f, 202f), b, color, color, shadow && inkOn(color) == INK, 1, thick = true)
+    }
+
     /** A battery in [box], standing up or lying down, whichever way the box is longer. */
-    private fun battery(c: Canvas, box: RectF, b: Battery, color: Int, ink: Int, shadow: Boolean, blocks: Int) {
+    private fun battery(c: Canvas, box: RectF, b: Battery, color: Int, ink: Int, shadow: Boolean, blocks: Int, thick: Boolean = false) {
         val lying = box.width() > box.height()
         val w = min(box.width(), box.height()); val h = maxOf(box.width(), box.height())
         c.saveLayer(null, null)
         c.save()
         // Drawn standing up, and turned so the tip points to the right
         if (lying) { c.translate(box.right, box.top); c.rotate(90f) } else c.translate(box.left, box.top)
-        val line = w * 0.075f
+        val line = w * if (thick) 0.125f else 0.075f
         val tip = w * 0.12f
         c.drawRoundRect(RectF(w * 0.29f, 0f, w * 0.71f, tip + line * 2f), w * 0.07f, w * 0.07f, fill(ink, shadow))
         val body = RectF(0f, tip, w, h)
@@ -146,10 +167,10 @@ object BatteryRenderer {
         c.restore()
         if (b.charging) {
             // The bolt stands free of the blocks behind it
-            val size = min(w * 0.6f, h * 0.5f)
+            val size = min(w * if (thick) 0.5f else 0.6f, h * 0.5f)
             val x = box.centerX() - if (lying) tip / 2f else 0f; val y = box.centerY() + if (lying) 0f else tip / 2f
             bolt(c, x, y, size, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.FILL_AND_STROKE; strokeWidth = line * 2.2f; strokeJoin = Paint.Join.ROUND
+                style = Paint.Style.FILL_AND_STROKE; strokeWidth = line * if (thick) 1.2f else 2.2f; strokeJoin = Paint.Join.ROUND
                 xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
             })
             bolt(c, x, y, size, fill(ink))
