@@ -236,7 +236,7 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                         Page.MORE -> Column(side, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             if (movable) ClockPlace(look) { set(it) }
                             if (Page.hasMore(look)) MorePage(look) { set(it) }
-                            if (look.kind.canOpen) Panel { OpenChoice(look.opens) { set(look.copy(opens = it)) } }
+                            if (look.kind.canOpen) Panel { OpenChoice(look) { set(look.copy(opens = it)) } }
                         }
                     }
                 }
@@ -274,7 +274,7 @@ private enum class Page {
         }
 
         /** Something for [MorePage] to show, besides what a tap does */
-        fun hasMore(look: Look) = look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)
+        fun hasMore(look: Look) = look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK) || (look.kind == Kind.BATTERY && look.style == "cell")
     }
 }
 
@@ -320,8 +320,8 @@ private fun ColourPage(look: Look, set: (Look) -> Unit) {
         if (look.canSeeThrough) Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),
             if (!look.card) "none" else if (look.seeThrough) "see" else "solid") {
                 val changed = look.copy(card = it != "none", seeThrough = it == "see")
-                // Straight on the wallpaper, a dark man or icon would be lost on most of them
-                val lost = (look.isLoop || look.kind.acts) && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
+                // Straight on the wallpaper, a dark man, icon or battery would be lost on most of them
+                val lost = (look.isLoop || look.kind.acts || look.kind == Kind.BATTERY) && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
                 set(if (lost) changed.copy(first = Look.CREAM) else changed)
             }
         else if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
@@ -362,6 +362,10 @@ private fun MorePage(look: Look, set: (Look) -> Unit) = Panel {
     if (look.isLoop) {
         Choice("He holds on to", listOf("second" to "Second hand", "minute" to "Minute hand"), if (look.seconds) "second" else "minute") { set(look.copy(seconds = it == "second")) }
         Hint(if (look.seconds) "He goes around once a minute, with a new pose every second." else "He hangs, walks and climbs, with a new pose every minute.")
+    }
+    if (look.kind == Kind.BATTERY) {
+        Toggle("Always lying down", look.layout == "lying") { set(look.copy(layout = if (it) "lying" else "stacked")) }
+        Hint("When off, the battery stands up if there is more room that way.")
     }
     if (look.kind == Kind.ASK) Toggle("One-colour icons", look.oneColour) { set(look.copy(oneColour = it)) }
     if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }

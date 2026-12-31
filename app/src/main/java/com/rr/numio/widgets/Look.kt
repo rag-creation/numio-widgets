@@ -55,7 +55,7 @@ data class Look(
     val card: Boolean = true,
     /** The background colour lets the wallpaper show through */
     val seeThrough: Boolean = false,
-    /** Type clock only */
+    /** Type clock: how the digits stand. Battery cell: "lying" keeps it lying down in a tall space. */
     val layout: String = "stacked",
     val outline: Boolean = false,
     /** All but Poster and Date: one of the SHAPE_ values */
@@ -215,7 +215,7 @@ data class Look(
                 "echo" to "Echo", "over" to "Overprint", "line" to "One line"
             )
             Kind.BATTERY -> listOf(
-                "cell" to "Cell", "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words"
+                "cell" to "Cell", "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words", "symbol" to "Symbol"
             )
             Kind.MOON -> listOf("photo" to "Photo", "drawn" to "Drawn", "dots" to "Dots")
             Kind.YEAR -> listOf("garden" to "Garden")

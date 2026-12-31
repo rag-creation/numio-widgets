@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.rr.numio.widgets.App
 import com.rr.numio.widgets.Apps
+import com.rr.numio.widgets.Look
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -60,14 +61,15 @@ fun AppChoice(picked: List<String>, onPick: (List<String>) -> Unit) {
 
 /** What a tap on a widget that only shows something does: open its settings, or an app. */
 @Composable
-fun OpenChoice(opens: String, onPick: (String) -> Unit) {
+fun OpenChoice(look: Look, onPick: (String) -> Unit) {
+    val opens = look.opens
     val context = LocalContext.current
     var choosing by rememberSaveable { mutableStateOf(false) }
     val gone = opens.isNotEmpty() && Apps.open(context, opens) == null
     Choice("When you tap it", listOf("change" to "Change the widget", "open" to "Open an app"), if (opens.isEmpty()) "change" else "open") {
         if (it == "change") onPick("") else choosing = true
     }
-    if (opens.isEmpty()) Hint("For example, your clock app.")
+    if (opens.isEmpty()) Hint(if (look.usesHours || look.isLoop) "Pick any app, like your clock app." else "Pick any app on your phone.")
     else {
         Column {
             Text(if (gone) "This app is no longer on your phone" else "Opens ${Apps.name(context, opens)}",
