@@ -137,7 +137,8 @@ class EditActivity : AppActivity() {
 private fun wallpapers(kind: Kind) = listOf(kind.colours.first to "Colourful wallpaper", Color(0xFF0F0F0E) to "Dark wallpaper", Color(0xFFDCE3DC) to "Light wallpaper")
 
 @Composable
-private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit, onDone: (Look) -> Unit) {
+private fun Editor(from: Look, shape: Shape, action: String, onBack: () -> Unit, onDone: (Look) -> Unit) {
+    val start = from.picked(shape.ratio)
     // Kept as text so it survives turning the phone
     var json by rememberSaveable { mutableStateOf(start.toJson()) }
     var page by rememberSaveable { mutableStateOf(Page.of(start).first()) }
@@ -267,21 +268,21 @@ private enum class Page {
     companion object {
         fun of(look: Look) = buildList {
             if (look.kind.acts || look.kind in listOf(Kind.PHOTO, Kind.QUOTE, Kind.COUNTDOWN, Kind.ASK)) add(CONTENT)
-            if (Look.styles(look.kind).size > 1) add(DESIGN)
+            if (Look.designs(look.kind).size > 1) add(DESIGN)
             if (look.usesShape || look.kind.isButton) add(SHAPE)
             if (look.usesFirst || look.usesSecond || look.usesBack || look.canHideCard) add(COLOUR)
             if (hasMore(look) || look.kind.canOpen) add(MORE)
         }
 
         /** Something for [MorePage] to show, besides what a tap does */
-        fun hasMore(look: Look) = look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK) || (look.kind == Kind.BATTERY && look.style == "cell")
+        fun hasMore(look: Look) = look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)
     }
 }
 
 @Composable
 private fun Designs(look: Look, minute: Long, onPaint: (String) -> Unit, set: (Look) -> Unit) {
     val photoClock = look.kind == Kind.PHOTO && look.style == "clock"
-    val styles = Look.styles(look.kind)
+    val styles = Look.designs(look.kind)
     // With more to choose below, one row is enough
     if (styles.size > 1) Pictures(if (photoClock) "Frame" else null, styles, look.style, minute,
         { look.copy(style = it, layout = if (look.isReflection) "stacked" else look.layout) }, grid = !photoClock) { set(look.copy(style = it)) }
@@ -362,10 +363,6 @@ private fun MorePage(look: Look, set: (Look) -> Unit) = Panel {
     if (look.isLoop) {
         Choice("He holds on to", listOf("second" to "Second hand", "minute" to "Minute hand"), if (look.seconds) "second" else "minute") { set(look.copy(seconds = it == "second")) }
         Hint(if (look.seconds) "He goes around once a minute, with a new pose every second." else "He hangs, walks and climbs, with a new pose every minute.")
-    }
-    if (look.kind == Kind.BATTERY) {
-        Toggle("Always lying down", look.layout == "lying") { set(look.copy(layout = if (it) "lying" else "stacked")) }
-        Hint("When off, the battery stands up if there is more room that way.")
     }
     if (look.kind == Kind.ASK) Toggle("One-colour icons", look.oneColour) { set(look.copy(oneColour = it)) }
     if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }

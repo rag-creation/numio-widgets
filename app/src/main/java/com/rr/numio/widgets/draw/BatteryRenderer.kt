@@ -16,7 +16,8 @@ import kotlin.math.roundToInt
 
 /**
  * Battery widget designs, drawn on a [Board] shaped like the widget:
- *  - Cell: a real battery with five blocks, and a bolt in it while charging
+ *  - Standing and On its side: a real battery with five blocks, and a bolt in it while charging.
+ *    "cell" is the same from before there was a choice: it stands or lies, whichever has more room
  *  - Tank: the whole tile fills up like a tank
  *  - Hundred dots: one dot for each percent
  *  - Petals: a flower with ten petals, one for each 10%
@@ -41,7 +42,7 @@ object BatteryRenderer {
         // On the wallpaper: light ink with a soft shadow, so it reads anywhere
         val ink = if (card) inkOn(look.back) else Look.CREAM
         when (look.style) {
-            "cell" -> cell(context, board, battery, color, ink, shadow = look.needsShadow, small, lying = look.layout == "lying")
+            "cell", "stand", "side" -> cell(context, board, battery, color, ink, shadow = look.needsShadow, small, look.style)
             "symbol" -> symbol(board, battery, if (card) seenOn(color, look.back) else color, look.needsShadow)
             "dots" -> dots(context, board, battery, color, ink, shadow = look.needsShadow, small)
             "petals" -> petals(context, board, battery, color, ink, shadow = look.needsShadow, small)
@@ -56,10 +57,11 @@ object BatteryRenderer {
     private fun number(b: Battery) = b.percent?.toString() ?: "--"
 
     // ── Cell ────────────────────────────────────────────────────────────────
-    private fun cell(context: Context, board: Board, b: Battery, color: Int, ink: Int, shadow: Boolean, small: Boolean, lying: Boolean) {
+    private fun cell(context: Context, board: Board, b: Battery, color: Int, ink: Int, shadow: Boolean, small: Boolean, style: String) {
         val c = board.canvas; val w = board.w; val h = board.h
-        // Lying down in a tall or wide space: drawn like on a square, in the middle
-        val square = lying && w <= h * 2.2f
+        val stands = style == "stand"
+        // On its side in a tall or wide space: drawn like on a square, in the middle
+        val square = style == "side" && w <= h * 2.2f
         if (square) c.translate(w / 2f - 150f, h / 2f - 150f)
         val note = when {
             small || b.percent == null -> ""
@@ -69,7 +71,7 @@ object BatteryRenderer {
         }
         when {
             // 4×1: the number first, and one long battery after it
-            w > h * 2.2f -> {
+            !stands && w > h * 2.2f -> {
                 val number = level(context, c, b, 44f, 150f, 138f, w * 0.34f, ink, shadow, Paint.Align.LEFT)
                 val end = maxOf(number, 48f + note(context, c, note, 48f, 248f, 34f, w * 0.34f, ink, shadow, Paint.Align.LEFT))
                 battery(c, RectF(end + 44f, 66f, w - 40f, h - 66f), b, color, ink, shadow, 10)
@@ -79,6 +81,13 @@ object BatteryRenderer {
                 val x = 190f; val room = w - x - 32f
                 level(context, c, b, x, 134f, 122f, room, ink, shadow, Paint.Align.LEFT)
                 note(context, c, note, x + 3f, 216f, 30f, room, ink, shadow, Paint.Align.LEFT)
+            }
+            // Standing on a square: everything a little smaller, to leave room for the battery
+            stands && h <= w * 1.2f -> {
+                val tall = h - 30f - if (small) 118f else 128f; val wide = tall * 0.54f
+                battery(c, RectF(w / 2f - wide / 2f, 30f, w / 2f + wide / 2f, 30f + tall), b, color, ink, shadow, 5)
+                level(context, c, b, w / 2f, h - if (small) 66f else 87f, if (small) 100f else 68f, w - 60f, ink, shadow, Paint.Align.CENTER, sign = !small)
+                note(context, c, note, w / 2f, h - 28f, 24f, w - 60f, ink, shadow, Paint.Align.CENTER)
             }
             !square && h > w * 1.2f -> {
                 val foot = if (small) 150f else 160f

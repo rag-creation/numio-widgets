@@ -55,7 +55,7 @@ data class Look(
     val card: Boolean = true,
     /** The background colour lets the wallpaper show through */
     val seeThrough: Boolean = false,
-    /** Type clock: how the digits stand. Battery cell: "lying" keeps it lying down in a tall space. */
+    /** Type clock only */
     val layout: String = "stacked",
     val outline: Boolean = false,
     /** All but Poster and Date: one of the SHAPE_ values */
@@ -164,6 +164,13 @@ data class Look(
     val ticks get() = isLoop && seconds && Build.VERSION.SDK_INT >= 31
     val usesHours get() = !isLoop && (kind in listOf(Kind.POSTER, Kind.TYPE, Kind.CLOCK, Kind.ALARM)) || (kind == Kind.STAR && time && !isReflection) || (kind == Kind.PHOTO && style == "clock")
 
+    /** An old battery "cell" as the design it looks like in a space of this [ratio], so that nothing changes when it is opened. */
+    fun picked(ratio: Float): Look {
+        if (kind != Kind.BATTERY || style != "cell") return this
+        val space = if (drawnShape == SHAPE_FILL) ratio else 1f
+        return copy(style = if (space in 1f / 1.2f..1.2f || space > 2.2f) "side" else "stand")
+    }
+
     fun toJson(): String = JSONObject()
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
@@ -215,7 +222,7 @@ data class Look(
                 "echo" to "Echo", "over" to "Overprint", "line" to "One line"
             )
             Kind.BATTERY -> listOf(
-                "cell" to "Cell", "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words", "symbol" to "Symbol"
+                "cell" to "Cell", "stand" to "Standing", "side" to "On its side", "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words", "symbol" to "Symbol"
             )
             Kind.MOON -> listOf("photo" to "Photo", "drawn" to "Drawn", "dots" to "Dots")
             Kind.YEAR -> listOf("garden" to "Garden")
@@ -237,6 +244,9 @@ data class Look(
             Kind.TIDE -> listOf("ink" to "Ink", "sea" to "Sea colours")
             Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
         }
+
+        /** The designs to choose from. A battery "cell" from before stands or lies as its space asks for; now that is a choice, see [picked]. */
+        fun designs(kind: Kind): List<Pair<String, String>> = styles(kind).filter { kind != Kind.BATTERY || it.first != "cell" }
 
         fun default(kind: Kind, style: String = styles(kind).first().first) = Look(
             kind, style,
