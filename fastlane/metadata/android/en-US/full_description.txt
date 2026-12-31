@@ -23,7 +23,7 @@ Meet Mr. Loop. He holds on to the second hand, climbs up, waves, and starts all 
 • Ask bar: write something and send it to any app you like
 
 <b>Make them yours</b>
-Every widget has its own design and colours, and most work without a background, right on your wallpaper. Tap a widget to change it, or open the app for the ones that do something when you tap them.
+Every widget has its own design and colours, and most work without a background, right on your wallpaper. Tap a widget to change it, or let the tap open an app you pick, like your clock app. The ones that do something when you tap them are changed in the app.
 
 <b>Private</b>
 • No ads, no tracking, no account

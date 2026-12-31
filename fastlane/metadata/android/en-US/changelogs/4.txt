@@ -1,0 +1,3 @@
+- New: a tap on a clock, battery, date or other widget can open an app you pick, like your clock app. You find it under More
+- New battery designs: a simple symbol that goes with Camera and Flashlight, and a battery that always stands or always lies on its side
+- Buttons in the settings are easier to see
