@@ -235,7 +235,8 @@ private fun Editor(start: Look, shape: Shape, action: String, onBack: () -> Unit
                         Page.COLOUR -> Column(side, verticalArrangement = Arrangement.spacedBy(14.dp)) { ColourPage(look) { set(it) } }
                         Page.MORE -> Column(side, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             if (movable) ClockPlace(look) { set(it) }
-                            MorePage(look) { set(it) }
+                            if (Page.hasMore(look)) MorePage(look) { set(it) }
+                            if (look.kind.canOpen) Panel { OpenChoice(look.opens) { set(look.copy(opens = it)) } }
                         }
                     }
                 }
@@ -269,8 +270,11 @@ private enum class Page {
             if (Look.styles(look.kind).size > 1) add(DESIGN)
             if (look.usesShape || look.kind.isButton) add(SHAPE)
             if (look.usesFirst || look.usesSecond || look.usesBack || look.canHideCard) add(COLOUR)
-            if (look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)) add(MORE)
+            if (hasMore(look) || look.kind.canOpen) add(MORE)
         }
+
+        /** Something for [MorePage] to show, besides what a tap does */
+        fun hasMore(look: Look) = look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)
     }
 }
 

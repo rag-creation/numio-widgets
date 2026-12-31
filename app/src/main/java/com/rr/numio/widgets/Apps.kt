@@ -10,7 +10,7 @@ import android.widget.Toast
 /** An app on this phone that can be opened. */
 data class App(val id: String, val name: String)
 
-/** The apps on the Ask bar: finding them, opening them, and handing them text. */
+/** The apps on the phone, for the Ask bar and for a tap on a widget: finding them, opening them, and handing them text. */
 object Apps {
     const val MOST = 4
 

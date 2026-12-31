@@ -50,8 +50,8 @@
 All but the Poster clock, the Quote, the Calculator, TIDE and the Ask bar can shrink to 1×1.
 
 Every widget on your home screen has its own design, colours and background.
-Tap a widget to change it. Mute, Camera, Flashlight, Next alarm, TIDE and the Ask bar do something when you tap them, so change those
-in the app, under "On your home screen". For the Calculator, tap the number above its keys.
+Tap a widget to change it, or choose under "More" that a tap opens an app, like your clock app. Mute, Camera, Flashlight, Next alarm, TIDE and the Ask bar do something when you tap them. Change those,
+and the ones that open an app, in the app, under "On your home screen". For the Calculator, tap the number above its keys.
 
 ## 🔒 Permissions
 

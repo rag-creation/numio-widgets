@@ -156,7 +156,7 @@ object WidgetUpdater {
                 // On its last day a countdown shows hours and minutes
                 (kind == Kind.COUNTDOWN && !Countdown.of(look).isLastDay)
             if (kind == Kind.TORCH) Torch.watch(c)
-            val state = if (kind == Kind.TORCH) "${Torch.isOn}" else if (kind == Kind.MUTE) "${Sound.isMuted(c, look.action)}" else if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) else null
+            val state = if (kind == Kind.TORCH) "${Torch.isOn}" else if (kind == Kind.MUTE) "${Sound.isMuted(c, look.action)}" else if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) + (if (opened(c, look) == null) "" else " opens") else null
             if (tick && state != null && drawnFor[id] == state) null
             else try {
                 val (w, h) = pixels(c, id, kind)
@@ -169,7 +169,7 @@ object WidgetUpdater {
                     Kind.TIDE -> views.setOnClickPendingIntent(R.id.widget_root, activity(c, id, Intent(c, TideActivity::class.java)))
                     Kind.ALARM -> views.setOnClickPendingIntent(R.id.widget_root, NextAlarm.open(c)?.let { activity(c, id, it) } ?: editIntent(c, id))
                     Kind.CAMERA -> views.setOnClickPendingIntent(R.id.widget_root, cameraIntent(c, id, look))
-                    else -> views.setOnClickPendingIntent(R.id.widget_root, editIntent(c, id))
+                    else -> views.setOnClickPendingIntent(R.id.widget_root, opened(c, look)?.let { activity(c, id, it) } ?: editIntent(c, id))
                 }
                 Drawn(id, kind, views, state)
             } catch (e: Exception) {
@@ -352,6 +352,10 @@ object WidgetUpdater {
 
     private fun cameraIntent(c: Context, id: Int, look: Look): PendingIntent =
         activity(c, id, camera(look))
+
+    /** Opens the app picked for a tap. Null if none is picked, or if it is no longer on the phone. */
+    fun opened(c: Context, look: Look): Intent? =
+        if (look.kind.canOpen && look.opens.isNotEmpty()) Apps.open(c, look.opens) else null
 
     private fun activity(c: Context, id: Int, open: Intent): PendingIntent =
         PendingIntent.getActivity(c, id, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

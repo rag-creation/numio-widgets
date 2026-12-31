@@ -703,6 +703,23 @@ class WidgetsTest {
         assertEquals(980, root.findViewById<android.view.View>(R.id.ask_app_2).right)
     }
 
+    /** A tap opens the settings, unless an app is picked that is still on the phone. */
+    @Test fun tapOpensAnApp() {
+        val me = context.packageName
+        for (kind in Kind.entries) {
+            val look = Look.default(kind)
+            assertEquals("a tap stays as it was", "", look.opens)
+            // Saved by an older version, without this choice
+            val old = org.json.JSONObject(look.toJson()).apply { remove("opens") }.toString()
+            assertEquals(look, Look.fromJson(old))
+            assertEquals(null, WidgetUpdater.opened(context, look))
+            val picked = look.copy(opens = me)
+            assertEquals(if (kind.canOpen) me else "", Look.fromJson(picked.toJson())!!.opens)
+            assertEquals(if (kind.canOpen) me else null, WidgetUpdater.opened(context, picked)?.component?.packageName)
+            assertEquals(null, WidgetUpdater.opened(context, look.copy(opens = "not.on.this.phone")))
+        }
+    }
+
     /** Pictures of the real screens, to look at. */
     @Test @Config(sdk = [35], qualifiers = "w411dp-h2400dp-xhdpi") fun screens() = screens(night = false)
 
@@ -756,6 +773,8 @@ class WidgetsTest {
             shot("tab_echo_colour", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CLOCK, "echo"), wait = 30, tab = 0.6f)
             shot("tab_echo_more", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CLOCK, "echo"), wait = 30, tab = 0.8f)
             shot("tab_star_more", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR), wait = 30, tab = 0.79f)
+            for ((n, app) in listOf("settings" to "", "app" to context.packageName, "gone" to "not.on.this.phone"))
+                shot("tap_$n", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.BATTERY).copy(opens = app), wait = 30, tab = 0.8f)
             // The app's own theme wins over the phone's
             com.rr.numio.widgets.ui.ThemeChoice.set(context, com.rr.numio.widgets.ui.ThemeChoice.LIGHT)
             shot("about_light", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 30, tab = 0.922f, at = 0.083f)
