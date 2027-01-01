@@ -151,7 +151,8 @@ internal object RetroClocks {
         val dx = (cols - used) / 2; val dy = (rows - high) / 2
         val off = fill(faint(on, 34)); val light = lit(on)
         val gap = pitch * 0.11f
-        for (pass in 0..1) for (y in 0 until rows) for (x in 0 until cols) {
+        // Without a card, the lights that are off would only be a grid over the wallpaper
+        for (pass in (if (card) 0 else 1)..1) for (y in 0 until rows) for (x in 0 until cols) {
             val isOn = (x - dx to y - dy) in lit
             if (isOn == (pass == 1)) c.drawRect(left + x * pitch + gap, top + y * pitch + gap, left + (x + 1) * pitch - gap, top + (y + 1) * pitch - gap, if (isOn) light else off)
         }
