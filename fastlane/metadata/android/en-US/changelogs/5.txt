@@ -1,0 +1,7 @@
+Retro clocks! You find them under Shape clock:
+- Segments: digits like an old alarm clock, thin, normal or bold
+- LED board: small square lights
+- Pocket game: someone catches falling moons, one step a minute
+- Bricks: one goes every minute
+
+Countdown can now count up too: choose "Days since" and pick a day in the past. The new High score design has levels to reach.
