@@ -275,7 +275,7 @@ private enum class Page {
         }
 
         /** Something for [MorePage] to show, besides what a tap does */
-        fun hasMore(look: Look) = look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK)
+        fun hasMore(look: Look) = look.usesHours || (look.isLoop && Build.VERSION.SDK_INT >= 31) || look.kind in listOf(Kind.STAR, Kind.MOON, Kind.ASK) || look.hasLevels
     }
 }
 
@@ -307,7 +307,7 @@ private fun stage(look: Look, wallpaper: Color): Color {
 
 /** What the two colours of a clock are for, where that isn't clear by itself. */
 private val CLOCK_COLOURS = mapOf("over" to ("Hours" to "Minutes"), "sun" to ("Sun and moon" to "Time"), "stairs" to ("Stairs" to "Time"),
-    "echo" to ("Past minutes" to "Time now"), "line" to ("Dot" to "Line"))
+    "echo" to ("Past minutes" to "Time now"), "line" to ("Dot" to "Line"), "pocket" to ("Console" to ""), "bricks" to ("Paddle" to ""))
 
 @Composable
 private fun ColourPage(look: Look, set: (Look) -> Unit) {
@@ -365,6 +365,15 @@ private fun MorePage(look: Look, set: (Look) -> Unit) = Panel {
         Hint(if (look.seconds) "He goes around once a minute, with a new pose every second." else "He hangs, walks and climbs, with a new pose every minute.")
     }
     if (look.kind == Kind.ASK) Toggle("One-colour icons", look.oneColour) { set(look.copy(oneColour = it)) }
+    if (look.hasLevels) {
+        Toggle("Levels", look.levels) { set(look.copy(levels = it)) }
+        Hint("A new level every 30 days.")
+    }
+    if (look.kind == Kind.CLOCK && look.style == "segments") {
+        Choice("Bars", listOf("thin" to "Thin", "normal" to "Normal", "bold" to "Bold"), look.bars) { set(look.copy(bars = it)) }
+        Toggle("Slanted", look.slant) { set(look.copy(slant = it)) }
+        Toggle("Show the date", look.dated) { set(look.copy(dated = it)) }
+    }
     if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }
     if (look.kind == Kind.STAR) {
         if (!look.isReflection) Toggle("Show the time", look.time) { set(look.copy(time = it)) }

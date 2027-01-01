@@ -270,6 +270,64 @@ class WidgetsTest {
             }
     }
 
+    /** Counting up: never a greeting or a last day, and never the same day next year. */
+    @Test fun daysSince() {
+        val zone = java.time.ZoneId.of("Asia/Dubai")
+        val look = Look.default(Kind.COUNTDOWN, "score").copy(day = "2026-09-03", title = "my new job", since = true)
+        fun at(day: String, l: Look = look) = Countdown.of(l, java.time.LocalDate.parse(day).atTime(12, 0).atZone(zone).toInstant().toEpochMilli(), zone)
+        fun said(day: String, l: Look = look) = at(day, l).let { "${it.number} ${it.unit} ${it.rest}" }
+        assertEquals("120 days since my new job", said("2027-01-01"))
+        assertEquals("1 day since my new job", said("2026-09-04"))
+        assertEquals("0 days since my new job", said("2026-09-03")); assertFalse(at("2026-09-03").isToday)
+        assertEquals("0 days since my new job", said("2026-09-02"))          // the clock of the phone was set back
+        assertEquals("365 days since 3 Sep 2026", said("2027-09-03", look.copy(title = "")))
+        assertEquals(look, Look.fromJson(look.toJson()))
+        // With a celebration it is a normal countdown
+        assertEquals("43 days to Valentine's Day", said("2027-01-02", look.copy(day = Countdown.NEXT)))
+        // Saved before there was this choice
+        val old = org.json.JSONObject(Look.default(Kind.COUNTDOWN).toJson()).apply { listOf("since", "levels", "bars", "slant").forEach { remove(it) } }.toString()
+        assertEquals(Look.default(Kind.COUNTDOWN), Look.fromJson(old))
+
+        val out = File("build/previews").apply { mkdirs() }
+        for ((style, _) in Look.styles(Kind.COUNTDOWN)) for ((n, day) in listOf("first" to "2026-09-03", "120" to "2027-01-01", "1410" to "2030-07-14")) for ((w, h) in listOf(350 to 350, 350 to 521, 700 to 300, 150 to 236))
+            File(out, "since_${style}_${n}_${w}x$h.png").outputStream().use {
+                com.rr.numio.widgets.draw.CountdownRenderer.render(context, w, h, look.copy(style = style, levels = n != "1410"), w == 150, at(day)).compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+    }
+
+    @Test fun retroClocks() {
+        // A whole wall at the full hour, and each minute another brick goes
+        val wall = (0 until 60).map { com.rr.numio.widgets.draw.RetroClocks.brick(it) }
+        assertEquals(60, wall.toSet().size)
+        assertTrue(wall.all { (x, y) -> x in 0..11 && y in 0..4 })
+        // He never has to jump from one side to the other, also from one hour to the next
+        for (m in 0..60) assertTrue(kotlin.math.abs(com.rr.numio.widgets.draw.RetroClocks.place(m % 60) - com.rr.numio.widgets.draw.RetroClocks.place((m + 1) % 60)) <= 1)
+        val out = File("build/previews").apply { mkdirs() }
+        fun save(name: String, look: Look, h: Int, m: Int, size: Pair<Int, Int>, small: Boolean = false): Bitmap {
+            val now = java.util.Calendar.getInstance().apply { set(2027, 0, 1, h, m, 0) }
+            val pic = com.rr.numio.widgets.draw.ClockRenderer.render(context, size.first, size.second, look, small, now)
+            File(out, "retro_$name.png").outputStream().use { pic.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            return pic
+        }
+        val sizes = listOf(350 to 350, 350 to 521, 740 to 350, 740 to 160, 350 to 236)
+        for (style in listOf("segments", "led", "pocket", "bricks")) {
+            val look = Look.default(Kind.CLOCK, style).copy(hours = Look.HOURS_12, dated = true)
+            for (size in sizes) save("${style}_${size.first}x${size.second}", look, 9, 41, size)
+            save("${style}_one", look, 12, 45, 150 to 236, small = true)
+            val minutes = (40..43).map { save("${style}_m$it", look, 23, it, 350 to 521) }
+            for (i in 1..3) assertFalse("$style minute $i", minutes[i].sameAs(minutes[i - 1]))
+        }
+        val s = Look.default(Kind.CLOCK, "segments").copy(hours = Look.HOURS_24)
+        for (bars in listOf("thin", "normal", "bold")) for (slant in listOf(false, true)) {
+            save("bars_${bars}_${slant}_wide", s.copy(bars = bars, slant = slant, first = Look.AMBER), 20, 8, 740 to 350)
+            save("bars_${bars}_${slant}_tall", s.copy(bars = bars, slant = slant, first = 0xFF6FD3D6.toInt()), 20, 8, 350 to 521)
+        }
+        save("segments_light", s.copy(back = Look.CREAM, first = 0xFF191815.toInt()), 13, 57, 350 to 521)
+        save("pocket_dark", Look.default(Kind.CLOCK, "pocket").copy(first = 0xFF191815.toInt()), 6, 30, 740 to 350)
+        save("pocket_red", Look.default(Kind.CLOCK, "pocket").copy(first = Look.STAR_RED), 6, 30, 350 to 521)
+        for (m in listOf(0, 1, 59)) save("bricks_at$m", Look.default(Kind.CLOCK, "bricks"), 11, m, 350 to 350)
+    }
+
     @Test fun drawCountdowns() {
         val out = File("build/previews").apply { mkdirs() }
         val zone = java.time.ZoneId.systemDefault()
@@ -777,6 +835,9 @@ class WidgetsTest {
                 shot("tap_$n", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.BATTERY).copy(opens = app), wait = 30, tab = 0.8f)
             shot("edit_ask", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.ASK).copy(apps = List(1) { context.packageName }), wait = 30)
             shot("edit_battery", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.BATTERY, "cell", first = 0xFFFF7A5C.toInt(), card = false), wait = 30)
+            shot("edit_segments", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CLOCK, "segments").copy(dated = true), wait = 40, tab = 0.8f)
+            shot("edit_pocket", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CLOCK, "pocket"), wait = 40)
+            shot("edit_since", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN, "score").copy(day = "2026-09-03", title = "my new job", since = true), wait = 40)
             // The app's own theme wins over the phone's
             com.rr.numio.widgets.ui.ThemeChoice.set(context, com.rr.numio.widgets.ui.ThemeChoice.LIGHT)
             shot("about_light", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 30, tab = 0.922f, at = 0.083f)

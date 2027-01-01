@@ -26,7 +26,7 @@ import kotlin.math.sin
  *  - Words: the time written out
  *  - Orbit: a round face with a moon going around once an hour
  *  - Quiet: thin type and lots of empty space
- * and the ones in [MovingClocks].
+ * and the ones in [MovingClocks] and [RetroClocks].
  */
 object ClockRenderer {
 
@@ -36,7 +36,8 @@ object ClockRenderer {
     ): Bitmap {
         val board = Board(width, height, look.drawnShape)
         val card = look.card
-        if (card) {
+        // The pocket game is a thing by itself, so it has no card under it
+        if (card && look.style != "pocket") {
             board.drawCard(fill(look.backPaint))
             board.fitInside(round = look.style == "dial" || look.style == "orbit" || look.style == "loop")
         }
@@ -57,6 +58,10 @@ object ClockRenderer {
             "windows" -> MovingClocks.windows(face)
             "echo" -> MovingClocks.echo(face)
             "stairs" -> MovingClocks.stairs(face)
+            "segments" -> RetroClocks.segments(face)
+            "led" -> RetroClocks.led(face)
+            "pocket" -> RetroClocks.pocket(face)
+            "bricks" -> RetroClocks.bricks(face)
             else -> dial(face)
         }
         return board.bitmap
