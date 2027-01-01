@@ -300,7 +300,7 @@ object CountdownRenderer {
         val head = left.unit + if (left.days < 0 || left.since) (if (left.title.isBlank()) " ago" else " since") else if (left.title.isBlank()) " to go" else " to"
         val small1 = pixels(24f, accent)
         fitWidth(small1, head.uppercase(Locale.ENGLISH), board.w - 80f)
-        c.drawText(head.uppercase(Locale.ENGLISH), x, 66f, small1)
+        c.drawText(head.uppercase(Locale.ENGLISH), x, 62f, small1)
         val name = board.h - if (levels) 100f else 48f
         if (left.title.isNotBlank()) {
             val t = pixels(24f, ink)
@@ -308,14 +308,18 @@ object CountdownRenderer {
             fitWidth(t, title, board.w - 72f)
             c.drawText(title, x, name, t)
         }
-        c.drawText(left.number, x, middle(number, (76f + name - 26f) / 2f), number)
+        val room = name - 28f - 70f
+        while (digitHeight(number) > room * 0.8f) number.textSize *= 0.96f
+        c.drawText(left.number, x, middle(number, 70f + room / 2f), number)
         if (!levels) return
         val days = -left.days
         val edge = 40f
         val p = pixels(14f, ink, Paint.Align.LEFT)
-        c.drawText("LEVEL ${days / LEVEL + 1}", edge, board.h - 66f, p)
+        val level = "LEVEL ${days / LEVEL + 1}"; val next = "NEXT ${(days / LEVEL + 1) * LEVEL}"
+        fitWidth(p, "$level  $next", board.w - edge * 2)
+        c.drawText(level, edge, board.h - 66f, p)
         p.textAlign = Paint.Align.RIGHT
-        c.drawText("NEXT ${(days / LEVEL + 1) * LEVEL}", board.w - edge, board.h - 66f, p)
+        c.drawText(next, board.w - edge, board.h - 66f, p)
         val step = (board.w - edge * 2 + 5f) / 10f
         for (i in 0 until 10) c.drawRect(edge + i * step, board.h - 56f, edge + (i + 1) * step - 5f, board.h - 38f, if (i < days % LEVEL * 10 / LEVEL) fill(accent, shadow) else fill(faint(ink, 50)))
     }

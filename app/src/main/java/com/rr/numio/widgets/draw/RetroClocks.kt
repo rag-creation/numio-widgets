@@ -73,7 +73,7 @@ internal object RetroClocks {
                 x += h * dw + if (i == 1) h * 0.3f else h * 0.12f
             }
             val colon = left + h * (2 * dw + 0.12f + 0.15f)
-            val dot = (t * 0.55f).coerceAtLeast(h * 0.05f)
+            val dot = (t * 0.55f).coerceIn(h * 0.05f, h * 0.075f)
             for (part in listOf(0.3f, 0.7f)) {
                 val cx = colon + h * (0.5f - part) * lean; val cy = top + h * part
                 lit.addRect(cx - dot, cy - dot, cx + dot, cy + dot, Path.Direction.CW)
@@ -84,6 +84,9 @@ internal object RetroClocks {
 
     /** With a 12-hour clock the first digit stays off before ten, like on a real one. */
     private val ClockRenderer.Face.hoursOff get() = if (h24) hh else hour.toString().padStart(2, ' ')
+
+    /** In capitals, with spaces that are wide enough to see between them */
+    private fun ClockRenderer.Face.day(pattern: String) = date(pattern).uppercase().replace(' ', '\u2002')
 
     private fun ClockRenderer.Face.label(size: Float, color: Int, align: Paint.Align, shadow: Boolean = false) =
         text(context, R.font.inter_tight, size, color, align, shadow).apply { fontVariationSettings = "'wght' 650" }
@@ -101,15 +104,15 @@ internal object RetroClocks {
             val p = label(34f, on, Paint.Align.LEFT, shadow)
             val x = w - 146f
             c.drawRect(x, h / 2f - 42f, x + 3f, h / 2f + 42f, fill(faint(on, 120)))
-            c.drawText(date("EEE").uppercase(), x + 20f, h / 2f - 8f, p)
-            c.drawText(date("d MMM").uppercase(), x + 20f, h / 2f + 32f, p)
+            c.drawText(day("EEE"), x + 20f, h / 2f - 8f, p)
+            c.drawText(day("d MMM"), x + 20f, h / 2f + 32f, p)
         } else if (dated) {
             val p = label(30f, on, Paint.Align.CENTER, shadow).apply { letterSpacing = 0.06f }
-            c.drawText(date("EEE d MMM").uppercase(), w / 2f, s.bounds.bottom + 44f, p)
+            c.drawText(day("EEE d MMM"), w / 2f, s.bounds.bottom + 44f, p)
         }
     }
 
-    private val THICK = mapOf("thin" to 0.07f, "normal" to 0.125f, "bold" to 0.19f)
+    private val THICK = mapOf("thin" to 0.07f, "normal" to 0.125f, "bold" to 0.16f)
 
     // ── LED board ───────────────────────────────────────────────────────────
     private val DOTS = listOf(
@@ -168,7 +171,7 @@ internal object RetroClocks {
                 buttons(c, w - 48f, h / 2f, part, body, upright = true)
                 RectF(94f, 26f, w - 94f, h - 26f)
             }
-            h >= 380f -> {
+            h >= 350f -> {
                 dial(c, 76f, h - 64f, 35f, part, body)
                 buttons(c, w - 86f, h - 64f, part, body, upright = false)
                 RectF(22f, 22f, w - 22f, h - 124f)
@@ -186,14 +189,15 @@ internal object RetroClocks {
             val half = r.width() * 0.52f
             val t = time(RectF(r.left, r.top, r.left + half, r.bottom - 36f), stacked = false)
             val p = label(26f, LCD, Paint.Align.LEFT)
-            fitWidth(p, "WED 30 MAY", half)
-            c.drawText(date("EEE d MMM").uppercase(), t.bounds.left, t.bounds.bottom + 36f, p)
+            fitWidth(p, "WED\u200230\u2002MAY", half)
+            c.drawText(day("EEE d MMM"), t.bounds.left, t.bounds.bottom + 36f, p)
             catcher(c, RectF(r.left + half + 16f, r.top, r.right, r.bottom + 6f), minute)
         } else {
             val t = time(RectF(r.right - r.width() * 0.56f, r.top, r.right, r.top + 64f), stacked = false)
-            val p = label(24f, LCD, Paint.Align.LEFT)
-            fitWidth(p, "WED 30 MAY", r.width() * 0.38f)
-            c.drawText(date("EEE d MMM").uppercase(), r.left, middle(p, t.bounds.centerY()), p)
+            val p = label(29f, LCD, Paint.Align.LEFT)
+            fitWidth(p, "30\u2002MAY", r.width() * 0.4f)
+            c.drawText(day("EEE"), r.left + 2f, middle(p, t.bounds.centerY() - p.textSize * 0.56f), p)
+            c.drawText(day("d MMM"), r.left + 2f, middle(p, t.bounds.centerY() + p.textSize * 0.56f), p)
             catcher(c, RectF(r.left, t.bounds.bottom + 14f, r.right, r.bottom + 6f), minute)
         }
     }
