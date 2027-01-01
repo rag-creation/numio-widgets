@@ -98,7 +98,8 @@ internal object RetroClocks {
         val box = RectF(32f, 34f, w - 32f, h - 34f)
         if (beside) box.right -= 132f else if (dated) box.bottom -= 50f
         val s = segments(hoursOff, mm, box, stacked = !board.wide, thick = THICK[look.bars] ?: 0.125f, slant = look.slant)
-        c.drawPath(s.off, fill(faint(on, if (ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(back, 255)) < 0.3 || !card) 30 else 22)))
+        // Fainter for a light colour, which would stand out more
+        c.drawPath(s.off, fill(faint(on, (26 - 13 * ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(on, 255))).toInt())))
         c.drawPath(s.lit, lit(on))
         if (beside) {
             val p = label(34f, on, Paint.Align.LEFT, shadow)

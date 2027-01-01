@@ -321,7 +321,9 @@ object CountdownRenderer {
         p.textAlign = Paint.Align.RIGHT
         c.drawText(next, board.w - edge, board.h - 66f, p)
         val step = (board.w - edge * 2 + 5f) / 10f
-        for (i in 0 until 10) c.drawRect(edge + i * step, board.h - 56f, edge + (i + 1) * step - 5f, board.h - 38f, if (i < days % LEVEL * 10 / LEVEL) fill(accent, shadow) else fill(faint(ink, 50)))
+        // The first one is there from the start of a level, so the bar is never empty
+        val done = days % LEVEL * 10 / LEVEL + 1
+        for (i in 0 until 10) c.drawRect(edge + i * step, board.h - 56f, edge + (i + 1) * step - 5f, board.h - 38f, if (i < done) fill(accent, shadow) else fill(faint(ink, 50)))
     }
 
     // ── Words ───────────────────────────────────────────────────────────────
