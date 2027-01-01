@@ -25,6 +25,7 @@ import kotlin.random.Random
  *  - Pookalam: a flower carpet that gets one more ring each day of the last ten, like at Onam
  *  - Flip board: like the boards in old stations
  *  - Words
+ *  - High score: like the end of an old game. Counting up, there is a new level every 30 days
  */
 object CountdownRenderer {
 
@@ -45,14 +46,15 @@ object CountdownRenderer {
             "pookalam" -> pookalam(context, board, look, left, ink, small)
             "flip" -> flip(context, board, look, left, ink, small)
             "words" -> words(context, board, look, left, ink, small)
+            "score" -> score(context, board, look, left, ink, small)
             else -> sky(context, board, left, ink, small)
         }
         c.restore()
         return board.bitmap
     }
 
-    /** How far the last ten days have come: 1 on the first of them, 10 the day before, 11 on the day. */
-    private fun steps(left: Countdown) = if (left.days < 0) 1 else (11 - left.days).coerceIn(1, 11)
+    /** How far the last ten days have come: 1 on the first of them, 10 the day before, 11 on the day. Counting up, all ten are there. */
+    private fun steps(left: Countdown) = if (left.since) 10 else if (left.days < 0) 1 else (11 - left.days).coerceIn(1, 11)
 
     /** Centred lines, as big as fits in a [w] × [h] box around (x, y). */
     private fun block(c: Canvas, p: Paint, lines: List<String>, x: Float, y: Float, w: Float, h: Float, last: Int? = null) {
@@ -274,6 +276,54 @@ object CountdownRenderer {
             }
             left += tw + gap * th
         }
+    }
+
+    // ── High score ──────────────────────────────────────────────────────────
+    private const val LEVEL = 30
+
+    private fun score(context: Context, board: Board, look: Look, left: Countdown, ink: Int, small: Boolean) {
+        val c = board.canvas
+        val shadow = look.needsShadow
+        val x = board.w / 2f
+        val accent = if (look.card) seenOn(look.first, look.back) else look.first
+        fun pixels(size: Float, color: Int, align: Paint.Align = Paint.Align.CENTER) = text(context, R.font.press_start, size, color, align, shadow)
+        if (left.isToday) {
+            val rows = lines(left.greeting.uppercase(Locale.getDefault()))
+            block(c, pixels(58f, ink).apply { rows.forEach { fitWidth(this, it, board.w - 56f) }; textSize *= 0.9f }, rows, x, board.h / 2f, board.w - 56f, board.h * 0.66f, accent)
+            return
+        }
+        val number = pixels(if (small) 150f else if (board.h > 380f) 130f else 104f, ink)
+        fitWidth(number, left.number, board.w - if (small) 40f else 56f)
+        if (small) { c.drawText(left.number, x, middle(number, board.h / 2f), number); return }
+
+        val levels = look.levels && left.since
+        val head = left.unit + if (left.days < 0 || left.since) (if (left.title.isBlank()) " ago" else " since") else if (left.title.isBlank()) " to go" else " to"
+        val small1 = pixels(24f, accent)
+        fitWidth(small1, head.uppercase(Locale.ENGLISH), board.w - 80f)
+        c.drawText(head.uppercase(Locale.ENGLISH), x, 62f, small1)
+        val name = board.h - if (levels) 100f else 48f
+        if (left.title.isNotBlank()) {
+            val t = pixels(24f, ink)
+            val title = left.title.uppercase(Locale.getDefault())
+            fitWidth(t, title, board.w - 72f)
+            c.drawText(title, x, name, t)
+        }
+        val room = name - 28f - 70f
+        while (digitHeight(number) > room * 0.8f) number.textSize *= 0.96f
+        c.drawText(left.number, x, middle(number, 70f + room / 2f), number)
+        if (!levels) return
+        val days = -left.days
+        val edge = 40f
+        val p = pixels(14f, ink, Paint.Align.LEFT)
+        val level = "LEVEL ${days / LEVEL + 1}"; val next = "NEXT ${(days / LEVEL + 1) * LEVEL}"
+        fitWidth(p, "$level  $next", board.w - edge * 2)
+        c.drawText(level, edge, board.h - 66f, p)
+        p.textAlign = Paint.Align.RIGHT
+        c.drawText(next, board.w - edge, board.h - 66f, p)
+        val step = (board.w - edge * 2 + 5f) / 10f
+        // The first one is there from the start of a level, so the bar is never empty
+        val done = days % LEVEL * 10 / LEVEL + 1
+        for (i in 0 until 10) c.drawRect(edge + i * step, board.h - 56f, edge + (i + 1) * step - 5f, board.h - 38f, if (i < done) fill(accent, shadow) else fill(faint(ink, 50)))
     }
 
     // ── Words ───────────────────────────────────────────────────────────────

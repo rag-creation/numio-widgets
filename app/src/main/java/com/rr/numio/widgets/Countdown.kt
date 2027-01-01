@@ -4,7 +4,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /** How long until (or since) the day a countdown is for. */
 data class Countdown(
@@ -14,9 +16,11 @@ data class Countdown(
     val minutes: Int,
     val title: String,
     /** What to say on the day itself */
-    val greeting: String
+    val greeting: String,
+    /** Counts up from the day, so there is no last day and no greeting */
+    val since: Boolean = false
 ) {
-    val isToday get() = days == 0
+    val isToday get() = days == 0 && !since
     val isLastDay get() = days == 1
 
     /** The big number: days, then hours and minutes on the last day, then only minutes. */
@@ -36,7 +40,7 @@ data class Countdown(
     /** What comes after the unit, like "to New Year". */
     val rest: String get() = when {
         title.isBlank() -> if (days < 0) "ago" else "to go"
-        days < 0 -> "since $title"
+        days < 0 || since -> "since $title"
         else -> "to $title"
     }
 
@@ -45,15 +49,19 @@ data class Countdown(
         const val NEXT = "next"
         const val NEW_YEAR = "newyear"
         const val CHRISTMAS = "christmas"
+        /** All that are not a date */
+        val PRESETS = listOf(NEXT, NEW_YEAR, CHRISTMAS)
         const val LONGEST_TITLE = 24
 
         fun of(look: Look, now: Long = Now.millis(), zone: ZoneId = ZoneId.systemDefault()): Countdown {
             val time = LocalDateTime.ofInstant(Instant.ofEpochMilli(now), zone)
             val today = time.toLocalDate()
             val next = if (look.day == NEXT) next(today) else null
-            val day = next?.day ?: target(look, today)
+            val since = look.since && look.day !in PRESETS
+            val day = if (since) (date(look) ?: today).coerceAtMost(today) else next?.day ?: target(look, today)
             val left = ChronoUnit.MILLIS.between(Instant.ofEpochMilli(now), day.atStartOfDay(zone).toInstant())
             val title = next?.name ?: when (look.day) { NEW_YEAR -> "New Year"; CHRISTMAS -> "Christmas"; else -> look.title.trim() }
+                .ifEmpty { if (since) day.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)) else "" }
             return Countdown(
                 days = ChronoUnit.DAYS.between(today, day).toInt(),
                 minutes = ((left + 59_999) / 60_000).toInt(),
@@ -63,7 +71,8 @@ data class Countdown(
                     next != null -> "Happy ${next.name}"
                     look.day == CHRISTMAS -> "Happy Christmas"
                     else -> title.ifEmpty { "Today is the day" }
-                }
+                },
+                since = since
             )
         }
 

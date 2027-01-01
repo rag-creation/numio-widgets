@@ -28,14 +28,14 @@
 
 - **Poster clock** (4×2): Sketch, Bubble, Bloom, Sadhya, Marker and Bold
 - **Type clock** (2×2): 9 fonts, 4 layouts (one is a water reflection), two colours
-- **Shape clock** (2×2): Dial, In the loop, Split, Giant, Words, Orbit, Quiet, Fill up, Sundial, Windows, Stairs, Echo, Overprint and One line.
+- **Shape clock** (2×2): Dial, In the loop, Split, Giant, Words, Orbit, Quiet, Fill up, Sundial, Windows, Stairs, Echo, Overprint, One line, Segments (thin, normal or bold, straight or slanted), LED board, Pocket game and Bricks.
   In the loop is the home of Mr. Loop, who holds on to the second hand and has a pose for every second
 - **Battery** (2×2): Standing, On its side, Tank, Hundred dots, Petals, Ring, Words and Symbol, a simple icon that goes with the Camera and Flashlight
 - **Moon** (2×2): Photo, Drawn and Dots
 - **Year garden** (2×2): one more flower opens every week
 - **Date** (2×2): Tear-off and Pill
 - **Paper star** (2×2): the glowing Christmas star of Kerala, as Kerala star, Many points and Pixel star
-- **Countdown** (2×2): days until the next celebration (New Year, Valentine's Day, Easter, Halloween, Christmas) or your own day, as Fireworks, Pookalam, Flip board and Words
+- **Countdown** (2×2): days until the next celebration (New Year, Valentine's Day, Easter, Halloween, Christmas) or your own day, or days since something, as Fireworks, Pookalam, Flip board, Words and High score
 - **Photo frame** (2×2): your photos as Stamp, Film, Torn, Pixel, Shape and a Photo clock with 20 fonts, 3 patterns and 7 layouts. In one of them the time is
   inside your photo, behind you: rub over yourself with a finger and the app finds the edge, without any AI model. A picture without a background needs no rubbing. With more photos you get a new one every day or hour
 - **Quote** (4×2): your own words with a name under it if you like, as Swiss, Editorial, Cut-out, Labels, Index card, Cinema and Big type, a new one each day if you add more

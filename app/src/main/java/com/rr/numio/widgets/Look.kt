@@ -76,6 +76,13 @@ data class Look(
     val title: String = "",
     /** Countdown only: your own day comes back every year */
     val yearly: Boolean = true,
+    /** Countdown only: counts the days since [day] instead */
+    val since: Boolean = false,
+    /** High score only, counting up: a level for every 30 days */
+    val levels: Boolean = true,
+    /** Segments only: "thin", "normal" or "bold", and leaning to the right */
+    val bars: String = "normal",
+    val slant: Boolean = false,
     /** Quote only: your own words, one each day */
     val texts: List<String> = emptyList(),
     /** Quote only: who said each of [texts], or nothing */
@@ -95,7 +102,7 @@ data class Look(
     val scene: Boolean = true,
     /** Drawn digits grow down beside what stands in front */
     val long: Boolean = true,
-    /** The date above that clock */
+    /** The date above that clock. Segments: the date beside or under the time. */
     val dated: Boolean = false,
     /** Photo frame only: the next photo every hour instead of every day */
     val hourly: Boolean = false,
@@ -127,12 +134,12 @@ data class Look(
     val isReflection get() = (kind == Kind.TYPE || kind == Kind.STAR) && layout == "water"
 
     /** These quotes and frames are a sign, a paper or a window themselves, so they need no background. */
-    private val paintsBoard get() = (kind == Kind.QUOTE && style in listOf("swiss", "editorial", "card", "cinema")) || (kind == Kind.PHOTO && (style != "clock" || layout in listOf("cut", "tiles", "dial", "depth")))
+    private val paintsBoard get() = (kind == Kind.QUOTE && style in listOf("swiss", "editorial", "card", "cinema")) || (kind == Kind.CLOCK && style == "pocket") || (kind == Kind.PHOTO && (style != "clock" || layout in listOf("cut", "tiles", "dial", "depth")))
 
     val canHideCard get() = when (kind) {
         Kind.POSTER -> style in listOf("sketch", "bubble", "bloom")
         Kind.DATE, Kind.TIDE -> false
-        Kind.QUOTE, Kind.PHOTO -> !paintsBoard
+        Kind.QUOTE, Kind.PHOTO, Kind.CLOCK -> !paintsBoard
         Kind.TYPE, Kind.STAR -> !isReflection
         else -> true
     }
@@ -152,13 +159,15 @@ data class Look(
     /** Drawn right up to the edges, so a flower or circle would cut it off. */
     private val fillsBoard get() = kind == Kind.YEAR ||
         (kind == Kind.BATTERY && style in listOf("tank", "dots")) ||
-        (kind == Kind.CLOCK && style in listOf("split", "giant", "sun", "windows", "stairs"))
+        (kind == Kind.CLOCK && style in listOf("split", "giant", "sun", "windows", "stairs", "led", "pocket", "bricks"))
 
     /** The card shapes this design can have. */
     val shapes get() = if (isReflection) SHAPES.take(1) else if (card && !fillsBoard) SHAPES else SHAPES.take(2)
 
     /** The shape to draw: one that doesn't suit this design becomes "fill". */
     val drawnShape get() = if (shapes.any { it.first == shape }) shape else SHAPE_FILL
+    /** Counting up like a game, with a level to reach */
+    val hasLevels get() = kind == Kind.COUNTDOWN && style == "score" && since && day !in Countdown.PRESETS
     val isLoop get() = kind == Kind.CLOCK && style == "loop"
     /** Has a second hand, which Android moves by itself since version 12 */
     val ticks get() = isLoop && seconds && Build.VERSION.SDK_INT >= 31
@@ -175,7 +184,7 @@ data class Look(
         .put("v", 1).put("kind", kind.name).put("style", style)
         .put("first", first).put("second", second).put("back", back)
         .put("card", card).put("see", seeThrough).put("layout", layout).put("outline", outline).put("shape", shape).put("south", south).put("moonName", moonName).put("glow", glow).put("cool", cool).put("time", time)
-        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("hours", hours).put("seconds", seconds).put("action", action).put("zoom", zoom.toDouble())
+        .put("photos", JSONArray(photos)).put("hourly", hourly).put("fronts", JSONObject(fronts)).put("place", place.toDouble()).put("size", size.toDouble()).put("twoRows", twoRows).put("scene", scene).put("long", long).put("dated", dated).put("font", font).put("pattern", pattern).put("texts", JSONArray(texts)).put("authors", JSONArray(authors)).put("day", day).put("title", title).put("yearly", yearly).put("since", since).put("levels", levels).put("bars", bars).put("slant", slant).put("hours", hours).put("seconds", seconds).put("action", action).put("zoom", zoom.toDouble())
         .put("apps", JSONArray(apps)).put("oneColour", oneColour).put("opens", opens)
         .toString()
 
@@ -219,7 +228,8 @@ data class Look(
                 "dial" to "Dial", "loop" to "In the loop", "split" to "Split", "giant" to "Giant",
                 "words" to "Words", "orbit" to "Orbit", "quiet" to "Quiet",
                 "fill" to "Fill up", "sun" to "Sundial", "windows" to "Windows", "stairs" to "Stairs",
-                "echo" to "Echo", "over" to "Overprint", "line" to "One line"
+                "echo" to "Echo", "over" to "Overprint", "line" to "One line",
+                "segments" to "Segments", "led" to "LED board", "pocket" to "Pocket game", "bricks" to "Bricks"
             )
             Kind.BATTERY -> listOf(
                 "cell" to "Cell", "stand" to "Standing", "side" to "On its side", "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words", "symbol" to "Symbol"
@@ -228,7 +238,7 @@ data class Look(
             Kind.YEAR -> listOf("garden" to "Garden")
             Kind.DATE -> listOf("tearoff" to "Tear-off", "pill" to "Pill")
             Kind.STAR -> listOf("paper" to "Kerala star", "burst" to "Many points", "pixel" to "Pixel star")
-            Kind.COUNTDOWN -> listOf("fireworks" to "Fireworks", "pookalam" to "Pookalam", "flip" to "Flip board", "words" to "Words")
+            Kind.COUNTDOWN -> listOf("fireworks" to "Fireworks", "pookalam" to "Pookalam", "flip" to "Flip board", "words" to "Words", "score" to "High score")
             Kind.PHOTO -> listOf(
                 "stamp" to "Stamp", "film" to "Film", "torn" to "Torn", "pixel" to "Pixel", "clock" to "Photo clock", "shape" to "Shape"
             )
@@ -253,6 +263,7 @@ data class Look(
             first = when {
                 kind.acts -> BLACK
                 kind == Kind.STAR -> STAR_RED
+                kind == Kind.CLOCK && style in listOf("segments", "led") -> 0xFFFF3B2F.toInt()
                 kind == Kind.PHOTO && style in listOf("stamp", "shape") -> CREAM
                 kind == Kind.PHOTO && style == "torn" -> 0xFFFF7A5C.toInt()
                 kind == Kind.QUOTE && style in listOf("swiss", "cutout", "cinema") -> STAR_RED
@@ -271,7 +282,7 @@ data class Look(
             authors = if (kind == Kind.QUOTE) listOf(Quotes.example(style).by) else emptyList(),
             shape = if (kind.isButton) SHAPE_SQUARE else SHAPE_FILL,
             action = when (kind) { Kind.MUTE -> Sound.ALL; Kind.CAMERA -> "photo"; else -> "" },
-            back = if (kind.acts || (kind == Kind.CLOCK && style in listOf("sun", "over", "stairs"))) CREAM else if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
+            back = if (kind == Kind.CLOCK && style in listOf("segments", "led")) 0xFF140808.toInt() else if (kind == Kind.COUNTDOWN && style == "score") 0xFF1F3A8A.toInt() else if (kind.acts || (kind == Kind.CLOCK && style in listOf("sun", "over", "stairs"))) CREAM else if (kind == Kind.QUOTE && style in listOf("cutout", "labels")) AMBER else if (kind == Kind.STAR || (kind == Kind.COUNTDOWN && style == "fireworks")) NIGHT else if (kind == Kind.YEAR) FOREST else if (kind == Kind.MOON && style == "drawn") PAPER else DARK
         )
 
         /** Reads a saved look. Anything missing or unknown falls back to the default. */
@@ -298,6 +309,10 @@ data class Look(
                 day = o.optString("day", Countdown.NEW_YEAR),
                 title = o.optString("title", d.title),
                 yearly = o.optBoolean("yearly", d.yearly),
+                since = o.optBoolean("since", d.since),
+                levels = o.optBoolean("levels", d.levels),
+                bars = o.optString("bars", d.bars),
+                slant = o.optBoolean("slant", d.slant),
                 photos = o.optJSONArray("photos")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() } } ?: d.photos,
                 fronts = o.optJSONObject("fronts")?.let { f -> f.keys().asSequence().associateWith { f.optString(it) } } ?: d.fronts,
                 place = o.optDouble("place", d.place.toDouble()).toFloat().coerceIn(0f, 1f),

@@ -61,6 +61,9 @@ object Showcase {
     private fun of(kind: Kind, style: String, first: Int, back: Int, shape: String = Look.SHAPE_FILL) =
         Look(kind, style, first = first, back = back, shape = shape)
 
+    /** Without a name, it says the day itself */
+    private fun daysSince() = Look.default(Kind.COUNTDOWN, "score").copy(day = java.time.LocalDate.now().minusDays(140).toString(), since = true)
+
     /** Every design once, for the filters. They come in this order, see [arrange]. */
     private val designs: List<Show> = listOf(
         Show(Look.default(Kind.STAR), TALL),
@@ -144,6 +147,11 @@ object Showcase {
         Show(of(Kind.CLOCK, "echo", LAVENDER, INK)),
         Show(Look.default(Kind.CLOCK, "over"), TALL),
         Show(of(Kind.CLOCK, "line", AMBER, FOREST)),
+        Show(Look.default(Kind.CLOCK, "pocket"), TALL),
+        Show(Look.default(Kind.CLOCK, "segments").copy(dated = true)),
+        Show(Look.default(Kind.CLOCK, "led"), TALL),
+        Show(Look.default(Kind.CLOCK, "bricks")),
+        Show(daysSince(), TALL),
         Show(Look(Kind.POSTER, "bold"), 2f, Color(PLUM))
     )
 
@@ -183,8 +191,8 @@ object Showcase {
         Block.Side(Show(type("pixel", CORAL, WHITE, NIGHT), TALL), Show(of(Kind.MOON, "photo", AMBER, NIGHT, Look.SHAPE_CIRCLE)), Show(of(Kind.BATTERY, "ring", AMBER, COBALT, Look.SHAPE_CIRCLE))),
         Block.Row(listOf(Show(of(Kind.CLOCK, "windows", AMBER, INK), TALL), Show(of(Kind.CLOCK, "fill", CORAL, FOREST), TALL))),
         Block.Wide(Show(Look(Kind.POSTER, "marker"), 1.45f, Color(COBALT))),
-        Block.Row(listOf(Show(Look.default(Kind.CLOCK, "sun")), Show(of(Kind.CLOCK, "echo", LAVENDER, INK)), Show(Look.default(Kind.CLOCK, "stairs").copy(first = CORAL)))),
-        Block.Row(listOf(Show(Look.default(Kind.COUNTDOWN, "pookalam").copy(back = FOREST)), Show(Look.default(Kind.COUNTDOWN, "flip").copy(first = INK, back = CREAM)))),
+        Block.Side(Show(Look.default(Kind.CLOCK, "pocket"), TALL), Show(Look.default(Kind.CLOCK, "segments").copy(dated = true)), Show(Look.default(Kind.CLOCK, "bricks"))),
+        Block.Row(listOf(Show(Look.default(Kind.COUNTDOWN, "pookalam").copy(back = FOREST)), Show(daysSince()))),
         Block.Wide(Show(Look.default(Kind.QUOTE, "editorial"), 2f)),
         Block.Side(Show(photoClock("depth", "tube").copy(place = 0f, size = 1f, dated = true), TALL), Show(Look.default(Kind.PHOTO, "stamp"), 1f, Color(COBALT)),
             Show(Look(Kind.DATE, "tearoff", first = CORAL), 1f, Color(MOONLIGHT)), left = false),
