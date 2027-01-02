@@ -890,6 +890,11 @@ class WidgetsTest {
             shot("ml_battery", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.BATTERY))
             shot("ml_day", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN))
             shot("ml_mute", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.MUTE))
+            // Bigger and with a clock in a photo, where there is the least room
+            org.robolectric.RuntimeEnvironment.setFontScale(1.15f)
+            shot("ml_big_home", com.rr.numio.widgets.ui.MainActivity::class.java)
+            shot("ml_big_photo", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "clock").copy(layout = "depth"))
+            org.robolectric.RuntimeEnvironment.setFontScale(1f)
             shot("ml_type", com.rr.numio.widgets.ui.EditActivity::class.java, Look(Kind.TYPE, "pixel"))
             shot("ml_segments", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CLOCK, "segments").copy(dated = true), wait = 30, tab = 0.9f)
             shot("ml_quote", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.QUOTE, "big"))

@@ -108,7 +108,8 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
                             }
                     ) {
                         Text("+", fontSize = 28.sp, lineHeight = 30.sp, color = MaterialTheme.colorScheme.tertiary)
-                        Text(if (look.photos.isEmpty()) stringResource(R.string.choose_photos) else stringResource(R.string.add), fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
+                        Text(if (look.photos.isEmpty()) stringResource(R.string.choose_photos) else stringResource(R.string.add), fontSize = 14.sp, lineHeight = 18.sp,
+                            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(horizontal = 10.dp))
                     }
                 }
             }

@@ -15,7 +15,7 @@
     <string name="widget_year">വർഷത്തിന്റെ പൂന്തോട്ടം</string>
     <string name="widget_year_about">വർഷത്തിലെ ഓരോ ആഴ്ചയും ഒരു പൂ കൂടി വിരിയും</string>
     <string name="widget_date">തീയതി</string>
-    <string name="widget_date_about">ഇന്നത്തെ തീയതി, കലണ്ടർ താളിലോ ഗുളിക രൂപത്തിലോ</string>
+    <string name="widget_date_about">ഇന്നത്തെ തീയതി, കലണ്ടർ താളിലോ കാപ്സ്യൂൾ രൂപത്തിലോ</string>
     <string name="widget_star">കടലാസ് നക്ഷത്രം</string>
     <string name="widget_star_about">കേരളത്തിലെ തിളങ്ങുന്ന കടലാസ് നക്ഷത്രം, സമയം സഹിതം</string>
     <string name="widget_countdown">കൗണ്ട്ഡൗൺ</string>
@@ -35,7 +35,7 @@
     <string name="widget_calc">കാൽക്കുലേറ്റർ</string>
     <string name="widget_calc_about">ഹോം സ്ക്രീനിൽ തന്നെ കണക്കു കൂട്ടാം</string>
     <string name="widget_tide_about">കടൽ നീക്കി കളിക്കുന്ന ഒരു ചെറിയ ഗെയിം, നിങ്ങളുടെ മികച്ച സ്കോർ വിജറ്റിൽ കാണാം</string>
-    <string name="widget_ask">ചോദ്യ ബാർ</string>
+    <string name="widget_ask">ആസ്ക് ബാർ</string>
     <string name="widget_ask_about">എന്തെങ്കിലും എഴുതി ഏത് ആപ്പിലേക്കും അയയ്ക്കാം, ഇഷ്ടമുള്ള ആപ്പുകൾ തുറക്കാം</string>
 
     <!-- Shapes of a widget -->
@@ -55,17 +55,17 @@
 
     <!-- Designs: clock -->
     <string name="design_clock_dial">ഡയൽ</string>
-    <string name="design_clock_loop">ക്ലോക്കിൽ തൂങ്ങി</string>
+    <string name="design_clock_loop">ലൂപ്പിൽ</string>
     <string name="design_clock_split">രണ്ടു പകുതി</string>
     <string name="design_clock_giant">ഭീമൻ</string>
     <string name="design_clock_words">വാക്കുകൾ</string>
-    <string name="design_clock_orbit">ഭ്രമണപഥം</string>
+    <string name="design_clock_orbit">ഓർബിറ്റ്</string>
     <string name="design_clock_quiet">ശാന്തം</string>
     <string name="design_clock_fill">നിറയുന്നത്</string>
-    <string name="design_clock_sun">സൂര്യഘടികാരം</string>
+    <string name="design_clock_sun">സൺഡയൽ</string>
     <string name="design_clock_windows">ജനലുകൾ</string>
     <string name="design_clock_stairs">പടികൾ</string>
-    <string name="design_clock_echo">മാറ്റൊലി</string>
+    <string name="design_clock_echo">എക്കോ</string>
     <string name="design_clock_over">മേൽക്കുമേൽ</string>
     <string name="design_clock_line">ഒറ്റ വര</string>
     <string name="design_clock_segments">സെഗ്മെന്റ്</string>
@@ -94,7 +94,7 @@
 
     <!-- Designs: date -->
     <string name="design_date_tearoff">കലണ്ടർ താൾ</string>
-    <string name="design_date_pill">ഗുളിക</string>
+    <string name="design_date_pill">കാപ്സ്യൂൾ</string>
 
     <!-- Designs: star -->
     <string name="design_star_paper">കേരള നക്ഷത്രം</string>
@@ -114,7 +114,7 @@
     <string name="design_photo_torn">കീറിയത്</string>
     <string name="design_photo_pixel">പിക്സൽ</string>
     <string name="design_photo_clock">ഫോട്ടോ ക്ലോക്ക്</string>
-    <string name="design_photo_shape">രൂപം</string>
+    <string name="design_photo_shape">ഷേപ്പ്</string>
 
     <!-- Designs: quote -->
     <string name="design_quote_swiss">സ്വിസ്</string>
@@ -145,7 +145,7 @@
     <string name="design_tide_sea">കടൽ നിറങ്ങൾ</string>
 
     <!-- Designs: ask -->
-    <string name="design_ask_pill">ഗുളിക</string>
+    <string name="design_ask_pill">കാപ്സ്യൂൾ</string>
     <string name="design_ask_leaf">ഇല</string>
 
     <!-- Layouts of the Type clock -->
@@ -157,7 +157,7 @@
     <!-- Kinds of photo clock -->
     <string name="photo_clock_stacked">അക്കങ്ങൾ</string>
     <string name="photo_clock_depth">എന്റെ പിന്നിൽ</string>
-    <string name="photo_clock_behind">പശ്ചാത്തലമില്ലാത്ത ഫോട്ടോ</string>
+    <string name="photo_clock_behind">ബാക്ക്ഗ്രൗണ്ട് ഇല്ലാത്ത ഫോട്ടോ</string>
     <string name="photo_clock_duo">പകുതി ഫോട്ടോ</string>
     <string name="photo_clock_cut">തുളച്ചത്</string>
     <string name="photo_clock_tiles">ടൈലുകൾ</string>
@@ -226,17 +226,17 @@
     <string name="group_days">ആകാശവും ദിവസവും</string>
     <string name="group_handy">ഉപയോഗമുള്ളവ</string>
     <string name="hero_behind">നിങ്ങളുടെ പിന്നിൽ</string>
-    <string name="hero_behind_about">നിങ്ങളുടെ ഫോട്ടോയ്ക്കുള്ളിൽ സമയം</string>
+    <string name="hero_behind_about">സ്വന്തം ഫോട്ടോയിൽ സമയം</string>
     <string name="hero_star">ഈ രാത്രിക്ക് ഒരു നക്ഷത്രം</string>
     <string name="hero_star_about">ഓരോ മിനിറ്റിലും വെളിച്ചം മാറും</string>
-    <string name="hero_loop">ക്ലോക്കിൽ തൂങ്ങി</string>
+    <string name="hero_loop">ലൂപ്പിൽ</string>
     <string name="hero_loop_about">ഓരോ സെക്കൻഡിലും അവൻ പിടി വിടില്ല</string>
     <string name="hero_torn">സ്ക്രീനിൽ ഒട്ടിച്ചത്</string>
-    <string name="hero_torn_about">കൈകൊണ്ട് കീറിയെടുത്ത നിങ്ങളുടെ ഫോട്ടോ</string>
+    <string name="hero_torn_about">കൈകൊണ്ട് കീറിയ ഫോട്ടോ</string>
     <string name="hero_big">വലുതായി പറയൂ</string>
-    <string name="hero_big_about">നിങ്ങളുടെ വാക്കുകൾ, ഏഴ് രീതിയിൽ</string>
+    <string name="hero_big_about">സ്വന്തം വാക്കുകൾ, ഏഴ് രീതിയിൽ</string>
     <string name="hero_day">കാത്തിരിക്കാൻ ഒരു ദിവസം</string>
-    <string name="hero_day_about">അടുത്ത ആഘോഷം, അല്ലെങ്കിൽ നിങ്ങളുടെ ദിവസം</string>
+    <string name="hero_day_about">അടുത്ത ആഘോഷമോ സ്വന്തം ദിവസമോ</string>
     <string name="widgets">വിജറ്റുകൾ</string>
     <string name="about">ആപ്പിനെക്കുറിച്ച്</string>
     <string name="home_more">മുകളിലെ പേരുകളിലും ഓരോ വിജറ്റിനുള്ളിലും ഇനിയും ഡിസൈനുകളുണ്ട്.</string>
@@ -244,7 +244,7 @@
     <string name="ask_write_down">എഴുതി വെക്കൂ</string>
     <string name="ask_anything">എന്തും ചോദിക്കൂ</string>
     <string name="ask_send">ഇവിടെ എഴുതൂ, ഏത് ആപ്പിലേക്കും അയയ്ക്കൂ</string>
-    <string name="on_your_home_screen">നിങ്ങളുടെ ഹോം സ്ക്രീനിൽ</string>
+    <string name="on_your_home_screen">ഹോം സ്ക്രീനിലുള്ളവ</string>
     <string name="tap_to_change">മാറ്റാൻ തൊടൂ</string>
     <string name="change_this">മാറ്റാം: %1$s</string>
 
@@ -255,15 +255,15 @@
     <string name="theme_dark">ഡാർക്ക്</string>
     <string name="language">ഭാഷ</string>
     <string name="language_name">മലയാളം</string>
-    <string name="about_issue">പ്രശ്നമോ നിർദ്ദേശമോ</string>
-    <string name="about_issue_text">എന്തെങ്കിലും ശരിയല്ലേ? പുതിയ ആശയമുണ്ടോ? GitHub-ൽ എന്നോട് പറയൂ.</string>
+    <string name="about_issue">പ്രശ്നം, അഭിപ്രായം</string>
+    <string name="about_issue_text">എന്തെങ്കിലും പ്രശ്നമുണ്ടോ? പുതിയ ആശയമുണ്ടോ? GitHub-ൽ എന്നോട് പറയൂ.</string>
     <string name="about_source">സോഴ്സ് കോഡ്</string>
     <string name="about_source_text">ആപ്പ് എങ്ങനെ ഉണ്ടാക്കി എന്ന് കാണാം. സൗജന്യം, ഓപ്പൺ സോഴ്സ്, GPL-3.0.</string>
     <string name="about_private">സ്വകാര്യം</string>
-    <string name="about_private_text">ഇന്റർനെറ്റില്ല, പരസ്യമില്ല, ട്രാക്കിങ്ങില്ല. ചോദ്യ ബാറിൽ എഴുതുന്നത് ഒരിക്കലും സേവ് ചെയ്യില്ല. നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഫോട്ടോകൾ മാത്രമേ ആപ്പ് കാണൂ. മുകളിലെ രണ്ട് ലിങ്കുകൾ ബ്രൗസറിൽ തുറക്കും.</string>
+    <string name="about_private_text">ഇന്റർനെറ്റില്ല, പരസ്യമില്ല, ട്രാക്കിങ്ങില്ല. ആസ്ക് ബാറിൽ എഴുതുന്നത് ഒരിക്കലും സേവ് ചെയ്യില്ല. നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഫോട്ടോകൾ മാത്രമേ ആപ്പ് കാണൂ. മുകളിലെ രണ്ട് ലിങ്കുകൾ ബ്രൗസറിൽ തുറക്കും.</string>
     <string name="about_battery">ബാറ്ററി അധികം എടുക്കില്ല</string>
     <string name="about_battery_text">വിജറ്റുകൾ മിനിറ്റിൽ ഒരിക്കൽ മാത്രം പുതുക്കും, ഫോണിനെ ഉണർത്തില്ല. ഫോൺ ഈ ആപ്പിനെ ഉറക്കിയാൽ ക്ലോക്കുകൾ നിൽക്കും. അതുകൊണ്ട് ഉറങ്ങുന്ന ആപ്പുകളുടെ പട്ടികയിൽ (sleeping apps) ഇത് ഇടരുത്.</string>
-    <string name="about_version">ചന്ദ്രനെ ഞാൻ തന്നെ പകർത്തിയതാണ്.\nപതിപ്പ് %1$s</string>
+    <string name="about_version">ചന്ദ്രന്റെ വീഡിയോ ഞാൻ തന്നെ എടുത്തതാണ്.\nവേർഷൻ %1$s</string>
     <string name="open_in_browser">ബ്രൗസറിൽ തുറക്കാം</string>
     <string name="back">പിന്നോട്ട്</string>
 
@@ -282,11 +282,11 @@
     <string name="font">ഫോണ്ട്</string>
     <string name="page_design">ഡിസൈൻ</string>
     <string name="size">വലിപ്പം</string>
-    <string name="page_shape">രൂപം</string>
+    <string name="page_shape">ഷേപ്പ്</string>
     <string name="colour">നിറം</string>
     <string name="more">കൂടുതൽ</string>
     <string name="frame">ഫ്രെയിം</string>
-    <string name="layout">ക്രമീകരണം</string>
+    <string name="layout">ലേഔട്ട്</string>
     <string name="pattern">പാറ്റേൺ</string>
     <string name="clock">ക്ലോക്ക്</string>
     <string name="look_of_photo">ഫോട്ടോയുടെ രീതി</string>
@@ -307,11 +307,11 @@
     <string name="colour_first">ഒന്നാം നിറം</string>
     <string name="colour_second">രണ്ടാം നിറം</string>
     <string name="colour_light">വെളിച്ചം</string>
-    <string name="background">പശ്ചാത്തലം</string>
-    <string name="background_solid">കട്ടിയുള്ളത്</string>
+    <string name="background">ബാക്ക്ഗ്രൗണ്ട്</string>
+    <string name="background_solid">സോളിഡ്</string>
     <string name="background_see">സുതാര്യം</string>
     <string name="background_none">വേണ്ട</string>
-    <string name="background_colour">പശ്ചാത്തല നിറം</string>
+    <string name="background_colour">ബാക്ക്ഗ്രൗണ്ട് നിറം</string>
 
     <!-- What a tap on a widget does -->
     <string name="tap_calc">ഹോം സ്ക്രീനിൽ കണക്ക്</string>
@@ -332,7 +332,7 @@
     <string name="tap_camera_what">ക്യാമറ തുറക്കുന്നത്</string>
     <string name="camera_photos">ഫോട്ടോയ്ക്ക്</string>
     <string name="camera_videos">വീഡിയോയ്ക്ക്</string>
-    <string name="tap_change_later">ഈ വിജറ്റ് പിന്നീട് മാറ്റാൻ, ഈ ആപ്പ് തുറന്ന് “നിങ്ങളുടെ ഹോം സ്ക്രീനിൽ” എന്നതിനു താഴെ അതിൽ തൊടൂ.</string>
+    <string name="tap_change_later">ഈ വിജറ്റ് പിന്നീട് മാറ്റാൻ, ഈ ആപ്പ് തുറന്ന് “ഹോം സ്ക്രീനിലുള്ളവ” എന്നതിനു താഴെ അതിൽ തൊടൂ.</string>
 
     <!-- More settings -->
     <string name="loop_hand">അവൻ പിടിക്കുന്നത്</string>
@@ -355,11 +355,11 @@
     <string name="reflection_about">വെള്ളത്തിൽ തലകീഴായി കാണുന്ന നക്ഷത്രം. സാധാരണ നക്ഷത്രത്തിന്റെ താഴെ വെക്കൂ.</string>
     <string name="show_phase">ചന്ദ്രകലയുടെ പേര് കാണിക്കുക</string>
     <string name="glow">തിളക്കം</string>
-    <string name="glow_about">ചന്ദ്രൻ തിളങ്ങാൻ, പശ്ചാത്തലം “വേണ്ട” എന്നാക്കൂ.</string>
+    <string name="glow_about">ചന്ദ്രൻ തിളങ്ങാൻ, ബാക്ക്ഗ്രൗണ്ട് “വേണ്ട” എന്നാക്കൂ.</string>
     <string name="cool_light">തണുത്ത വെളിച്ചം</string>
     <string name="seen_from">കാണുന്നത് എവിടെ നിന്ന്</string>
-    <string name="north">ഉത്തരാർദ്ധഗോളം</string>
-    <string name="south">ദക്ഷിണാർദ്ധഗോളം</string>
+    <string name="north">വടക്കൻ പകുതി</string>
+    <string name="south">തെക്കൻ പകുതി</string>
     <string name="time">സമയം</string>
     <string name="hours_12">12 മണിക്കൂർ</string>
     <string name="hours_24">24 മണിക്കൂർ</string>
@@ -423,14 +423,14 @@
     <string name="paint_front">മുന്നിലുള്ളത് അടയാളപ്പെടുത്തുക</string>
     <string name="remove">ഒഴിവാക്കാം</string>
     <string name="remove_photo">ഈ ഫോട്ടോ ഒഴിവാക്കാം</string>
-    <string name="choose_photos">ഫോട്ടോകൾ തിരഞ്ഞെടുക്കാം</string>
+    <string name="choose_photos">ഫോട്ടോ ചേർക്കാം</string>
     <string name="photos_private">നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഫോട്ടോകൾ മാത്രമേ ആപ്പ് കാണൂ. അവ നിങ്ങളുടെ ഫോണിൽ തന്നെ ഇരിക്കും.</string>
     <string name="next_photo">അടുത്ത ഫോട്ടോ</string>
     <string name="every_day">ഓരോ ദിവസവും</string>
     <string name="every_hour">ഓരോ മണിക്കൂറിലും</string>
-    <string name="cut_out_already">ഈ ചിത്രത്തിന് പശ്ചാത്തലമില്ല, അതുകൊണ്ട് ക്ലോക്ക് തനിയെ പിന്നിലേക്ക് പോകും. ഒന്നും അടയാളപ്പെടുത്തേണ്ട.</string>
-    <string name="keep_background">പശ്ചാത്തലം നിലനിർത്തുക</string>
-    <string name="cut_out_how">ക്ലോക്കിനു മുന്നിൽ നിൽക്കാൻ, പശ്ചാത്തലമില്ലാത്ത ഫോട്ടോ വേണം. പല ഗാലറി ആപ്പുകളിലും ആളുടെ മേൽ അമർത്തിപ്പിടിച്ചാൽ ആളെ മാത്രം പുതിയ ചിത്രമായി സേവ് ചെയ്യാം. എന്നിട്ട് ആ ചിത്രം ഇവിടെ തിരഞ്ഞെടുക്കൂ.</string>
+    <string name="cut_out_already">ഈ ചിത്രത്തിന് ബാക്ക്ഗ്രൗണ്ട് ഇല്ല, അതുകൊണ്ട് ക്ലോക്ക് തനിയെ പിന്നിലേക്ക് പോകും. ഒന്നും അടയാളപ്പെടുത്തേണ്ട.</string>
+    <string name="keep_background">ബാക്ക്ഗ്രൗണ്ട് നിലനിർത്തുക</string>
+    <string name="cut_out_how">ക്ലോക്കിനു മുന്നിൽ നിൽക്കാൻ, ബാക്ക്ഗ്രൗണ്ട് ഇല്ലാത്ത ഫോട്ടോ വേണം. പല ഗാലറി ആപ്പുകളിലും ആളുടെ മേൽ അമർത്തിപ്പിടിച്ചാൽ ആളെ മാത്രം പുതിയ ചിത്രമായി സേവ് ചെയ്യാം. എന്നിട്ട് ആ ചിത്രം ഇവിടെ തിരഞ്ഞെടുക്കൂ.</string>
     <string name="words_on_stamp">സ്റ്റാമ്പിലെ വാക്കുകൾ</string>
     <string name="words_under_photo">ഫോട്ടോയ്ക്കു താഴെയുള്ള വാക്കുകൾ</string>
     <string name="paint_front_now">മുന്നിലുള്ളത് അടയാളപ്പെടുത്താം</string>
@@ -469,7 +469,7 @@
     <string name="day_new_year">പുതുവർഷം</string>
     <string name="day_christmas">ക്രിസ്മസ്</string>
     <string name="day_own">എന്റെ സ്വന്തം ദിവസം</string>
-    <string name="day_since">കഴിഞ്ഞ ദിവസങ്ങൾ</string>
+    <string name="day_since">എത്ര ദിവസമായി</string>
     <string name="day_next_title">കാത്തിരിക്കാൻ എപ്പോഴും എന്തെങ്കിലും</string>
     <string name="day_next_about">പുതുവർഷം, വാലന്റൈൻസ് ഡേ, ഈസ്റ്റർ, ഹാലോവീൻ, ക്രിസ്മസ്. ഒന്നു കഴിഞ്ഞാൽ അടുത്തതിലേക്ക് തനിയെ എണ്ണിത്തുടങ്ങും.</string>
     <string name="day_since_name">പേര്, ഉദാ: എന്റെ പുതിയ ജോലി</string>
