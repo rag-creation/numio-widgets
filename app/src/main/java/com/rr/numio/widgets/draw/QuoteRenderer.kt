@@ -10,13 +10,13 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import androidx.core.graphics.ColorUtils
+import com.rr.numio.widgets.Dates
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.Now
 import com.rr.numio.widgets.Quote
 import com.rr.numio.widgets.Quotes
 import com.rr.numio.widgets.R
 import java.text.BreakIterator
-import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -296,7 +296,7 @@ object QuoteRenderer {
         lines.forEachIndexed { i, s -> c.drawText(s, pad, head + pitch * (i + 1) - p.textSize * 0.05f, p) }
         // The heading: whose words, and the day
         val small = text(context, R.font.courier_prime, 19f, ink, Paint.Align.RIGHT)
-        val day = SimpleDateFormat("d MMM", Locale.getDefault()).format(Now.date())
+        val day = Dates.of("d MMM")
         c.drawText(day, board.w - pad, head - 13f, small)
         if (quote.by.isNotEmpty()) {
             val room2 = board.w - 2 * pad - small.measureText(day) - 14f

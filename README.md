@@ -71,17 +71,17 @@ Bundled in the app. Their licences are in the [licenses](licenses/) folder:
 
 - [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) by Font Diner (Apache License 2.0)
 - [Bangers](https://fonts.google.com/specimen/Bangers) by Vernon Adams (SIL OFL 1.1)
-- [Baloo 2](https://fonts.google.com/specimen/Baloo+2) by Ek Type (SIL OFL 1.1), ExtraBold, Latin subset
+- [Baloo 2](https://fonts.google.com/specimen/Baloo+2) by Ek Type (SIL OFL 1.1), ExtraBold, Latin and other European letters
 - [Fraunces](https://fonts.google.com/specimen/Fraunces) by Undercase Type (SIL OFL 1.1), Bold, Latin subset
-- [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond) by Christian Thalmann (SIL OFL 1.1), Bold, Latin subset
+- [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond) by Christian Thalmann (SIL OFL 1.1), Bold, Latin and other European letters
 - [DM Serif Display](https://fonts.google.com/specimen/DM+Serif+Display) by Colophon Foundry (SIL OFL 1.1), Latin and other European letters
-- [Anton](https://fonts.google.com/specimen/Anton) by Vernon Adams (SIL OFL 1.1), Latin subset
-- [Rubik Mono One](https://fonts.google.com/specimen/Rubik+Mono+One) by Hubert and Fischer (SIL OFL 1.1), Latin subset
-- [Bungee](https://fonts.google.com/specimen/Bungee) by David Jonathan Ross (SIL OFL 1.1), Latin subset
+- [Anton](https://fonts.google.com/specimen/Anton) by Vernon Adams (SIL OFL 1.1), Latin and other European letters
+- [Rubik Mono One](https://fonts.google.com/specimen/Rubik+Mono+One) by Hubert and Fischer (SIL OFL 1.1), Latin and other European letters
+- [Bungee](https://fonts.google.com/specimen/Bungee) by David Jonathan Ross (SIL OFL 1.1), Latin and other European letters
 - [Pirata One](https://fonts.google.com/specimen/Pirata+One) by Rodrigo Fuenzalida and Nicolas Massi (SIL OFL 1.1)
 - [Joti One](https://fonts.google.com/specimen/Joti+One) by Eduardo Tunni (SIL OFL 1.1)
 - [Moirai One](https://fonts.google.com/specimen/Moirai+One) by Jiyeon Park (SIL OFL 1.1), Latin subset
-- [Chokokutai](https://fonts.google.com/specimen/Chokokutai) by Font Zone 108 (SIL OFL 1.1), Latin subset
+- [Chokokutai](https://fonts.google.com/specimen/Chokokutai) by Font Zone 108 (SIL OFL 1.1), Latin and other European letters
 - [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) by CodeMan38 (SIL OFL 1.1)
 - [Inter Tight](https://fonts.google.com/specimen/Inter+Tight) by The Inter Project Authors (SIL OFL 1.1), one weight, Latin subset
 - [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) by The Instrument Serif Project Authors (SIL OFL 1.1), Latin subset
@@ -115,7 +115,8 @@ The rules for AI helpers are in [AGENTS.md](AGENTS.md).
 
 **Translating:** the text of the app is in [strings.xml](app/src/main/res/values/strings.xml). Copy it to a folder for your
 language, like `values-de`, change only the text between the tags, and open a pull request. You can also do only a part:
-the rest stays in English. The words that are drawn inside the widgets can't be translated yet.
+the rest stays in English. The days and
+months follow the phone's language by themselves. Other words that are drawn inside the widgets can't be translated yet.
 
 ## 📄 License
 

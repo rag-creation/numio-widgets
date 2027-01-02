@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import com.rr.numio.widgets.Dates
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.Now
 import com.rr.numio.widgets.R
@@ -105,7 +106,7 @@ object ClockRenderer {
         val minute: Int = now.get(Calendar.MINUTE)
         val hh = hour.toString().padStart(2, '0')
         val mm = minute.toString().padStart(2, '0')
-        fun date(pattern: String): String = SimpleDateFormat(pattern, Locale.ENGLISH).format(now.time)
+        fun date(pattern: String): String = Dates.of(pattern, now.time)
         fun type(font: Int, size: Float, color: Int, align: Paint.Align = Paint.Align.CENTER) =
             text(context, font, size, color, align, shadow)
     }
@@ -189,7 +190,8 @@ object ClockRenderer {
     // ── Words ───────────────────────────────────────────────────────────────
     private fun words(f: Face) = with(f) {
         val lines = Words.number(hour).mapIndexed { i, s -> (if (i == 0) Words.capital(s) else s) to ink } + Words.minutes(minute).map { it to color }
-        wordLines(context, board, lines, if (small) null else date("EEEE, d MMMM"), ink, shadow)
+        wordLines(context, board, lines, // The words are English, so the date is too
+            if (small) null else SimpleDateFormat("EEEE, d MMMM", Locale.ENGLISH).format(now.time), ink, shadow)
     }
 
     // ── Orbit ───────────────────────────────────────────────────────────────
@@ -203,7 +205,9 @@ object ClockRenderer {
         c.drawText("$hour:$mm", 0f, middle(p, if (small) 0f else -8f), p)
         if (!small) {
             val d = text(context, R.font.baloo2_extrabold, 22f, on, Paint.Align.CENTER)
-            c.drawText(date("EEE d"), 0f, 44f, d)
+            val day = date("EEE") + " " + date("d")
+            fitWidth(d, day, 124f)
+            c.drawText(day, 0f, 44f, d)
         }
         val a = Math.toRadians(minute * 6.0)
         c.drawCircle(sin(a).toFloat() * 118f, -cos(a).toFloat() * 118f, 17f, fill(ink, shadow))
@@ -226,7 +230,9 @@ object ClockRenderer {
         val left = 34f
         c.drawText("$hour:$mm", left - 4f, h - 40f, p)
         val d = fill(faint(ink, 190), shadow).apply { typeface = Typeface.create("sans-serif", Typeface.NORMAL); textSize = 27f }
-        c.drawText(date("EEEE"), left, 62f, Paint(d).apply { color = this@with.color; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
+        val name = Paint(d).apply { color = this@with.color; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+        fitWidth(name, date("EEEE"), w - 2 * left); fitWidth(d, date("d MMMM"), w - 2 * left)
+        c.drawText(date("EEEE"), left, 62f, name)
         c.drawText(date("d MMMM"), left, 97f, d)
     }
 }

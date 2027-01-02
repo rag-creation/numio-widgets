@@ -244,7 +244,7 @@ object BloomRenderer {
             typeface = dateFont; color = ink; textSize = 24f; textAlign = Paint.Align.CENTER
             letterSpacing = .17f; fontFeatureSettings = "'lnum'"
         }.shadowed()
-        while (d.measureText(date) > 340f && d.textSize > 12f) d.textSize *= .95f
+        while (d.measureText(date) > 318f && d.textSize > 12f) d.textSize *= .95f
         canvas.drawText(date, 600f, 276f, d)
     }
 }
