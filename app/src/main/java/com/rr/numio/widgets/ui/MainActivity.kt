@@ -274,7 +274,7 @@ private fun Heroes(minute: Long, width: Dp? = null) {
     val narrow = width != null && width < 300.dp
     val left = if (narrow) 22.dp else 34.dp
     val right = if (narrow) 12.dp else 26.dp
-    HorizontalPager(pager, contentPadding = PaddingValues(start = 16.dp, end = 44.dp), pageSize = if (width == null) PageSize.Fill else PageSize.Fixed(width), pageSpacing = GAP) { page ->
+    HorizontalPager(pager, contentPadding = PaddingValues(start = 16.dp, end = 44.dp), pageSize = if (width == null) PageSize.Fill else PageSize.Fixed(width), pageSpacing = GAP, verticalAlignment = Alignment.Top) { page ->
         val hero = list[page]
         val ink = Color(inkOn(hero.back.toArgb()))
         Column(
