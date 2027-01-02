@@ -1,5 +1,7 @@
 package com.rr.numio.widgets.ui
 
+import com.rr.numio.widgets.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +43,7 @@ internal fun DayChoice(look: Look, minute: Long, onChange: (Look) -> Unit) {
     val date = Countdown.date(look) ?: LocalDate.now()
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // Real small countdowns to choose from, each in its own colour
-        val days = listOf(Countdown.NEXT to "Next celebration", Countdown.NEW_YEAR to "New Year", Countdown.CHRISTMAS to "Christmas", "own" to "My own day", "since" to "Days since")
+        val days = listOf(Countdown.NEXT to R.string.day_next, Countdown.NEW_YEAR to R.string.day_new_year, Countdown.CHRISTMAS to R.string.day_christmas, "own" to R.string.day_own, "since" to R.string.day_since)
         val backs = listOf(0xFF1F3A8A, 0xFF4A3B73, 0xFF7A2E2A, 0xFF24452F, 0xFF191815).map { it.toInt() }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             days.indices.chunked(2).forEach { row ->
@@ -56,7 +58,7 @@ internal fun DayChoice(look: Look, minute: Long, onChange: (Look) -> Unit) {
                                 else -> it.copy(day = key)
                             }
                         }
-                        Picture(shown, label, key == chosen, minute, Modifier.weight(1f), ratio = 1.12f) {
+                        Picture(shown, stringResource(label), key == chosen, minute, Modifier.weight(1f), ratio = 1.12f) {
                             if (key != "own" && key != "since") onChange(look.copy(day = key, since = false))
                             else if (key != chosen) {
                                 val today = LocalDate.now()
@@ -72,17 +74,17 @@ internal fun DayChoice(look: Look, minute: Long, onChange: (Look) -> Unit) {
             }
         }
         if (look.day == Countdown.NEXT) Panel {
-            Text("Always something to look forward to", fontFamily = Serif, fontSize = 25.sp, lineHeight = 29.sp, color = MaterialTheme.colorScheme.onBackground)
-            Hint("New Year, Valentine's Day, Easter, Halloween and Christmas. When one is over, it counts to the next one by itself.")
+            Text(stringResource(R.string.day_next_title), fontFamily = Serif, fontSize = 25.sp, lineHeight = 29.sp, color = MaterialTheme.colorScheme.onBackground)
+            Hint(stringResource(R.string.day_next_about))
         }
         if (own) Panel {
             OutlinedTextField(
                 look.title, { onChange(look.copy(title = it.take(Countdown.LONGEST_TITLE))) },
-                singleLine = true, label = { Text(if (since) "Name, like My new job" else "Name, like Mum's birthday") }, modifier = Modifier.fillMaxWidth()
+                singleLine = true, label = { Text(if (since) stringResource(R.string.day_since_name) else stringResource(R.string.day_own_name)) }, modifier = Modifier.fillMaxWidth()
             )
             PanelButton(date.format(DateTimeFormatter.ofPattern("d MMMM yyyy"))) { picking = true }
-            if (!since) Toggle("Every year", look.yearly) { onChange(look.copy(yearly = it)) }
-            if (!since && look.yearly) Text("For days that keep the same date. Eid and Diwali move, so set those again each year.",
+            if (!since) Toggle(stringResource(R.string.every_year), look.yearly) { onChange(look.copy(yearly = it)) }
+            if (!since && look.yearly) Text(stringResource(R.string.every_year_about),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -104,9 +106,9 @@ internal fun DayChoice(look: Look, minute: Long, onChange: (Look) -> Unit) {
                         onChange(look.copy(day = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()))
                     }
                     picking = false
-                }) { Text("Use") }
+                }) { Text(stringResource(R.string.use)) }
             },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) } }
         ) { DatePicker(state) }
     }
 }

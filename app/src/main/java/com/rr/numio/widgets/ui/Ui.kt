@@ -1,5 +1,6 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
@@ -48,7 +49,7 @@ internal fun BackButton(onClick: () -> Unit) = Box(
     modifier = Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
 ) {
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-        Icon(painterResource(R.drawable.ic_back), "Back", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(24.dp))
+        Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back), tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(24.dp))
     }
 }
 

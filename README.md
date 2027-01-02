@@ -113,6 +113,10 @@ The arrows in the app are based on [Feather](https://github.com/feathericons/fea
 Issues and pull requests are welcome. If AI helped you, please say so, and test on a real phone first.
 The rules for AI helpers are in [AGENTS.md](AGENTS.md).
 
+**Translating:** the text of the app is in [strings.xml](app/src/main/res/values/strings.xml). Copy it to a folder for your
+language, like `values-de`, change only the text between the tags, and open a pull request. You can also do only a part:
+the rest stays in English. The words that are drawn inside the widgets can't be translated yet.
+
 ## 📄 License
 
 GPL-3.0, see [LICENSE](LICENSE)

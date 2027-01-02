@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "Battery, petals" instead of "Battery, Petals". Set to false in a language where names keep their capital, like German. -->
+    <bool name="small_design_names">true</bool>
+</resources>

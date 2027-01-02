@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- To translate the app, copy this file to a folder for your language, like values-de or values-pt-rBR,
+         and change only the text between the tags. Keep %1$s, %1$d and \n: the app puts a name or a number there, or a new line.
+         The names of designs, colours and pages stand on small buttons, so short words are best. -->
+
+    <!-- The widgets, as the phone shows them in its own list -->
     <string name="widget_poster">Poster clock</string>
     <string name="widget_poster_about">Hand-drawn clocks with the day and date</string>
     <string name="widget_type">Type clock</string>
@@ -36,4 +41,483 @@
     <string name="widget_tide_about">A small game where you move the sea, with your best run on the widget</string>
     <string name="widget_ask">Ask bar</string>
     <string name="widget_ask_about">Write something and send it to any app, or open your favourite apps</string>
+
+    <!-- Shapes of a widget -->
+    <string name="shape_fill">Fill the space</string>
+    <string name="shape_square">Square</string>
+    <string name="shape_circle">Circle</string>
+    <string name="shape_flower">Flower</string>
+    <string name="shape_leaf">Leaf</string>
+
+    <!-- Designs: poster -->
+    <string name="design_poster_sketch">Sketch</string>
+    <string name="design_poster_bubble">Bubble</string>
+    <string name="design_poster_bloom">Bloom</string>
+    <string name="design_poster_sadhya">Sadhya</string>
+    <string name="design_poster_marker">Marker</string>
+    <string name="design_poster_bold">Bold</string>
+
+    <!-- Designs: clock -->
+    <string name="design_clock_dial">Dial</string>
+    <string name="design_clock_loop">In the loop</string>
+    <string name="design_clock_split">Split</string>
+    <string name="design_clock_giant">Giant</string>
+    <string name="design_clock_words">Words</string>
+    <string name="design_clock_orbit">Orbit</string>
+    <string name="design_clock_quiet">Quiet</string>
+    <string name="design_clock_fill">Fill up</string>
+    <string name="design_clock_sun">Sundial</string>
+    <string name="design_clock_windows">Windows</string>
+    <string name="design_clock_stairs">Stairs</string>
+    <string name="design_clock_echo">Echo</string>
+    <string name="design_clock_over">Overprint</string>
+    <string name="design_clock_line">One line</string>
+    <string name="design_clock_segments">Segments</string>
+    <string name="design_clock_led">LED board</string>
+    <string name="design_clock_pocket">Pocket game</string>
+    <string name="design_clock_bricks">Bricks</string>
+
+    <!-- Designs: battery -->
+    <string name="design_battery_cell">Cell</string>
+    <string name="design_battery_stand">Standing</string>
+    <string name="design_battery_side">On its side</string>
+    <string name="design_battery_tank">Tank</string>
+    <string name="design_battery_dots">Hundred dots</string>
+    <string name="design_battery_petals">Petals</string>
+    <string name="design_battery_ring">Ring</string>
+    <string name="design_battery_words">Words</string>
+    <string name="design_battery_symbol">Symbol</string>
+
+    <!-- Designs: moon -->
+    <string name="design_moon_photo">Photo</string>
+    <string name="design_moon_drawn">Drawn</string>
+    <string name="design_moon_dots">Dots</string>
+
+    <!-- Designs: year -->
+    <string name="design_year_garden">Garden</string>
+
+    <!-- Designs: date -->
+    <string name="design_date_tearoff">Tear-off</string>
+    <string name="design_date_pill">Pill</string>
+
+    <!-- Designs: star -->
+    <string name="design_star_paper">Kerala star</string>
+    <string name="design_star_burst">Many points</string>
+    <string name="design_star_pixel">Pixel star</string>
+
+    <!-- Designs: countdown -->
+    <string name="design_countdown_fireworks">Fireworks</string>
+    <string name="design_countdown_pookalam">Pookalam</string>
+    <string name="design_countdown_flip">Flip board</string>
+    <string name="design_countdown_words">Words</string>
+    <string name="design_countdown_score">High score</string>
+
+    <!-- Designs: photo -->
+    <string name="design_photo_stamp">Stamp</string>
+    <string name="design_photo_film">Film</string>
+    <string name="design_photo_torn">Torn</string>
+    <string name="design_photo_pixel">Pixel</string>
+    <string name="design_photo_clock">Photo clock</string>
+    <string name="design_photo_shape">Shape</string>
+
+    <!-- Designs: quote -->
+    <string name="design_quote_swiss">Swiss</string>
+    <string name="design_quote_editorial">Editorial</string>
+    <string name="design_quote_cutout">Cut-out</string>
+    <string name="design_quote_labels">Labels</string>
+    <string name="design_quote_card">Index card</string>
+    <string name="design_quote_cinema">Cinema</string>
+    <string name="design_quote_big">Big type</string>
+
+    <!-- Designs: mute -->
+    <string name="design_mute_speaker">Speaker</string>
+
+    <!-- Designs: camera -->
+    <string name="design_camera_camera">Camera</string>
+
+    <!-- Designs: torch -->
+    <string name="design_torch_torch">Flashlight</string>
+
+    <!-- Designs: alarm -->
+    <string name="design_alarm_alarm">Alarm clock</string>
+
+    <!-- Designs: calc -->
+    <string name="design_calc_keys">Keys</string>
+
+    <!-- Designs: tide -->
+    <string name="design_tide_ink">Ink</string>
+    <string name="design_tide_sea">Sea colours</string>
+
+    <!-- Designs: ask -->
+    <string name="design_ask_pill">Pill</string>
+    <string name="design_ask_leaf">Leaf</string>
+
+    <!-- Fonts of the Type clock and the photo clock -->
+    <string name="font_joti">Joti</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_moirai">Moirai</string>
+    <string name="font_pirata">Pirata</string>
+    <string name="font_tall">Tall</string>
+    <string name="font_mono">Mono</string>
+    <string name="font_block">Block</string>
+    <string name="font_choko">Choko</string>
+    <string name="font_pixel">Pixel</string>
+    <string name="font_tube">Tube</string>
+    <string name="font_slim">Slim</string>
+    <string name="font_frame">Frame</string>
+    <string name="font_inline">Inline</string>
+    <string name="font_hollow">Hollow</string>
+    <string name="font_soft">Soft</string>
+    <string name="font_bodoni">Bodoni</string>
+    <string name="font_deco">Deco</string>
+    <string name="font_retro">Retro</string>
+    <string name="font_lines">Lines</string>
+    <string name="font_round">Round</string>
+    <string name="font_plain">Plain</string>
+    <string name="font_wide">Wide</string>
+    <string name="font_marker">Marker</string>
+
+    <!-- Layouts of the Type clock -->
+    <string name="layout_type_stacked">Stacked</string>
+    <string name="layout_type_side">Side date</string>
+    <string name="layout_type_badge">Badge</string>
+    <string name="layout_type_water">Water reflection</string>
+
+    <!-- Kinds of photo clock -->
+    <string name="photo_clock_stacked">Digits</string>
+    <string name="photo_clock_depth">Behind me</string>
+    <string name="photo_clock_behind">Cut-out photo</string>
+    <string name="photo_clock_duo">Half photo</string>
+    <string name="photo_clock_cut">Cut through</string>
+    <string name="photo_clock_tiles">Tiles</string>
+    <string name="photo_clock_dial">Dial</string>
+
+    <!-- Looks of the photo in a photo clock -->
+    <string name="photo_look_plain">Photo</string>
+    <string name="photo_look_two">Two colours</string>
+    <string name="photo_look_blinds">Blinds</string>
+
+    <!-- Patterns of the Big type quote -->
+    <string name="pattern_stacked">Plain</string>
+    <string name="pattern_stripes">Stripes</string>
+    <string name="pattern_dots">Dots</string>
+    <string name="pattern_waves">Waves</string>
+    <string name="pattern_checks">Checks</string>
+    <string name="pattern_mixed">Mixed</string>
+
+    <!-- What the Mute widget turns off -->
+    <string name="sound_everything">Everything</string>
+    <string name="sound_ringtone">Ringtone</string>
+    <string name="sound_media">Music and videos</string>
+
+    <!-- Short messages -->
+    <string name="toast_silent">Your phone is on full silent. Use its volume buttons first.</string>
+    <string name="toast_no_light">This phone has no flashlight.</string>
+    <string name="toast_camera_busy">The camera is in use. Close it first.</string>
+    <string name="toast_light_stuck">The flashlight doesn\'t answer.</string>
+    <string name="toast_copied">Copied. Paste it in %1$s</string>
+    <string name="toast_no_pin">Hold an empty spot on your home screen, then pick Widgets</string>
+
+    <!-- Read aloud by TalkBack for the widgets on the home screen -->
+    <string name="say_calc">Calculator, %1$s</string>
+    <string name="say_calc_problem">Calculator, %1$s. %2$s</string>
+    <string name="say_calc_equals">Calculator, %1$s equals %2$s</string>
+    <string name="say_moon">%1$s, %2$d percent lit</string>
+    <string name="say_year">Day %1$d of %2$d</string>
+    <string name="your_photo">Your photo</string>
+    <string name="say_sound">Sound</string>
+    <string name="say_muted">%1$s muted</string>
+    <string name="say_sound_on">%1$s on</string>
+    <string name="say_light_on">Flashlight on</string>
+    <string name="say_light_off">Flashlight off</string>
+    <string name="say_film">Film a video</string>
+    <string name="say_alarm">Next alarm %1$s %2$s</string>
+    <string name="say_no_alarm">No alarm</string>
+    <string name="say_tide">Play TIDE</string>
+    <string name="say_tide_best">Play TIDE, best %1$d metres</string>
+    <string name="ask_or_write">Ask or write</string>
+    <string name="say_open">Open %1$s</string>
+    <string name="say_battery_unknown">Battery level not available</string>
+    <string name="say_battery_charging">Battery %1$d percent, charging</string>
+    <string name="say_battery">Battery %1$d percent</string>
+
+    <!-- First page -->
+    <string name="group_best">Best</string>
+    <string name="group_clocks">Clocks</string>
+    <string name="group_photos">Photos</string>
+    <string name="group_words">Quotes</string>
+    <string name="group_days">Sky and days</string>
+    <string name="group_handy">Handy</string>
+    <string name="hero_behind">Behind you</string>
+    <string name="hero_behind_about">The time inside your own photo</string>
+    <string name="hero_star">A star for tonight</string>
+    <string name="hero_star_about">Its light changes every minute</string>
+    <string name="hero_loop">In the loop</string>
+    <string name="hero_loop_about">He holds on, every second of the day</string>
+    <string name="hero_torn">Taped to your screen</string>
+    <string name="hero_torn_about">Your photo, torn out by hand</string>
+    <string name="hero_big">Say it big</string>
+    <string name="hero_big_about">Your own words, set seven ways</string>
+    <string name="hero_day">Something to look forward to</string>
+    <string name="hero_day_about">The next celebration, or your own day</string>
+    <string name="kind_and_design">%1$s, %2$s</string>
+    <string name="widgets">Widgets</string>
+    <string name="about">About</string>
+    <string name="home_more">There are more designs under the names above, and inside every widget.</string>
+    <string name="choose">Choose</string>
+    <string name="ask_write_down">Write it down</string>
+    <string name="ask_anything">Ask anything</string>
+    <string name="ask_send">Write here, send it to any app</string>
+    <string name="on_your_home_screen">On your home screen</string>
+    <string name="tap_to_change">Tap to change</string>
+    <string name="change_this">Change %1$s</string>
+
+    <!-- About page -->
+    <string name="about_title">Widgets by Numio</string>
+    <string name="theme">Theme</string>
+    <string name="same_as_phone">Same as phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="about_issue">Issue or suggestion</string>
+    <string name="about_issue_text">Something is wrong, or you have an idea? Tell me on GitHub.</string>
+    <string name="about_source">Source code</string>
+    <string name="about_source_text">See how the app is made. Free and open source, GPL-3.0.</string>
+    <string name="about_private">Private</string>
+    <string name="about_private_text">No internet, no ads, no tracking. What you type in the Ask bar is never saved. The app sees only the photos you choose. The two links above open in your browser.</string>
+    <string name="about_battery">Easy on the battery</string>
+    <string name="about_battery_text">Widgets redraw once a minute and never wake the phone. If your phone puts this app to sleep, the clocks stop, so keep it out of your phone\'s list of sleeping apps.</string>
+    <string name="about_version">I filmed the moon myself.\nVersion %1$s</string>
+    <string name="open_in_browser">Open in your browser</string>
+    <string name="back">Back</string>
+
+    <!-- Settings of a widget -->
+    <string name="add">Add</string>
+    <string name="save">Save</string>
+    <string name="wallpaper_colour">Colourful wallpaper</string>
+    <string name="wallpaper_dark">Dark wallpaper</string>
+    <string name="wallpaper_light">Light wallpaper</string>
+    <string name="preview">Preview</string>
+    <string name="page_photo">Photo</string>
+    <string name="page_words">Words</string>
+    <string name="page_day">Day</string>
+    <string name="page_tap">Tap</string>
+    <string name="apps">Apps</string>
+    <string name="font">Font</string>
+    <string name="page_design">Design</string>
+    <string name="size">Size</string>
+    <string name="page_shape">Shape</string>
+    <string name="colour">Colour</string>
+    <string name="more">More</string>
+    <string name="frame">Frame</string>
+    <string name="layout">Layout</string>
+    <string name="pattern">Pattern</string>
+    <string name="clock">Clock</string>
+    <string name="look_of_photo">Look of the photo</string>
+
+    <!-- What a colour is for -->
+    <string name="colour_hours">Hours</string>
+    <string name="colour_minutes">Minutes</string>
+    <string name="colour_sun">Sun and moon</string>
+    <string name="colour_time">Time</string>
+    <string name="colour_stairs">Stairs</string>
+    <string name="colour_past">Past minutes</string>
+    <string name="colour_now">Time now</string>
+    <string name="colour_dot">Dot</string>
+    <string name="colour_line">Line</string>
+    <string name="colour_console">Console</string>
+    <string name="colour_paddle">Paddle</string>
+    <string name="colour_paper">Paper</string>
+    <string name="colour_first">First colour</string>
+    <string name="colour_second">Second colour</string>
+    <string name="colour_light">Light</string>
+    <string name="background">Background</string>
+    <string name="background_solid">Solid</string>
+    <string name="background_see">See-through</string>
+    <string name="background_none">None</string>
+    <string name="background_colour">Background colour</string>
+
+    <!-- What a tap on a widget does -->
+    <string name="tap_calc">Sums on your home screen</string>
+    <string name="tap_alarm">Your next alarm, by itself</string>
+    <string name="tap_tide">Move the sea, not the boat</string>
+    <string name="tap_torch">One tap for light</string>
+    <string name="tap_mute">One tap for quiet</string>
+    <string name="tap_camera">One tap for a photo</string>
+    <string name="tap_calc_keys">Tap the keys to do a sum, right on your home screen. ( ) opens a bracket and closes it again. Each calculator remembers its own sum.</string>
+    <string name="tap_calc_change">To change this widget later, tap the number above the keys.</string>
+    <string name="tap_alarm_about">A tap opens your clock app. The alarm you set there shows up here by itself.</string>
+    <string name="tap_tide_about">A tap opens the game. Hold to raise the water, let go to lower it. Your best run stays on the widget.</string>
+    <string name="tap_torch_about">A tap turns the light on, and another tap turns it off. The widget is bright while the light is on.</string>
+    <string name="tap_mute_what">Turns off and on</string>
+    <string name="tap_mute_media">Music, videos and games go quiet. The phone still rings. Alarms always ring.</string>
+    <string name="tap_mute_ringtone">The phone vibrates instead of ringing. Music and videos still play. Alarms always ring.</string>
+    <string name="tap_mute_all">Music, videos and games go quiet, and the phone vibrates instead of ringing. Alarms always ring.</string>
+    <string name="tap_camera_what">Opens the camera for</string>
+    <string name="camera_photos">Photos</string>
+    <string name="camera_videos">Videos</string>
+    <string name="tap_change_later">To change this widget later, open this app and tap it under “On your home screen”.</string>
+
+    <!-- More settings -->
+    <string name="loop_hand">He holds on to</string>
+    <string name="loop_second">Second hand</string>
+    <string name="loop_minute">Minute hand</string>
+    <string name="loop_second_about">He goes around once a minute, with a new pose every second.</string>
+    <string name="loop_minute_about">He hangs, walks and climbs, with a new pose every minute.</string>
+    <string name="one_colour_icons">One-colour icons</string>
+    <string name="levels">Levels</string>
+    <string name="levels_about">A new level every 30 days.</string>
+    <string name="bars">Bars</string>
+    <string name="bars_thin">Thin</string>
+    <string name="bars_normal">Normal</string>
+    <string name="bars_bold">Bold</string>
+    <string name="slanted">Slanted</string>
+    <string name="show_date">Show the date</string>
+    <string name="outline_digits">Outline digits</string>
+    <string name="show_time">Show the time</string>
+    <string name="reflection">Reflection for water</string>
+    <string name="reflection_about">The star upside down in water. Put it under a normal star.</string>
+    <string name="show_phase">Show the phase name</string>
+    <string name="glow">Glow</string>
+    <string name="glow_about">For a glowing moon, set the background to None.</string>
+    <string name="cool_light">Cool light</string>
+    <string name="seen_from">Seen from</string>
+    <string name="north">Northern half</string>
+    <string name="south">Southern half</string>
+    <string name="time">Time</string>
+    <string name="hours_12">12-hour</string>
+    <string name="hours_24">24-hour</string>
+
+    <!-- Names of the colours -->
+    <string name="colour_name_amber">Amber</string>
+    <string name="colour_name_lamplight">Lamplight</string>
+    <string name="colour_name_red">Red</string>
+    <string name="colour_name_coral">Coral</string>
+    <string name="colour_name_pink">Pink</string>
+    <string name="colour_name_lavender">Lavender</string>
+    <string name="colour_name_cobalt">Cobalt</string>
+    <string name="colour_name_moonlight">Moonlight</string>
+    <string name="colour_name_teal">Teal</string>
+    <string name="colour_name_leaf_green">Leaf green</string>
+    <string name="colour_name_cream">Cream</string>
+    <string name="colour_name_white">White</string>
+    <string name="colour_name_ink">Ink</string>
+    <string name="colour_name_night">Night</string>
+    <string name="colour_name_navy">Navy</string>
+    <string name="colour_name_black">Black</string>
+    <string name="colour_name_forest">Forest</string>
+    <string name="colour_name_brick">Brick</string>
+    <string name="colour_name_plum">Plum</string>
+
+    <!-- Choosing a colour -->
+    <string name="your_colour">Your colour</string>
+    <string name="other">Other</string>
+    <string name="colour_code">Colour code</string>
+    <string name="colour_code_like">Like FFC21A</string>
+    <string name="use">Use</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Choosing apps -->
+    <string name="pick_up_to">Pick up to %1$d</string>
+    <string name="pick_apps">Pick apps</string>
+    <string name="change_apps">Change apps</string>
+    <string name="when_you_tap">When you tap it</string>
+    <string name="tap_changes">Change the widget</string>
+    <string name="tap_opens">Open an app</string>
+    <string name="pick_any_clock">Pick any app, like your clock app.</string>
+    <string name="pick_any">Pick any app on your phone.</string>
+    <string name="app_gone">This app is no longer on your phone</string>
+    <string name="opens_app">Opens %1$s</string>
+    <string name="pick_another">Pick another app</string>
+    <string name="pick_an_app">Pick an app</string>
+    <string name="apps_picked">%1$d of %2$d apps</string>
+    <string name="finding_apps">Finding your apps…</string>
+    <string name="done">Done</string>
+
+    <!-- Photos -->
+    <string name="copying">Copying…</string>
+    <plurals name="photos_lost">
+        <item quantity="one">One photo couldn\'t be read.</item>
+        <item quantity="other">%1$d photos couldn\'t be read.</item>
+    </plurals>
+    <string name="photos_most">A frame can hold %1$d photos.</string>
+    <string name="paint_front">Paint what is in front</string>
+    <string name="remove">Remove</string>
+    <string name="remove_photo">Remove this photo</string>
+    <string name="choose_photos">Choose photos</string>
+    <string name="photos_private">The app sees only the photos you choose, and they stay on your phone.</string>
+    <string name="next_photo">Next photo</string>
+    <string name="every_day">Every day</string>
+    <string name="every_hour">Every hour</string>
+    <string name="cut_out_already">This picture has no background, so the clock goes behind it by itself. There is nothing to paint.</string>
+    <string name="keep_background">Keep the background</string>
+    <string name="cut_out_how">To stand in front of the clock, use a photo without its background. In many gallery apps you can hold your finger on the person and save only them as a new picture. Then choose that picture here.</string>
+    <string name="words_on_stamp">Words on the stamp</string>
+    <string name="words_under_photo">Words under the photo</string>
+    <string name="paint_front_now">Paint what\'s in front</string>
+    <string name="change_front">Change what\'s in front</string>
+    <string name="paint_each">Each photo needs its own. Tap one of your photos to paint it.</string>
+    <string name="paint_rub">Rub over yourself, and the clock goes behind you.</string>
+    <string name="paint_fix">Tap to fix the edge.</string>
+    <string name="place_drag">You can also drag the clock in the picture above, or pinch it.</string>
+    <string name="clock_size">Clock size</string>
+    <string name="up_and_down">Up and down</string>
+    <string name="hours_over_minutes">Hours over minutes</string>
+    <string name="digits_grow">Digits grow down beside you</string>
+
+    <!-- Painting what is in front of the clock -->
+    <string name="front_title">What\'s in front?</string>
+    <string name="front_start">Rub over yourself or the thing that should stand in front of the clock. It doesn\'t have to be neat.</string>
+    <string name="front_more">What stays bright is in front. Rub what is missing, or rub out what is too much. Use two fingers to zoom.</string>
+    <string name="front_canvas">Your photo. Rub over what is in front.</string>
+    <string name="brush_size">Brush size</string>
+    <string name="finding_edge">Finding the edge…</string>
+    <string name="rub_in">Rub in</string>
+    <string name="rub_out">Rub out</string>
+    <string name="undo">Undo</string>
+    <string name="brush">Brush</string>
+
+    <!-- Quotes -->
+    <string name="your_words">Your words</string>
+    <string name="quote_hint">A quote, a name, anything</string>
+    <string name="quote_day">Day %1$d</string>
+    <string name="quote_by">Who said it (you can leave this empty)</string>
+    <string name="add_another">Add another</string>
+    <string name="quote_turns">The widget shows one each day, in turn.</string>
+
+    <!-- Countdown -->
+    <string name="day_next">Next celebration</string>
+    <string name="day_new_year">New Year</string>
+    <string name="day_christmas">Christmas</string>
+    <string name="day_own">My own day</string>
+    <string name="day_since">Days since</string>
+    <string name="day_next_title">Always something to look forward to</string>
+    <string name="day_next_about">New Year, Valentine\'s Day, Easter, Halloween and Christmas. When one is over, it counts to the next one by itself.</string>
+    <string name="day_since_name">Name, like My new job</string>
+    <string name="day_own_name">Name, like Mum\'s birthday</string>
+    <string name="every_year">Every year</string>
+    <string name="every_year_about">For days that keep the same date. Eid and Diwali move, so set those again each year.</string>
+
+    <!-- Ask bar -->
+    <string name="close">Close</string>
+    <string name="change_widget">Change this widget</string>
+    <string name="type_anything">Type anything</string>
+    <string name="open">Open</string>
+    <string name="send_to">Send it to</string>
+    <string name="pick_your_apps">Pick your apps</string>
+
+    <!-- TIDE, the game -->
+    <string name="tide_about">TIDE game. Hold to raise the tide, let go to lower it</string>
+    <string name="resume">Resume</string>
+    <string name="pause">Pause</string>
+    <string name="metres">%1$d m</string>
+    <string name="tide_best_pearls">"best %1$d m  ·  %2$d pearls"</string>
+    <string name="tide_best">best %1$d m</string>
+    <string name="tide_hold_anywhere">Hold anywhere to raise the tide</string>
+    <string name="tide_let_go">Let go to lower it</string>
+    <string name="tide_paused">Paused</string>
+    <string name="tide_new_best">New best!</string>
+    <string name="tide_over">Run over</string>
+    <string name="tide_again">Play again</string>
+    <string name="tide_rising">Rising…</string>
+    <string name="tide_hold">Hold to raise the tide</string>
 </resources>

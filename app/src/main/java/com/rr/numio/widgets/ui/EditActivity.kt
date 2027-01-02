@@ -1,5 +1,6 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.Spacer
@@ -90,7 +91,7 @@ class EditActivity : AppActivity() {
         if (new != null) {
             setContent {
                 WidgetsTheme {
-                    Editor(new, Shape(if (new.kind == Kind.ASK) 4.6f else if (new.kind.wide) 2f else if (new.kind.isButton) 1f else if (new.kind == Kind.CALC) 0.86f else 0.8f), "Add", onBack = { finish() }) {
+                    Editor(new, Shape(if (new.kind == Kind.ASK) 4.6f else if (new.kind.wide) 2f else if (new.kind.isButton) 1f else if (new.kind == Kind.CALC) 0.86f else 0.8f), getString(R.string.add), onBack = { finish() }) {
                         pin(this, it)
                         finish()
                     }
@@ -112,7 +113,7 @@ class EditActivity : AppActivity() {
             ?: LookStore.pending(this, kind) ?: Look.default(kind)
         setContent {
             WidgetsTheme {
-                Editor(start, placedShape(this, id, kind), "Save", onBack = { finish() }) { look ->
+                Editor(start, placedShape(this, id, kind), getString(R.string.save), onBack = { finish() }) { look ->
                     LookStore.save(this, id, look)
                     WidgetUpdater.updateAllAsync(this)
                     setResult(RESULT_OK, result)
@@ -134,7 +135,7 @@ class EditActivity : AppActivity() {
 }
 
 /** Stand-ins for a wallpaper, to see if a widget can be read on a dark, light or colourful one. */
-private fun wallpapers(kind: Kind) = listOf(kind.colours.first to "Colourful wallpaper", Color(0xFF0F0F0E) to "Dark wallpaper", Color(0xFFDCE3DC) to "Light wallpaper")
+private fun wallpapers(kind: Kind) = listOf(kind.colours.first to R.string.wallpaper_colour, Color(0xFF0F0F0E) to R.string.wallpaper_dark, Color(0xFFDCE3DC) to R.string.wallpaper_light)
 
 @Composable
 private fun Editor(from: Look, shape: Shape, action: String, onBack: () -> Unit, onDone: (Look) -> Unit) {
@@ -194,9 +195,10 @@ private fun Editor(from: Look, shape: Shape, action: String, onBack: () -> Unit,
                     })
             ) {
                 val size = if (shape.ratio > 1.3f) Modifier.fillMaxWidth().padding(horizontal = if (high < 200.dp) 70.dp else 46.dp) else Modifier.height(if (high < 200.dp) high - 24.dp else high - 44.dp)
-                WidgetPreview(look, minute, "Preview", size.align(Alignment.Center), shape, behind = null, size = 560)
+                WidgetPreview(look, minute, stringResource(R.string.preview), size.align(Alignment.Center), shape, behind = null, size = 560)
                 if (high > 180.dp) Column(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
-                    behinds.forEachIndexed { i, (color, name) ->
+                    behinds.forEachIndexed { i, (color, label) ->
+                        val name = stringResource(label)
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(width = 40.dp, height = 36.dp)
                             .selectable(i == behind, role = Role.RadioButton, onClick = { behind = i }).semantics { contentDescription = name }) {
                             Box(Modifier.size(if (i == behind) 22.dp else 16.dp).clip(CircleShape).background(color)
@@ -209,7 +211,7 @@ private fun Editor(from: Look, shape: Shape, action: String, onBack: () -> Unit,
         val options: @Composable ColumnScope.() -> Unit = {
             val pages = Page.of(look)
             val shown = if (page in pages) page else pages.first()
-            Tabs(pages.map { it.label(look.kind) }, pages.indexOf(shown), Modifier.padding(top = 14.dp, bottom = 2.dp)) { page = pages[it] }
+            Tabs(pages.map { stringResource(it.label(look.kind)) }, pages.indexOf(shown), Modifier.padding(top = 14.dp, bottom = 2.dp)) { page = pages[it] }
 
             // Every page starts at its top
             key(shown) { CompositionLocalProvider(LocalPanel provides look.kind.colours.second) {
@@ -229,7 +231,7 @@ private fun Editor(from: Look, shape: Shape, action: String, onBack: () -> Unit,
                             }
                         }
                         Page.SHAPE -> {
-                            if (look.kind.isButton) Panel(side) { Sized("Size", look.zoom, Look.SMALLEST..1f) { set(look.copy(zoom = it)) } }
+                            if (look.kind.isButton) Panel(side) { Sized(stringResource(R.string.size), look.zoom, Look.SMALLEST..1f) { set(look.copy(zoom = it)) } }
                             if (look.usesShape) Pictures(null, look.shapes, look.drawnShape, minute, { look.copy(shape = it) }, grid = true) { set(look.copy(shape = it)) }
                         }
                         Page.DESIGN -> Designs(look, minute, onPaint = { painting = it }) { set(it) }
@@ -258,11 +260,17 @@ private enum class Page {
     CONTENT, DESIGN, SHAPE, COLOUR, MORE;
 
     fun label(kind: Kind) = when (this) {
-        CONTENT -> when (kind) { Kind.PHOTO -> "Photo"; Kind.QUOTE -> "Words"; Kind.COUNTDOWN -> "Day"; Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> "Tap"; else -> "Apps" }
-        DESIGN -> if (kind == Kind.TYPE) "Font" else "Design"
-        SHAPE -> if (kind.isButton) "Size" else "Shape"
-        COLOUR -> "Colour"
-        MORE -> "More"
+        CONTENT -> when (kind) {
+            Kind.PHOTO -> R.string.page_photo
+            Kind.QUOTE -> R.string.page_words
+            Kind.COUNTDOWN -> R.string.page_day
+            Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.ALARM, Kind.CALC, Kind.TIDE -> R.string.page_tap
+            else -> R.string.apps
+        }
+        DESIGN -> if (kind == Kind.TYPE) R.string.font else R.string.page_design
+        SHAPE -> if (kind.isButton) R.string.size else R.string.page_shape
+        COLOUR -> R.string.colour
+        MORE -> R.string.more
     }
 
     companion object {
@@ -284,17 +292,17 @@ private fun Designs(look: Look, minute: Long, onPaint: (String) -> Unit, set: (L
     val photoClock = look.kind == Kind.PHOTO && look.style == "clock"
     val styles = Look.designs(look.kind)
     // With more to choose below, one row is enough
-    if (styles.size > 1) Pictures(if (photoClock) "Frame" else null, styles, look.style, minute,
+    if (styles.size > 1) Pictures(if (photoClock) stringResource(R.string.frame) else null, styles, look.style, minute,
         { look.copy(style = it, layout = if (look.isReflection) "stacked" else look.layout) }, grid = !photoClock) { set(look.copy(style = it)) }
-    if (look.kind == Kind.TYPE) Pictures("Layout", TypeFonts.layouts, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
-    if (look.kind == Kind.QUOTE && look.style == "big") Pictures("Pattern", QuoteRenderer.PATTERNS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
+    if (look.kind == Kind.TYPE) Pictures(stringResource(R.string.layout), TypeFonts.layouts, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
+    if (look.kind == Kind.QUOTE && look.style == "big") Pictures(stringResource(R.string.pattern), QuoteRenderer.PATTERNS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
     if (photoClock) {
-        Pictures("Clock", PhotoRenderer.CLOCKS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
+        Pictures(stringResource(R.string.clock), PhotoRenderer.CLOCKS, look.layout, minute, { look.copy(layout = it) }) { set(look.copy(layout = it)) }
         if (look.layout == "depth" && Photos.unpainted(look).isNotEmpty())
             Panel(Modifier.padding(horizontal = 16.dp)) { PaintButton(look, onPaint) }
-        if (look.layout != "dial") Pictures("Font", PhotoRenderer.FONTS, look.font, minute, { look.copy(font = it) }) { set(look.copy(font = it)) }
+        if (look.layout != "dial") Pictures(stringResource(R.string.font), PhotoRenderer.FONTS, look.font, minute, { look.copy(font = it) }) { set(look.copy(font = it)) }
         if (look.layout == "stacked" || look.layout == "duo")
-            Pictures("Look of the photo", PhotoRenderer.PATTERNS, look.pattern, minute, { look.copy(pattern = it) }) { set(look.copy(pattern = it)) }
+            Pictures(stringResource(R.string.look_of_photo), PhotoRenderer.PATTERNS, look.pattern, minute, { look.copy(pattern = it) }) { set(look.copy(pattern = it)) }
     }
 }
 
@@ -306,94 +314,98 @@ private fun stage(look: Look, wallpaper: Color): Color {
 }
 
 /** What the two colours of a clock are for, where that isn't clear by itself. */
-private val CLOCK_COLOURS = mapOf("over" to ("Hours" to "Minutes"), "sun" to ("Sun and moon" to "Time"), "stairs" to ("Stairs" to "Time"),
-    "echo" to ("Past minutes" to "Time now"), "line" to ("Dot" to "Line"), "pocket" to ("Console" to ""), "bricks" to ("Paddle" to ""))
+private val CLOCK_COLOURS: Map<String, Pair<Int, Int?>> = mapOf(
+    "over" to (R.string.colour_hours to R.string.colour_minutes), "sun" to (R.string.colour_sun to R.string.colour_time),
+    "stairs" to (R.string.colour_stairs to R.string.colour_time), "echo" to (R.string.colour_past to R.string.colour_now),
+    "line" to (R.string.colour_dot to R.string.colour_line), "pocket" to (R.string.colour_console to null), "bricks" to (R.string.colour_paddle to null))
 
 @Composable
 private fun ColourPage(look: Look, set: (Look) -> Unit) {
     if (look.usesFirst || look.usesSecond) Panel {
         val paper = look.kind == Kind.STAR || (look.kind == Kind.QUOTE && look.style in listOf("editorial", "card"))
         val names = if (look.kind == Kind.CLOCK) CLOCK_COLOURS[look.style] else null
-        if (look.usesFirst) Colours(names?.first ?: if (paper) "Paper" else if (look.usesSecond) "First colour" else "Colour", COLOURS, look.first) { set(look.copy(first = it)) }
-        if (look.usesSecond) Colours(names?.second ?: if (look.kind == Kind.STAR) "Light" else "Second colour", COLOURS, look.second) { set(look.copy(second = it)) }
+        if (look.usesFirst) Colours(stringResource(names?.first ?: if (paper) R.string.colour_paper else if (look.usesSecond) R.string.colour_first else R.string.colour), COLOURS, look.first) { set(look.copy(first = it)) }
+        if (look.usesSecond) Colours(stringResource(names?.second ?: if (look.kind == Kind.STAR) R.string.colour_light else R.string.colour_second), COLOURS, look.second) { set(look.copy(second = it)) }
     }
     if (look.canSeeThrough || look.canHideCard || look.usesBack) Panel {
-        if (look.canSeeThrough) Choice("Background", listOf("solid" to "Solid", "see" to "See-through", "none" to "None"),
+        if (look.canSeeThrough) Choice(stringResource(R.string.background), listOf("solid" to R.string.background_solid, "see" to R.string.background_see, "none" to R.string.background_none),
             if (!look.card) "none" else if (look.seeThrough) "see" else "solid") {
                 val changed = look.copy(card = it != "none", seeThrough = it == "see")
                 // Straight on the wallpaper, a dark man, icon or battery would be lost on most of them
                 val lost = (look.isLoop || look.kind.acts || look.kind == Kind.BATTERY) && look.card && !changed.card && ColorUtils.calculateLuminance(look.first) < 0.1
                 set(if (lost) changed.copy(first = Look.CREAM) else changed)
             }
-        else if (look.canHideCard) Toggle("Background", look.card) { set(look.copy(card = it)) }
-        if (look.usesBack) Colours("Background colour", BACKS, look.back) { set(look.copy(back = it)) }
+        else if (look.canHideCard) Toggle(stringResource(R.string.background), look.card) { set(look.copy(card = it)) }
+        if (look.usesBack) Colours(stringResource(R.string.background_colour), BACKS, look.back) { set(look.copy(back = it)) }
     }
 }
 
-private val TAPS = mapOf(Kind.CALC to "Sums on your home screen", Kind.ALARM to "Your next alarm, by itself", Kind.TIDE to "Move the sea, not the boat",
-    Kind.TORCH to "One tap for light", Kind.MUTE to "One tap for quiet", Kind.CAMERA to "One tap for a photo")
+private val TAPS = mapOf(Kind.CALC to R.string.tap_calc, Kind.ALARM to R.string.tap_alarm, Kind.TIDE to R.string.tap_tide,
+    Kind.TORCH to R.string.tap_torch, Kind.MUTE to R.string.tap_mute, Kind.CAMERA to R.string.tap_camera)
 
 /** What a tap does, for the widgets that do something. */
 @Composable
 private fun TapChoice(look: Look, set: (Look) -> Unit) {
-    Text(TAPS.getValue(look.kind), fontFamily = Serif, fontSize = 27.sp, lineHeight = 31.sp, color = MaterialTheme.colorScheme.onBackground)
+    Text(stringResource(TAPS.getValue(look.kind)), fontFamily = Serif, fontSize = 27.sp, lineHeight = 31.sp, color = MaterialTheme.colorScheme.onBackground)
     if (look.kind == Kind.CALC) {
-        Hint("Tap the keys to do a sum, right on your home screen. ( ) opens a bracket and closes it again. Each calculator remembers its own sum.")
-        Hint("To change this widget later, tap the number above the keys.")
+        Hint(stringResource(R.string.tap_calc_keys))
+        Hint(stringResource(R.string.tap_calc_change))
         return
     }
-    if (look.kind == Kind.ALARM) Hint("A tap opens your clock app. The alarm you set there shows up here by itself.")
-    else if (look.kind == Kind.TIDE) Hint("A tap opens the game. Hold to raise the water, let go to lower it. Your best run stays on the widget.")
-    else if (look.kind == Kind.TORCH) Hint("A tap turns the light on, and another tap turns it off. The widget is bright while the light is on.")
+    if (look.kind == Kind.ALARM) Hint(stringResource(R.string.tap_alarm_about))
+    else if (look.kind == Kind.TIDE) Hint(stringResource(R.string.tap_tide_about))
+    else if (look.kind == Kind.TORCH) Hint(stringResource(R.string.tap_torch_about))
     else if (look.kind == Kind.MUTE) {
-        Choice("Turns off and on", Sound.CHOICES, look.action) { set(look.copy(action = it)) }
+        Choice(stringResource(R.string.tap_mute_what), Sound.CHOICES, look.action) { set(look.copy(action = it)) }
         Hint(
-            when (look.action) {
-                Sound.MEDIA -> "Music, videos and games go quiet. The phone still rings."
-                Sound.RINGTONE -> "The phone vibrates instead of ringing. Music and videos still play."
-                else -> "Music, videos and games go quiet, and the phone vibrates instead of ringing."
-            } + " Alarms always ring."
+            stringResource(
+                when (look.action) {
+                    Sound.MEDIA -> R.string.tap_mute_media
+                    Sound.RINGTONE -> R.string.tap_mute_ringtone
+                    else -> R.string.tap_mute_all
+                }
+            )
         )
-    } else Choice("Opens the camera for", listOf("photo" to "Photos", "video" to "Videos"), look.action) { set(look.copy(action = it)) }
-    Hint("To change this widget later, open this app and tap it under \u201cOn your home screen\u201d.")
+    } else Choice(stringResource(R.string.tap_camera_what), listOf("photo" to R.string.camera_photos, "video" to R.string.camera_videos), look.action) { set(look.copy(action = it)) }
+    Hint(stringResource(R.string.tap_change_later))
 }
 
 @Composable
 private fun MorePage(look: Look, set: (Look) -> Unit) = Panel {
     if (look.isLoop) {
-        Choice("He holds on to", listOf("second" to "Second hand", "minute" to "Minute hand"), if (look.seconds) "second" else "minute") { set(look.copy(seconds = it == "second")) }
-        Hint(if (look.seconds) "He goes around once a minute, with a new pose every second." else "He hangs, walks and climbs, with a new pose every minute.")
+        Choice(stringResource(R.string.loop_hand), listOf("second" to R.string.loop_second, "minute" to R.string.loop_minute), if (look.seconds) "second" else "minute") { set(look.copy(seconds = it == "second")) }
+        Hint(if (look.seconds) stringResource(R.string.loop_second_about) else stringResource(R.string.loop_minute_about))
     }
-    if (look.kind == Kind.ASK) Toggle("One-colour icons", look.oneColour) { set(look.copy(oneColour = it)) }
+    if (look.kind == Kind.ASK) Toggle(stringResource(R.string.one_colour_icons), look.oneColour) { set(look.copy(oneColour = it)) }
     if (look.hasLevels) {
-        Toggle("Levels", look.levels) { set(look.copy(levels = it)) }
-        Hint("A new level every 30 days.")
+        Toggle(stringResource(R.string.levels), look.levels) { set(look.copy(levels = it)) }
+        Hint(stringResource(R.string.levels_about))
     }
     if (look.kind == Kind.CLOCK && look.style == "segments") {
-        Choice("Bars", listOf("thin" to "Thin", "normal" to "Normal", "bold" to "Bold"), look.bars) { set(look.copy(bars = it)) }
-        Toggle("Slanted", look.slant) { set(look.copy(slant = it)) }
-        Toggle("Show the date", look.dated) { set(look.copy(dated = it)) }
+        Choice(stringResource(R.string.bars), listOf("thin" to R.string.bars_thin, "normal" to R.string.bars_normal, "bold" to R.string.bars_bold), look.bars) { set(look.copy(bars = it)) }
+        Toggle(stringResource(R.string.slanted), look.slant) { set(look.copy(slant = it)) }
+        Toggle(stringResource(R.string.show_date), look.dated) { set(look.copy(dated = it)) }
     }
-    if (look.kind == Kind.TYPE) Toggle("Outline digits", look.outline) { set(look.copy(outline = it)) }
+    if (look.kind == Kind.TYPE) Toggle(stringResource(R.string.outline_digits), look.outline) { set(look.copy(outline = it)) }
     if (look.kind == Kind.STAR) {
-        if (!look.isReflection) Toggle("Show the time", look.time) { set(look.copy(time = it)) }
-        Toggle("Reflection for water", look.isReflection) { set(look.copy(layout = if (it) "water" else "stacked")) }
-        if (look.isReflection) Hint("The star upside down in water. Put it under a normal star.")
+        if (!look.isReflection) Toggle(stringResource(R.string.show_time), look.time) { set(look.copy(time = it)) }
+        Toggle(stringResource(R.string.reflection), look.isReflection) { set(look.copy(layout = if (it) "water" else "stacked")) }
+        if (look.isReflection) Hint(stringResource(R.string.reflection_about))
     }
-    if (look.kind == Kind.MOON) Toggle("Show the phase name", look.moonName) { set(look.copy(moonName = it)) }
-    if (look.canGlow) Toggle("Glow", look.glow) { set(look.copy(glow = it)) }
-    else if (look.kind == Kind.MOON) Hint("For a glowing moon, set the background to None.")
-    if (look.canBeCool) Toggle("Cool light", look.cool) { set(look.copy(cool = it)) }
-    if (look.usesHemisphere) Choice("Seen from", listOf("north" to "Northern half", "south" to "Southern half"),
+    if (look.kind == Kind.MOON) Toggle(stringResource(R.string.show_phase), look.moonName) { set(look.copy(moonName = it)) }
+    if (look.canGlow) Toggle(stringResource(R.string.glow), look.glow) { set(look.copy(glow = it)) }
+    else if (look.kind == Kind.MOON) Hint(stringResource(R.string.glow_about))
+    if (look.canBeCool) Toggle(stringResource(R.string.cool_light), look.cool) { set(look.copy(cool = it)) }
+    if (look.usesHemisphere) Choice(stringResource(R.string.seen_from), listOf("north" to R.string.north, "south" to R.string.south),
         if (look.south) "south" else "north") { set(look.copy(south = it == "south")) }
-    if (look.usesHours) Choice("Time", listOf(Look.HOURS_PHONE to "Same as phone", Look.HOURS_12 to "12-hour", Look.HOURS_24 to "24-hour"),
+    if (look.usesHours) Choice(stringResource(R.string.time), listOf(Look.HOURS_PHONE to R.string.same_as_phone, Look.HOURS_12 to R.string.hours_12, Look.HOURS_24 to R.string.hours_24),
         look.hours) { set(look.copy(hours = it)) }
 }
 
 /** A choice shown as small pictures of the widget itself, in the colours picked so far: in one row, or as a [grid] like on the first page. */
 @Composable
 private fun Pictures(
-    title: String?, options: List<Pair<String, String>>, chosen: String, minute: Long, look: (String) -> Look, grid: Boolean = false, onPick: (String) -> Unit
+    title: String?, options: List<Pair<String, Int>>, chosen: String, minute: Long, look: (String) -> Look, grid: Boolean = false, onPick: (String) -> Unit
 ) {
     Column {
         if (title != null) Box(Modifier.padding(horizontal = 20.dp)) { Title(title) }
@@ -402,7 +414,7 @@ private fun Pictures(
             Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.chunked(across).forEach { row ->
                     Row {
-                        row.forEach { (key, label) -> Picture(look(key), label, key == chosen, minute, Modifier.weight(1f)) { onPick(key) } }
+                        row.forEach { (key, label) -> Picture(look(key), stringResource(label), key == chosen, minute, Modifier.weight(1f)) { onPick(key) } }
                         repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -414,7 +426,7 @@ private fun Pictures(
         LazyRow(state = start, contentPadding = PaddingValues(horizontal = 12.dp)) {
             items(options, key = { it.first }) { (key, label) ->
                 val l = look(key)
-                Picture(l, label, key == chosen, minute, Modifier.width(if (l.kind.wide) 194.dp else 122.dp)) { onPick(key) }
+                Picture(l, stringResource(label), key == chosen, minute, Modifier.width(if (l.kind.wide) 194.dp else 122.dp)) { onPick(key) }
             }
         }
     }

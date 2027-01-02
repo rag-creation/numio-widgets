@@ -1,5 +1,7 @@
 package com.rr.numio.widgets.ui
 
+import com.rr.numio.widgets.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,12 +51,12 @@ fun AppChoice(picked: List<String>, onPick: (List<String>) -> Unit) {
     val context = LocalContext.current
     var choosing by rememberSaveable { mutableStateOf(false) }
     Column {
-        Text("Apps", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onBackground)
+        Text(stringResource(R.string.apps), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onBackground)
         Text(
-            if (picked.isEmpty()) "Pick up to ${Apps.MOST}" else picked.joinToString(", ") { Apps.name(context, it) },
+            if (picked.isEmpty()) stringResource(R.string.pick_up_to, Apps.MOST) else picked.joinToString(", ") { Apps.name(context, it) },
             fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
         )
-        PanelButton(if (picked.isEmpty()) "Pick apps" else "Change apps") { choosing = true }
+        PanelButton(if (picked.isEmpty()) stringResource(R.string.pick_apps) else stringResource(R.string.change_apps)) { choosing = true }
     }
     if (choosing) AppDialog(picked, onClose = { choosing = false }) { choosing = false; onPick(it) }
 }
@@ -66,17 +68,17 @@ fun OpenChoice(look: Look, onPick: (String) -> Unit) {
     val context = LocalContext.current
     var choosing by rememberSaveable { mutableStateOf(false) }
     val gone = opens.isNotEmpty() && Apps.open(context, opens) == null
-    Choice("When you tap it", listOf("change" to "Change the widget", "open" to "Open an app"), if (opens.isEmpty()) "change" else "open") {
+    Choice(stringResource(R.string.when_you_tap), listOf("change" to R.string.tap_changes, "open" to R.string.tap_opens), if (opens.isEmpty()) "change" else "open") {
         if (it == "change") onPick("") else choosing = true
     }
-    if (opens.isEmpty()) Hint(if (look.usesHours || look.isLoop) "Pick any app, like your clock app." else "Pick any app on your phone.")
+    if (opens.isEmpty()) Hint(if (look.usesHours || look.isLoop) stringResource(R.string.pick_any_clock) else stringResource(R.string.pick_any))
     else {
         Column {
-            Text(if (gone) "This app is no longer on your phone" else "Opens ${Apps.name(context, opens)}",
+            Text(if (gone) stringResource(R.string.app_gone) else stringResource(R.string.opens_app, Apps.name(context, opens)),
                 fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(bottom = 10.dp))
-            PanelButton("Pick another app") { choosing = true }
+            PanelButton(stringResource(R.string.pick_another)) { choosing = true }
         }
-        Hint("To change this widget later, open this app and tap it under \u201cOn your home screen\u201d.")
+        Hint(stringResource(R.string.tap_change_later))
     }
     if (choosing) AppDialog(listOf(opens), onClose = { choosing = false }, single = true) { choosing = false; it.firstOrNull()?.let(onPick) }
 }
@@ -90,10 +92,10 @@ private fun AppDialog(start: List<String>, onClose: () -> Unit, single: Boolean 
     LaunchedEffect(Unit) { apps = withContext(Dispatchers.IO) { Apps.all(context) } }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(if (single) "Pick an app" else "${picked.size} of ${Apps.MOST} apps") },
+        title = { Text(if (single) stringResource(R.string.pick_an_app) else stringResource(R.string.apps_picked, picked.size, Apps.MOST)) },
         text = {
             val list = apps
-            if (list == null) Text("Finding your apps…")
+            if (list == null) Text(stringResource(R.string.finding_apps))
             else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
                 items(list, key = { it.id }) { app ->
                     val on = app.id in picked
@@ -118,7 +120,7 @@ private fun AppDialog(start: List<String>, onClose: () -> Unit, single: Boolean 
                 }
             }
         },
-        confirmButton = { if (!single) TextButton(onClick = { onDone(picked) }) { Text("Done", color = MaterialTheme.colorScheme.tertiary) } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = MaterialTheme.colorScheme.tertiary) } }
+        confirmButton = { if (!single) TextButton(onClick = { onDone(picked) }) { Text(stringResource(R.string.done), color = MaterialTheme.colorScheme.tertiary) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.tertiary) } }
     )
 }

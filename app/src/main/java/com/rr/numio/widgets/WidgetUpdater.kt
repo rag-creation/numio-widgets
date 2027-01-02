@@ -129,10 +129,15 @@ object WidgetUpdater {
 
     private fun calcShow(c: Context, views: RemoteViews, w: Int, h: Int, look: Look, calc: Calc) {
         views.setImageViewBitmap(R.id.calc_show, CalcRenderer.display(c, w, h, look, calc))
-        views.setContentDescription(R.id.calc_show, describe(calc))
+        views.setContentDescription(R.id.calc_show, describe(c, calc))
     }
 
-    private fun describe(calc: Calc) = "Calculator, ${calc.sum().ifEmpty { "0" }}" + calc.outcome().let { if (it.isEmpty()) "" else if (calc.error || calc.full) ". $it" else " equals $it" }
+    private fun describe(c: Context, calc: Calc): String {
+        val sum = calc.sum().ifEmpty { "0" }
+        val outcome = calc.outcome()
+        return if (outcome.isEmpty()) c.getString(R.string.say_calc, sum)
+        else c.getString(if (calc.error || calc.full) R.string.say_calc_problem else R.string.say_calc_equals, sum, outcome)
+    }
 
     /** A finished picture, waiting to be shown on its widget. */
     private class Drawn(val id: Int, val kind: Kind, val views: RemoteViews, val state: String?) {
@@ -255,23 +260,24 @@ object WidgetUpdater {
     /** For TalkBack. */
     private fun describe(c: Context, look: Look): String =
         when (look.kind) {
-            Kind.BATTERY -> Battery.read(c).describe()
-            Kind.MOON -> Moon.phase(Now.millis()).let { "${Moon.name(it)}, ${Moon.percentLit(it)} percent lit" }
+            Kind.BATTERY -> Battery.read(c).describe(c)
+            Kind.MOON -> Moon.phase(Now.millis()).let { c.getString(R.string.say_moon, Moon.name(it), Moon.percentLit(it)) }
             Kind.YEAR -> Now.calendar().let {
                 val day = it.get(java.util.Calendar.DAY_OF_YEAR)
-                "Day $day of ${it.getActualMaximum(java.util.Calendar.DAY_OF_YEAR)}"
+                c.getString(R.string.say_year, day, it.getActualMaximum(java.util.Calendar.DAY_OF_YEAR))
             }
             Kind.DATE -> SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Now.date())
             Kind.COUNTDOWN -> Countdown.of(look).let { if (it.isToday) it.greeting else "${it.number} ${it.unit} ${it.rest}" }
-            Kind.PHOTO -> if (look.usesHours) time(c, look) else look.title.ifBlank { "Your photo" }
+            Kind.PHOTO -> if (look.usesHours) time(c, look) else look.title.ifBlank { c.getString(R.string.your_photo) }
             Kind.QUOTE -> Quotes.today(look).let { if (it.by.isEmpty()) it.text else "${it.text}, ${it.by}" }
-            Kind.MUTE -> (if (look.action == Sound.ALL) "Sound" else Sound.CHOICES.first { it.first == look.action }.second) + if (Sound.isMuted(c, look.action)) " muted" else " on"
-            Kind.TORCH -> if (Torch.isOn) "Flashlight on" else "Flashlight off"
-            Kind.CAMERA -> if (look.action == "video") "Film a video" else "Camera"
-            Kind.ALARM -> NextAlarm.time(c)?.let { "Next alarm ${NextAlarm.day(it)} ${SimpleDateFormat(if (look.is24(c)) "HH:mm" else "h:mm a", Locale.getDefault()).format(java.util.Date(it))}" } ?: "No alarm"
-            Kind.CALC -> "Calculator"
-            Kind.TIDE -> "Play TIDE" + TideScore.best(c).let { if (it > 0) ", best $it metres" else "" }
-            Kind.ASK -> "Ask or write"
+            Kind.MUTE -> c.getString(if (Sound.isMuted(c, look.action)) R.string.say_muted else R.string.say_sound_on,
+                c.getString(if (look.action == Sound.ALL) R.string.say_sound else Sound.CHOICES.first { it.first == look.action }.second))
+            Kind.TORCH -> c.getString(if (Torch.isOn) R.string.say_light_on else R.string.say_light_off)
+            Kind.CAMERA -> c.getString(if (look.action == "video") R.string.say_film else R.string.widget_camera)
+            Kind.ALARM -> NextAlarm.time(c)?.let { c.getString(R.string.say_alarm, NextAlarm.day(it), SimpleDateFormat(if (look.is24(c)) "HH:mm" else "h:mm a", Locale.getDefault()).format(java.util.Date(it))) } ?: c.getString(R.string.say_no_alarm)
+            Kind.CALC -> c.getString(R.string.widget_calc)
+            Kind.TIDE -> TideScore.best(c).let { if (it > 0) c.getString(R.string.say_tide_best, it) else c.getString(R.string.say_tide) }
+            Kind.ASK -> c.getString(R.string.ask_or_write)
             else -> time(c, look)
         }
 
@@ -334,7 +340,7 @@ object WidgetUpdater {
             views.setViewVisibility(slot, if (open == null) View.GONE else View.VISIBLE)
             if (open != null) {
                 views.setOnClickPendingIntent(slot, PendingIntent.getActivity(c, id * 10 + i, open, flags))
-                views.setContentDescription(slot, "Open ${Apps.name(c, apps[i])}")
+                views.setContentDescription(slot, c.getString(R.string.say_open, Apps.name(c, apps[i])))
             }
         }
     }
