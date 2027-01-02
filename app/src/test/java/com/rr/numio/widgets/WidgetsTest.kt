@@ -14,6 +14,7 @@ import com.rr.numio.widgets.draw.Words
 import com.rr.numio.widgets.ui.parseHex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -868,6 +869,20 @@ class WidgetsTest {
                 shot("tablet_home", com.rr.numio.widgets.ui.MainActivity::class.java)
                 org.robolectric.RuntimeEnvironment.setQualifiers("+w411dp-h914dp-port")
             }
+            // A made-up language with longer words: every text must come from strings.xml, and still fit
+            org.robolectric.RuntimeEnvironment.setQualifiers("+en-rXA")
+            assertNotEquals("Widgets", context.getString(R.string.widgets))
+            shot("long_home", com.rr.numio.widgets.ui.MainActivity::class.java)
+            shot("long_clocks", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 40, tab = 0.33f, at = 0.19f)
+            shot("long_about", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 30, tab = 0.922f, at = 0.083f)
+            shot("long_battery", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.BATTERY))
+            shot("long_star", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.STAR), wait = 30, tab = 0.5f)
+            shot("long_day", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.COUNTDOWN))
+            shot("long_mute", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.MUTE))
+            shot("long_photo", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.PHOTO, "clock").copy(layout = "depth", photos = names.take(1)))
+            shot("long_quote", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.QUOTE, "big"))
+            shot("long_ask", com.rr.numio.widgets.ui.AskActivity::class.java)
+            org.robolectric.RuntimeEnvironment.setQualifiers("+en-rUS")
             shot("edit_mute", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.MUTE))
             for (k in listOf(Kind.ALARM, Kind.CALC, Kind.TIDE)) shot("edit_$k", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(k))
             shot("edit_camera", com.rr.numio.widgets.ui.EditActivity::class.java, Look.default(Kind.CAMERA))

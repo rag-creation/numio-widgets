@@ -20,19 +20,19 @@ import kotlin.random.Random
 
 /** The Type clock's fonts and layouts. */
 object TypeFonts {
-    val layouts = listOf("stacked" to "Stacked", "side" to "Side date", "badge" to "Badge", "water" to "Water reflection")
+    val layouts = listOf("stacked" to R.string.layout_type_stacked, "side" to R.string.layout_type_side, "badge" to R.string.layout_type_badge, "water" to R.string.layout_type_water)
 
     /** key, label, font */
     val fonts = listOf(
-        Triple("joti", "Joti", R.font.joti_one),
-        Triple("serif", "Serif", R.font.dmserif_display),
-        Triple("moirai", "Moirai", R.font.moirai_one),
-        Triple("pirata", "Pirata", R.font.pirata_one),
-        Triple("tall", "Tall", R.font.anton),
-        Triple("mono", "Mono", R.font.rubik_mono_one),
-        Triple("block", "Block", R.font.bungee),
-        Triple("choko", "Choko", R.font.chokokutai),
-        Triple("pixel", "Pixel", R.font.press_start)
+        Triple("joti", R.string.font_joti, R.font.joti_one),
+        Triple("serif", R.string.font_serif, R.font.dmserif_display),
+        Triple("moirai", R.string.font_moirai, R.font.moirai_one),
+        Triple("pirata", R.string.font_pirata, R.font.pirata_one),
+        Triple("tall", R.string.font_tall, R.font.anton),
+        Triple("mono", R.string.font_mono, R.font.rubik_mono_one),
+        Triple("block", R.string.font_block, R.font.bungee),
+        Triple("choko", R.string.font_choko, R.font.chokokutai),
+        Triple("pixel", R.string.font_pixel, R.font.press_start)
     )
 
     fun res(key: String) = fonts.firstOrNull { it.first == key }?.third ?: R.font.joti_one

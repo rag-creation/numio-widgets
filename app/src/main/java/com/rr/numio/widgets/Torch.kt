@@ -1,5 +1,6 @@
 package com.rr.numio.widgets
 
+import androidx.annotation.StringRes
 import android.content.Context
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
@@ -64,17 +65,17 @@ object Torch {
         val switch = Runnable {
             try {
                 val camera = camera(app)
-                if (camera == null) say(app, "This phone has no flashlight.")
+                if (camera == null) say(app, R.string.toast_no_light)
                 else {
                     val on = !isOn
                     manager(app).setTorchMode(camera, on)
                     set(app, on)
                 }
             } catch (e: CameraAccessException) {
-                say(app, "The camera is in use. Close it first.")
+                say(app, R.string.toast_camera_busy)
             } catch (e: Exception) {
                 Log.w("NumioWidgets", "Could not switch the light", e)
-                say(app, "The flashlight doesn't answer.")
+                say(app, R.string.toast_light_stuck)
             } finally {
                 done()
             }
@@ -83,5 +84,5 @@ object Torch {
         if (known) switch.run() else main.postDelayed(switch, 200)
     }
 
-    private fun say(c: Context, text: String) = Toast.makeText(c, text, Toast.LENGTH_LONG).show()
+    private fun say(c: Context, @StringRes text: Int) = Toast.makeText(c, text, Toast.LENGTH_LONG).show()
 }

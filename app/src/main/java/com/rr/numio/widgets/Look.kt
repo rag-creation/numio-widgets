@@ -1,5 +1,6 @@
 package com.rr.numio.widgets
 
+import androidx.annotation.StringRes
 import android.content.Context
 import android.os.Build
 import android.text.format.DateFormat
@@ -7,25 +8,25 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The widgets the launcher knows about. */
-enum class Kind(val label: String, val size: String) {
-    POSTER("Poster clock", "4×2"),
-    TYPE("Type clock", "2×2"),
-    CLOCK("Shape clock", "2×2"),
-    BATTERY("Battery", "2×2"),
-    MOON("Moon", "2×2"),
-    YEAR("Year garden", "2×2"),
-    DATE("Date", "2×2"),
-    STAR("Paper star", "2×2"),
-    COUNTDOWN("Countdown", "2×2"),
-    PHOTO("Photo frame", "2×2"),
-    QUOTE("Quote", "4×2"),
-    MUTE("Mute", "1×1"),
-    CAMERA("Camera", "1×1"),
-    TORCH("Flashlight", "1×1"),
-    ALARM("Next alarm", "2×2"),
-    CALC("Calculator", "4×4"),
-    TIDE("TIDE", "4×2"),
-    ASK("Ask bar", "4×1");
+enum class Kind(@StringRes val label: Int, val size: String) {
+    POSTER(R.string.widget_poster, "4×2"),
+    TYPE(R.string.widget_type, "2×2"),
+    CLOCK(R.string.widget_clock, "2×2"),
+    BATTERY(R.string.widget_battery, "2×2"),
+    MOON(R.string.widget_moon, "2×2"),
+    YEAR(R.string.widget_year, "2×2"),
+    DATE(R.string.widget_date, "2×2"),
+    STAR(R.string.widget_star, "2×2"),
+    COUNTDOWN(R.string.widget_countdown, "2×2"),
+    PHOTO(R.string.widget_photo, "2×2"),
+    QUOTE(R.string.widget_quote, "4×2"),
+    MUTE(R.string.widget_mute, "1×1"),
+    CAMERA(R.string.widget_camera, "1×1"),
+    TORCH(R.string.widget_torch, "1×1"),
+    ALARM(R.string.widget_alarm, "2×2"),
+    CALC(R.string.widget_calc, "4×4"),
+    TIDE(R.string.widget_tide, "4×2"),
+    ASK(R.string.widget_ask, "4×1");
 
     /** One big button, one cell big */
     val isButton get() = this == MUTE || this == CAMERA || this == TORCH
@@ -207,8 +208,8 @@ data class Look(
         const val SHAPE_FLOWER = "flower"
         const val SHAPE_LEAF = "leaf"
         val SHAPES = listOf(
-            SHAPE_FILL to "Fill the space", SHAPE_SQUARE to "Square",
-            SHAPE_CIRCLE to "Circle", SHAPE_FLOWER to "Flower", SHAPE_LEAF to "Leaf"
+            SHAPE_FILL to R.string.shape_fill, SHAPE_SQUARE to R.string.shape_square,
+            SHAPE_CIRCLE to R.string.shape_circle, SHAPE_FLOWER to R.string.shape_flower, SHAPE_LEAF to R.string.shape_leaf
         )
 
         const val SMALLEST = 0.35f
@@ -218,45 +219,45 @@ data class Look(
         const val HOURS_24 = "24"
 
         /** key to label */
-        fun styles(kind: Kind): List<Pair<String, String>> = when (kind) {
+        fun styles(kind: Kind): List<Pair<String, Int>> = when (kind) {
             Kind.POSTER -> listOf(
-                "sketch" to "Sketch", "bubble" to "Bubble", "bloom" to "Bloom",
-                "sadhya" to "Sadhya", "marker" to "Marker", "bold" to "Bold"
+                "sketch" to R.string.design_poster_sketch, "bubble" to R.string.design_poster_bubble, "bloom" to R.string.design_poster_bloom,
+                "sadhya" to R.string.design_poster_sadhya, "marker" to R.string.design_poster_marker, "bold" to R.string.design_poster_bold
             )
             Kind.TYPE -> com.rr.numio.widgets.draw.TypeFonts.fonts.map { it.first to it.second }
             Kind.CLOCK -> listOf(
-                "dial" to "Dial", "loop" to "In the loop", "split" to "Split", "giant" to "Giant",
-                "words" to "Words", "orbit" to "Orbit", "quiet" to "Quiet",
-                "fill" to "Fill up", "sun" to "Sundial", "windows" to "Windows", "stairs" to "Stairs",
-                "echo" to "Echo", "over" to "Overprint", "line" to "One line",
-                "segments" to "Segments", "led" to "LED board", "pocket" to "Pocket game", "bricks" to "Bricks"
+                "dial" to R.string.design_clock_dial, "loop" to R.string.design_clock_loop, "split" to R.string.design_clock_split, "giant" to R.string.design_clock_giant,
+                "words" to R.string.design_clock_words, "orbit" to R.string.design_clock_orbit, "quiet" to R.string.design_clock_quiet,
+                "fill" to R.string.design_clock_fill, "sun" to R.string.design_clock_sun, "windows" to R.string.design_clock_windows, "stairs" to R.string.design_clock_stairs,
+                "echo" to R.string.design_clock_echo, "over" to R.string.design_clock_over, "line" to R.string.design_clock_line,
+                "segments" to R.string.design_clock_segments, "led" to R.string.design_clock_led, "pocket" to R.string.design_clock_pocket, "bricks" to R.string.design_clock_bricks
             )
             Kind.BATTERY -> listOf(
-                "cell" to "Cell", "stand" to "Standing", "side" to "On its side", "tank" to "Tank", "dots" to "Hundred dots", "petals" to "Petals", "ring" to "Ring", "words" to "Words", "symbol" to "Symbol"
+                "cell" to R.string.design_battery_cell, "stand" to R.string.design_battery_stand, "side" to R.string.design_battery_side, "tank" to R.string.design_battery_tank, "dots" to R.string.design_battery_dots, "petals" to R.string.design_battery_petals, "ring" to R.string.design_battery_ring, "words" to R.string.design_battery_words, "symbol" to R.string.design_battery_symbol
             )
-            Kind.MOON -> listOf("photo" to "Photo", "drawn" to "Drawn", "dots" to "Dots")
-            Kind.YEAR -> listOf("garden" to "Garden")
-            Kind.DATE -> listOf("tearoff" to "Tear-off", "pill" to "Pill")
-            Kind.STAR -> listOf("paper" to "Kerala star", "burst" to "Many points", "pixel" to "Pixel star")
-            Kind.COUNTDOWN -> listOf("fireworks" to "Fireworks", "pookalam" to "Pookalam", "flip" to "Flip board", "words" to "Words", "score" to "High score")
+            Kind.MOON -> listOf("photo" to R.string.design_moon_photo, "drawn" to R.string.design_moon_drawn, "dots" to R.string.design_moon_dots)
+            Kind.YEAR -> listOf("garden" to R.string.design_year_garden)
+            Kind.DATE -> listOf("tearoff" to R.string.design_date_tearoff, "pill" to R.string.design_date_pill)
+            Kind.STAR -> listOf("paper" to R.string.design_star_paper, "burst" to R.string.design_star_burst, "pixel" to R.string.design_star_pixel)
+            Kind.COUNTDOWN -> listOf("fireworks" to R.string.design_countdown_fireworks, "pookalam" to R.string.design_countdown_pookalam, "flip" to R.string.design_countdown_flip, "words" to R.string.design_countdown_words, "score" to R.string.design_countdown_score)
             Kind.PHOTO -> listOf(
-                "stamp" to "Stamp", "film" to "Film", "torn" to "Torn", "pixel" to "Pixel", "clock" to "Photo clock", "shape" to "Shape"
+                "stamp" to R.string.design_photo_stamp, "film" to R.string.design_photo_film, "torn" to R.string.design_photo_torn, "pixel" to R.string.design_photo_pixel, "clock" to R.string.design_photo_clock, "shape" to R.string.design_photo_shape
             )
             Kind.QUOTE -> listOf(
-                "swiss" to "Swiss", "editorial" to "Editorial", "cutout" to "Cut-out", "labels" to "Labels",
-                "card" to "Index card", "cinema" to "Cinema", "big" to "Big type"
+                "swiss" to R.string.design_quote_swiss, "editorial" to R.string.design_quote_editorial, "cutout" to R.string.design_quote_cutout, "labels" to R.string.design_quote_labels,
+                "card" to R.string.design_quote_card, "cinema" to R.string.design_quote_cinema, "big" to R.string.design_quote_big
             )
-            Kind.MUTE -> listOf("speaker" to "Speaker")
-            Kind.CAMERA -> listOf("camera" to "Camera")
-            Kind.TORCH -> listOf("torch" to "Flashlight")
-            Kind.ALARM -> listOf("alarm" to "Alarm clock")
-            Kind.CALC -> listOf("keys" to "Keys")
-            Kind.TIDE -> listOf("ink" to "Ink", "sea" to "Sea colours")
-            Kind.ASK -> listOf("pill" to "Pill", "leaf" to "Leaf")
+            Kind.MUTE -> listOf("speaker" to R.string.design_mute_speaker)
+            Kind.CAMERA -> listOf("camera" to R.string.design_camera_camera)
+            Kind.TORCH -> listOf("torch" to R.string.design_torch_torch)
+            Kind.ALARM -> listOf("alarm" to R.string.design_alarm_alarm)
+            Kind.CALC -> listOf("keys" to R.string.design_calc_keys)
+            Kind.TIDE -> listOf("ink" to R.string.design_tide_ink, "sea" to R.string.design_tide_sea)
+            Kind.ASK -> listOf("pill" to R.string.design_ask_pill, "leaf" to R.string.design_ask_leaf)
         }
 
         /** The designs to choose from. A battery "cell" from before stands or lies as its space asks for; now that is a choice, see [picked]. */
-        fun designs(kind: Kind): List<Pair<String, String>> = styles(kind).filter { kind != Kind.BATTERY || it.first != "cell" }
+        fun designs(kind: Kind): List<Pair<String, Int>> = styles(kind).filter { kind != Kind.BATTERY || it.first != "cell" }
 
         fun default(kind: Kind, style: String = styles(kind).first().first) = Look(
             kind, style,

@@ -1,5 +1,8 @@
 package com.rr.numio.widgets.tide
 
+import com.rr.numio.widgets.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -123,10 +126,11 @@ fun TideScreen(modifier: Modifier = Modifier, away: Int = 0) {
 
     // Read every frame here too, so the score text updates with the game
     @Suppress("UNUSED_VARIABLE") val tick = frame
+    val about = stringResource(R.string.tide_about)
     Box(
         modifier
             .background(colors.sky)
-            .semantics { contentDescription = "TIDE game. Hold to raise the tide, let go to lower it" }
+            .semantics { contentDescription = about }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -147,8 +151,8 @@ fun TideScreen(modifier: Modifier = Modifier, away: Int = 0) {
         // (Not on the game-over screen: the panel shows the score there)
         if (phase == Phase.PLAYING || phase == Phase.PAUSED) {
             Column(Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text3("${game.score} m", colors.ink, 26, FontWeight.Bold)
-                Text3(if (game.pearls > 0) "best $best m  ·  ${game.pearls} pearls" else "best $best m", colors.soft, 12, FontWeight.Normal)
+                Text3(stringResource(R.string.metres, game.score), colors.ink, 26, FontWeight.Bold)
+                Text3(if (game.pearls > 0) pluralStringResource(R.plurals.tide_best_pearls, game.pearls, best, game.pearls) else stringResource(R.string.tide_best, best), colors.soft, 12, FontWeight.Normal)
             }
         }
         if (phase == Phase.PLAYING || phase == Phase.PAUSED) {
@@ -159,7 +163,7 @@ fun TideScreen(modifier: Modifier = Modifier, away: Int = 0) {
                     .padding(8.dp)
                     .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = if (phase == Phase.PAUSED) "Resume" else "Pause") {
+                    .clickable(role = Role.Button, onClickLabel = if (phase == Phase.PAUSED) stringResource(R.string.resume) else stringResource(R.string.pause)) {
                         phase = if (phase == Phase.PAUSED) Phase.PLAYING else Phase.PAUSED
                     },
                 contentAlignment = Alignment.Center,
@@ -182,15 +186,15 @@ fun TideScreen(modifier: Modifier = Modifier, away: Int = 0) {
             ) {
                 Text3("TIDE", colors.ink, 34, FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
-                Text3("Hold anywhere to raise the tide", colors.ink, 15, FontWeight.Medium)
-                Text3("Let go to lower it", colors.soft, 14, FontWeight.Normal)
+                Text3(stringResource(R.string.tide_hold_anywhere), colors.ink, 15, FontWeight.Medium)
+                Text3(stringResource(R.string.tide_let_go), colors.soft, 14, FontWeight.Normal)
                 if (best > 0) {
                     Spacer(Modifier.height(10.dp))
-                    Text3("best $best m", colors.soft, 13, FontWeight.Normal)
+                    Text3(stringResource(R.string.tide_best, best), colors.soft, 13, FontWeight.Normal)
                 }
             }
             // In the sky, where the water can't come behind it
-            Phase.PAUSED -> Text3("Paused", colors.ink, 22, FontWeight.Bold, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 80.dp))
+            Phase.PAUSED -> Text3(stringResource(R.string.tide_paused), colors.ink, 22, FontWeight.Bold, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 80.dp))
             Phase.OVER -> Box(
                 // The whole scene dims behind the result, so it reads cleanly
                 Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)),
@@ -199,10 +203,10 @@ fun TideScreen(modifier: Modifier = Modifier, away: Int = 0) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text3(if (newBest) "New best!" else "Run over", Color(0xFFE9DFCD), 15, FontWeight.Medium)
-                Text3("${game.score} m", Color(0xFFFFFBF3), 44, FontWeight.Bold)
+                Text3(if (newBest) stringResource(R.string.tide_new_best) else stringResource(R.string.tide_over), Color(0xFFE9DFCD), 15, FontWeight.Medium)
+                Text3(stringResource(R.string.metres, game.score), Color(0xFFFFFBF3), 44, FontWeight.Bold)
                 Text3(
-                    if (game.pearls > 0) "best $best m  ·  ${game.pearls} pearls" else "best $best m",
+                    if (game.pearls > 0) pluralStringResource(R.plurals.tide_best_pearls, game.pearls, best, game.pearls) else stringResource(R.string.tide_best, best),
                     Color(0xFFD6CCBA), 13, FontWeight.Normal,
                 )
                 Spacer(Modifier.height(10.dp))
@@ -213,12 +217,12 @@ fun TideScreen(modifier: Modifier = Modifier, away: Int = 0) {
                         .clickable(role = Role.Button) { start() }
                         .padding(horizontal = 30.dp, vertical = 12.dp),
                 ) {
-                    Text3("Play again", Color(0xFF2B1E0E), 16, FontWeight.Bold)
+                    Text3(stringResource(R.string.tide_again), Color(0xFF2B1E0E), 16, FontWeight.Bold)
                 }
             } }
             Phase.PLAYING -> if (firstRun && game.meters < 40) {
                 Text3(
-                    if (holding) "Rising…" else "Hold to raise the tide",
+                    if (holding) stringResource(R.string.tide_rising) else stringResource(R.string.tide_hold),
                     colors.ink, 15, FontWeight.Medium,
                     Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 80.dp),
                 )

@@ -1,5 +1,7 @@
 package com.rr.numio.widgets.ui
 
+import com.rr.numio.widgets.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.graphics.compositeOver
@@ -52,13 +54,13 @@ import kotlin.math.roundToInt
 // The controls of the editor.
 
 internal val COLOURS = listOf(
-    0xFFFFC21A to "Amber", 0xFFFFD66B to "Lamplight", 0xFFE0342B to "Red", 0xFFFF7A5C to "Coral", 0xFFF2A7BE to "Pink", 0xFFB9A3F0 to "Lavender",
-    0xFF4C7DFF to "Cobalt", 0xFFA8C8E8 to "Moonlight", 0xFF6FD3D6 to "Teal", 0xFF7FB069 to "Leaf green",
-    0xFFF1EEE6 to "Cream", 0xFFFFFFFF to "White", 0xFF191815 to "Ink"
+    0xFFFFC21A to R.string.colour_name_amber, 0xFFFFD66B to R.string.colour_name_lamplight, 0xFFE0342B to R.string.colour_name_red, 0xFFFF7A5C to R.string.colour_name_coral, 0xFFF2A7BE to R.string.colour_name_pink, 0xFFB9A3F0 to R.string.colour_name_lavender,
+    0xFF4C7DFF to R.string.colour_name_cobalt, 0xFFA8C8E8 to R.string.colour_name_moonlight, 0xFF6FD3D6 to R.string.colour_name_teal, 0xFF7FB069 to R.string.colour_name_leaf_green,
+    0xFFF1EEE6 to R.string.colour_name_cream, 0xFFFFFFFF to R.string.colour_name_white, 0xFF191815 to R.string.colour_name_ink
 )
 internal val BACKS = listOf(
-    0xFF1D1D25 to "Night", 0xFF14213A to "Navy", 0xFF0F0F0E to "Black", 0xFFF1EEE6 to "Cream", 0xFF1F3A8A to "Cobalt",
-    0xFF24452F to "Forest", 0xFF7A2E2A to "Brick", 0xFF4A3B73 to "Plum", 0xFFFFC21A to "Amber"
+    0xFF1D1D25 to R.string.colour_name_night, 0xFF14213A to R.string.colour_name_navy, 0xFF0F0F0E to R.string.colour_name_black, 0xFFF1EEE6 to R.string.colour_name_cream, 0xFF1F3A8A to R.string.colour_name_cobalt,
+    0xFF24452F to R.string.colour_name_forest, 0xFF7A2E2A to R.string.colour_name_brick, 0xFF4A3B73 to R.string.colour_name_plum, 0xFFFFC21A to R.string.colour_name_amber
 )
 
 /** Keeps things together that belong together, in one of the colours of the first page. Everything on it is cream or amber. */
@@ -110,7 +112,8 @@ internal fun PanelButton(text: String, onClick: () -> Unit) = Button(
 
 /** Big buttons, all as wide as they can be. With an odd number, the first one gets a row of its own. */
 @Composable
-internal fun Choice(title: String, options: List<Pair<String, String>>, chosen: String, onPick: (String) -> Unit) {
+internal fun Choice(title: String, choices: List<Pair<String, Int>>, chosen: String, onPick: (String) -> Unit) {
+    val options = choices.map { (key, label) -> key to stringResource(label) }
     val rows = when {
         // Only very short words: three beside each other are narrow, above all with bigger text
         options.size == 3 && options.all { it.second.length <= 6 } -> listOf(options)
@@ -157,17 +160,17 @@ internal fun Toggle(title: String, on: Boolean, onChange: (Boolean) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Colours(title: String, options: List<Pair<Long, String>>, chosen: Int, onPick: (Int) -> Unit) {
+internal fun Colours(title: String, options: List<Pair<Long, Int>>, chosen: Int, onPick: (Int) -> Unit) {
     var typing by rememberSaveable { mutableStateOf(false) }
     val custom = options.none { it.first.toInt() == chosen }
     Column {
         Title(title)
         FlowRow {
             options.forEach { (value, label) ->
-                Swatch(value.toInt(), label, value.toInt() == chosen) { onPick(value.toInt()) }
+                Swatch(value.toInt(), stringResource(label), value.toInt() == chosen) { onPick(value.toInt()) }
             }
-            if (custom) Swatch(chosen, "Your colour", true) { typing = true }
-            TextButton(onClick = { typing = true }) { Text("Other", color = MaterialTheme.colorScheme.tertiary) }
+            if (custom) Swatch(chosen, stringResource(R.string.your_colour), true) { typing = true }
+            TextButton(onClick = { typing = true }) { Text(stringResource(R.string.other), color = MaterialTheme.colorScheme.tertiary) }
         }
     }
     if (typing) HexDialog(chosen, onClose = { typing = false }) { typing = false; onPick(it) }
@@ -198,16 +201,16 @@ private fun HexDialog(start: Int, onClose: () -> Unit, onPick: (Int) -> Unit) {
     val color = parseHex(text)
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Colour code") },
+        title = { Text(stringResource(R.string.colour_code)) },
         text = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(color?.let { Color(it) } ?: Color.Transparent)
                     .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
                 OutlinedTextField(text, { text = it.take(7) }, singleLine = true, isError = color == null,
-                    label = { Text("Like FFC21A") })
+                    label = { Text(stringResource(R.string.colour_code_like)) })
             }
         },
-        confirmButton = { TextButton(onClick = { color?.let(onPick) }, enabled = color != null) { Text("Use") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } }
+        confirmButton = { TextButton(onClick = { color?.let(onPick) }, enabled = color != null) { Text(stringResource(R.string.use)) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } }
     )
 }

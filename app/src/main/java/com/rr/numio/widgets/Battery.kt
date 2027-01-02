@@ -10,10 +10,10 @@ data class Battery(val percent: Int?, val charging: Boolean) {
 
     val low get() = percent != null && percent <= 15 && !charging
 
-    fun describe() = when {
-        percent == null -> "Battery level not available"
-        charging -> "Battery $percent percent, charging"
-        else -> "Battery $percent percent"
+    fun describe(c: Context) = when {
+        percent == null -> c.getString(R.string.say_battery_unknown)
+        charging -> c.getString(R.string.say_battery_charging, percent)
+        else -> c.getString(R.string.say_battery, percent)
     }
 
     companion object {

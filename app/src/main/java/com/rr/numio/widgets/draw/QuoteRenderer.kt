@@ -40,7 +40,7 @@ object QuoteRenderer {
     private const val WHITE = 0xFFFFFFFF.toInt()
 
     val PATTERNS = listOf(
-        "stacked" to "Plain", "stripes" to "Stripes", "dots" to "Dots", "waves" to "Waves", "checks" to "Checks", "mixed" to "Mixed"
+        "stacked" to R.string.pattern_stacked, "stripes" to R.string.pattern_stripes, "dots" to R.string.pattern_dots, "waves" to R.string.pattern_waves, "checks" to R.string.pattern_checks, "mixed" to R.string.pattern_mixed
     )
 
     fun render(context: Context, width: Int, height: Int, look: Look, quote: Quote = Quotes.today(look)): Bitmap {

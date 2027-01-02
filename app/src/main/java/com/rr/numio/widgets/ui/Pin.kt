@@ -1,5 +1,6 @@
 package com.rr.numio.widgets.ui
 
+import com.rr.numio.widgets.R
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -18,7 +19,7 @@ import com.rr.numio.widgets.WidgetUpdater
 fun pin(context: Context, look: Look) {
     val manager = AppWidgetManager.getInstance(context)
     if (!manager.isRequestPinAppWidgetSupported) {
-        Toast.makeText(context, "Hold an empty spot on your home screen, then pick Widgets", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.toast_no_pin), Toast.LENGTH_LONG).show()
         return
     }
     LookStore.setPending(context, look)

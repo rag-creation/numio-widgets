@@ -1,5 +1,6 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.pager.PageSize
@@ -148,18 +149,18 @@ private fun Home(resumes: Int, onAbout: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).besideCamera().statusBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = if (low) 8.dp else 0.dp)) {
-            Text("Widgets", fontFamily = Serif, fontSize = if (low) 32.sp else 38.sp, color = MaterialTheme.colorScheme.onBackground,
+            Text(stringResource(R.string.widgets), fontFamily = Serif, fontSize = if (low) 32.sp else 38.sp, color = MaterialTheme.colorScheme.onBackground,
                 modifier = (if (low) Modifier else Modifier.weight(1f)).semantics { heading() })
-            if (low) Tabs(Group.entries.map { it.label }, chosen, Modifier.weight(1f)) { chosen = it }
+            if (low) Tabs(Group.entries.map { stringResource(it.label) }, chosen, Modifier.weight(1f)) { chosen = it }
             IconButton(onClick = onAbout) {
-                Icon(painterResource(R.drawable.ic_info), "About", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(painterResource(R.drawable.ic_info), stringResource(R.string.about), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (!low) Tabs(Group.entries.map { it.label }, chosen, Modifier.padding(top = 8.dp, bottom = 12.dp)) { chosen = it }
+        if (!low) Tabs(Group.entries.map { stringResource(it.label) }, chosen, Modifier.padding(top = 8.dp, bottom = 12.dp)) { chosen = it }
 
         val bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val more = @Composable {
-            Text("There are more designs under the names above, and inside every widget.", fontSize = 14.sp, textAlign = TextAlign.Center,
+            Text(stringResource(R.string.home_more), fontSize = 14.sp, textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 16.dp))
         }
         if (group == Group.BEST && broad) LazyVerticalStaggeredGrid(
@@ -214,7 +215,7 @@ private fun Tile(show: Show, minute: Long, modifier: Modifier = Modifier, size: 
     val context = LocalContext.current
     if (show.look.kind == Kind.ASK) return AskTile(show, minute, modifier) { choose(context, show.look) }
     WidgetPreview(show.look, minute, Showcase.name(show.look),
-        modifier.clip(RoundedCornerShape(26.dp)).clickable(onClickLabel = "Choose") { choose(context, show.look) }, Shape(show.ratio), show.behind, size = size)
+        modifier.clip(RoundedCornerShape(26.dp)).clickable(onClickLabel = stringResource(R.string.choose)) { choose(context, show.look) }, Shape(show.ratio), show.behind, size = size)
 }
 
 /** The Ask bar says little by itself, so it gets a heading and a line about what it does. */
@@ -222,9 +223,9 @@ private fun Tile(show: Show, minute: Long, modifier: Modifier = Modifier, size: 
 private fun AskTile(show: Show, minute: Long, modifier: Modifier, onClick: () -> Unit) {
     val back = show.behind ?: Color(Look.CREAM)
     val ink = Color(inkOn(back.toArgb()))
-    Column(modifier.clip(RoundedCornerShape(26.dp)).background(back).clickable(onClickLabel = "Choose", onClick = onClick).padding(18.dp)) {
-        Text(if (show.look.style == "leaf") "Write it down" else "Ask anything", fontFamily = Serif, fontSize = 30.sp, lineHeight = 34.sp, color = ink)
-        Text("Write here, send it to any app", fontSize = 15.sp, color = ink.copy(alpha = 0.78f), modifier = Modifier.padding(top = 2.dp, bottom = 14.dp))
+    Column(modifier.clip(RoundedCornerShape(26.dp)).background(back).clickable(onClickLabel = stringResource(R.string.choose), onClick = onClick).padding(18.dp)) {
+        Text(if (show.look.style == "leaf") stringResource(R.string.ask_write_down) else stringResource(R.string.ask_anything), fontFamily = Serif, fontSize = 30.sp, lineHeight = 34.sp, color = ink)
+        Text(stringResource(R.string.ask_send), fontSize = 15.sp, color = ink.copy(alpha = 0.78f), modifier = Modifier.padding(top = 2.dp, bottom = 14.dp))
         // As high as the bar itself, so there is no empty space around it
         WidgetPreview(show.look, minute, Showcase.name(show.look), Modifier.fillMaxWidth(), Shape(5.6f), behind = null, size = 560)
     }
@@ -276,19 +277,19 @@ private fun Heroes(minute: Long, width: Dp? = null) {
         val ink = Color(inkOn(hero.back.toArgb()))
         Column(
             Modifier.fillMaxWidth().clip(HeroShape)
-                .background(hero.back).clickable(onClickLabel = "Choose") { choose(context, hero.show.look) }
+                .background(hero.back).clickable(onClickLabel = stringResource(R.string.choose)) { choose(context, hero.show.look) }
         ) {
             // Only the one that is looked at moves
             val turn = if (hero.sways && pager.settledPage == page) {
                 val sway = rememberInfiniteTransition(label = "sway")
                 sway.animateFloat(-2.6f, 2.6f, infiniteRepeatable(tween(2600, easing = EaseInOutSine), RepeatMode.Reverse), label = "sway").value
             } else 0f
-            WidgetPreview(hero.show.look, minute, hero.title,
+            WidgetPreview(hero.show.look, minute, stringResource(hero.title),
                 Modifier.padding(horizontal = 26.dp).padding(top = if (hero.sways) 0.dp else 26.dp, bottom = if (hero.sways) 26.dp else 0.dp).fillMaxWidth()
                     .graphicsLayer { rotationZ = turn; transformOrigin = TransformOrigin(0.5f, 0f) },
                 Shape(hero.show.ratio), behind = null, size = 720)
-            Text(hero.title, fontFamily = Serif, fontSize = if (narrow) 20.sp else 27.sp, lineHeight = if (narrow) 25.sp else 30.sp, maxLines = if (width == null) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis, color = ink, modifier = Modifier.padding(start = left, end = right, top = if (narrow) 8.dp else 14.dp))
-            Text(hero.about, fontSize = 14.sp, color = ink.copy(alpha = 0.72f), lineHeight = 18.sp, minLines = if (narrow) 2 else 1, maxLines = if (narrow) 2 else 1, overflow = TextOverflow.Ellipsis,
+            Text(stringResource(hero.title), fontFamily = Serif, fontSize = if (narrow) 20.sp else 27.sp, lineHeight = if (narrow) 25.sp else 30.sp, maxLines = if (width == null) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis, color = ink, modifier = Modifier.padding(start = left, end = right, top = if (narrow) 8.dp else 14.dp))
+            Text(stringResource(hero.about), fontSize = 14.sp, color = ink.copy(alpha = 0.72f), lineHeight = 18.sp, minLines = if (narrow) 2 else 1, maxLines = if (narrow) 2 else 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = left, end = right, top = 4.dp, bottom = if (narrow) 16.dp else 24.dp))
         }
     }
@@ -303,9 +304,9 @@ private fun Mine(mine: List<Placed>, minute: Long) {
             .background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = 16.dp)
     ) {
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("On your home screen", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground,
+            Text(stringResource(R.string.on_your_home_screen), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f).semantics { heading() })
-            Text("Tap to change", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.tap_to_change), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -314,7 +315,7 @@ private fun Mine(mine: List<Placed>, minute: Long) {
             items(mine, key = { it.id }) { p ->
                 // Low and wide ones, like the Ask bar, are kept narrow enough to see the next one
                 val size = if (p.shape.ratio > 2f) Modifier.height((250 / p.shape.ratio).dp) else Modifier.height(124.dp)
-                WidgetPreview(p.look, minute, "Change ${Showcase.name(p.look)}",
+                WidgetPreview(p.look, minute, stringResource(R.string.change_this, Showcase.name(p.look)),
                     size.clip(RoundedCornerShape(12.dp)).clickable {
                         context.startActivity(
                             Intent(context, EditActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, p.id)
@@ -345,22 +346,20 @@ private fun About(onBack: () -> Unit, onTheme: (String) -> Unit) {
             painterResource(if (isSystemInDarkTheme()) R.drawable.numio_wordmark_on_dark else R.drawable.numio_wordmark_on_light),
             contentDescription = "Numio", modifier = Modifier.padding(start = 24.dp, top = 6.dp).height(44.dp)
         )
-        Text("Widgets by Numio", fontFamily = Serif, fontSize = 32.sp, lineHeight = 38.sp, color = MaterialTheme.colorScheme.onBackground,
+        Text(stringResource(R.string.about_title), fontFamily = Serif, fontSize = 32.sp, lineHeight = 38.sp, color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 18.dp).semantics { heading() })
         Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Panel(color = NIGHT) {
                 val theme = remember { ThemeChoice.get(context) }
-                Choice("Theme", listOf(ThemeChoice.PHONE to "Same as phone", ThemeChoice.LIGHT to "Light", ThemeChoice.DARK to "Dark"), theme) {
+                Choice(stringResource(R.string.theme), listOf(ThemeChoice.PHONE to R.string.same_as_phone, ThemeChoice.LIGHT to R.string.theme_light, ThemeChoice.DARK to R.string.theme_dark), theme) {
                     if (it != theme) onTheme(it)
                 }
             }
-            LinkTile("Issue or suggestion", "Something is wrong, or you have an idea? Tell me on GitHub.", BRICK) { open(context, "$SOURCE/issues") }
-            LinkTile("Source code", "See how the app is made. Free and open source, GPL-3.0.", FOREST) { open(context, SOURCE) }
-            Fact("Private", "No internet, no ads, no tracking. What you type in the Ask bar is never saved. The app sees only the photos you choose. " +
-                "The two links above open in your browser.", COBALT)
-            Fact("Easy on the battery", "Widgets redraw once a minute and never wake the phone. If your phone puts this app to sleep, " +
-                "the clocks stop, so keep it out of your phone's list of sleeping apps.", PLUM)
-            Text("I filmed the moon myself.\nVersion ${BuildConfig.VERSION_NAME}", fontSize = 13.sp, lineHeight = 20.sp,
+            LinkTile(stringResource(R.string.about_issue), stringResource(R.string.about_issue_text), BRICK) { open(context, "$SOURCE/issues") }
+            LinkTile(stringResource(R.string.about_source), stringResource(R.string.about_source_text), FOREST) { open(context, SOURCE) }
+            Fact(stringResource(R.string.about_private), stringResource(R.string.about_private_text), COBALT)
+            Fact(stringResource(R.string.about_battery), stringResource(R.string.about_battery_text), PLUM)
+            Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), fontSize = 13.sp, lineHeight = 20.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 10.dp, top = 6.dp, bottom = 28.dp))
         }
     }
@@ -380,7 +379,7 @@ private fun Fact(title: String, text: String, color: Color) = Panel(color = colo
 /** A whole panel to tap, with an arrow that points out of the app. */
 @Composable
 private fun LinkTile(title: String, text: String, color: Color, onClick: () -> Unit) =
-    Panel(Modifier.clip(PanelShape).clickable(onClickLabel = "Open in your browser", role = Role.Button, onClick = onClick), color) {
+    Panel(Modifier.clip(PanelShape).clickable(onClickLabel = stringResource(R.string.open_in_browser), role = Role.Button, onClick = onClick), color) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Heading(title)

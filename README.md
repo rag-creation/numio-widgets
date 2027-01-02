@@ -74,7 +74,7 @@ Bundled in the app. Their licences are in the [licenses](licenses/) folder:
 - [Baloo 2](https://fonts.google.com/specimen/Baloo+2) by Ek Type (SIL OFL 1.1), ExtraBold, Latin subset
 - [Fraunces](https://fonts.google.com/specimen/Fraunces) by Undercase Type (SIL OFL 1.1), Bold, Latin subset
 - [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond) by Christian Thalmann (SIL OFL 1.1), Bold, Latin subset
-- [DM Serif Display](https://fonts.google.com/specimen/DM+Serif+Display) by Colophon Foundry (SIL OFL 1.1), Latin subset
+- [DM Serif Display](https://fonts.google.com/specimen/DM+Serif+Display) by Colophon Foundry (SIL OFL 1.1), Latin and other European letters
 - [Anton](https://fonts.google.com/specimen/Anton) by Vernon Adams (SIL OFL 1.1), Latin subset
 - [Rubik Mono One](https://fonts.google.com/specimen/Rubik+Mono+One) by Hubert and Fischer (SIL OFL 1.1), Latin subset
 - [Bungee](https://fonts.google.com/specimen/Bungee) by David Jonathan Ross (SIL OFL 1.1), Latin subset
@@ -112,6 +112,10 @@ The arrows in the app are based on [Feather](https://github.com/feathericons/fea
 
 Issues and pull requests are welcome. If AI helped you, please say so, and test on a real phone first.
 The rules for AI helpers are in [AGENTS.md](AGENTS.md).
+
+**Translating:** the text of the app is in [strings.xml](app/src/main/res/values/strings.xml). Copy it to a folder for your
+language, like `values-de`, change only the text between the tags, and open a pull request. You can also do only a part:
+the rest stays in English. The words that are drawn inside the widgets can't be translated yet.
 
 ## 📄 License
 

@@ -52,8 +52,8 @@ object Apps {
             text.isBlank() -> c.startActivity(open)
             takesText(c, id) -> c.startActivity(share(text).setPackage(id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             else -> {
-                c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Ask bar", text))
-                Toast.makeText(c, "Copied. Paste it in ${name(c, id)}", Toast.LENGTH_LONG).show()
+                c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(c.getString(R.string.widget_ask), text))
+                Toast.makeText(c, c.getString(R.string.toast_copied, name(c, id)), Toast.LENGTH_LONG).show()
                 c.startActivity(open)
             }
         }

@@ -282,20 +282,20 @@ object PhotoRenderer {
     }
 
     // ── Photo clock ─────────────────────────────────────────────────────────
-    val CLOCKS = listOf("stacked" to "Digits", "depth" to "Behind me", "behind" to "Cut-out photo", "duo" to "Half photo", "cut" to "Cut through", "tiles" to "Tiles", "dial" to "Dial")
+    val CLOCKS = listOf("stacked" to R.string.photo_clock_stacked, "depth" to R.string.photo_clock_depth, "behind" to R.string.photo_clock_behind, "duo" to R.string.photo_clock_duo, "cut" to R.string.photo_clock_cut, "tiles" to R.string.photo_clock_tiles, "dial" to R.string.photo_clock_dial)
 
     val FONTS = listOf(
-        "tube" to "Tube", "slim" to "Slim", "frame" to "Frame", "inline" to "Inline", "hollow" to "Hollow",
-        "soft" to "Soft", "bodoni" to "Bodoni", "deco" to "Deco", "retro" to "Retro", "lines" to "Lines",
-        "tall" to "Tall", "serif" to "Serif", "round" to "Round", "plain" to "Plain", "wide" to "Wide",
-        "block" to "Block", "joti" to "Joti", "pirata" to "Pirata", "choko" to "Choko", "marker" to "Marker"
+        "tube" to R.string.font_tube, "slim" to R.string.font_slim, "frame" to R.string.font_frame, "inline" to R.string.font_inline, "hollow" to R.string.font_hollow,
+        "soft" to R.string.font_soft, "bodoni" to R.string.font_bodoni, "deco" to R.string.font_deco, "retro" to R.string.font_retro, "lines" to R.string.font_lines,
+        "tall" to R.string.font_tall, "serif" to R.string.font_serif, "round" to R.string.font_round, "plain" to R.string.font_plain, "wide" to R.string.font_wide,
+        "block" to R.string.font_block, "joti" to R.string.font_joti, "pirata" to R.string.font_pirata, "choko" to R.string.font_choko, "marker" to R.string.font_marker
     )
 
     /** Fonts that can be any height */
     val GROWING = listOf("tube", "slim", "frame", "inline", "hollow")
 
     val PATTERNS = listOf(
-        "plain" to "Photo", "two" to "Two colours", "blinds" to "Blinds"
+        "plain" to R.string.photo_look_plain, "two" to R.string.photo_look_two, "blinds" to R.string.photo_look_blinds
     )
 
     /** The font of a clock, and how far its digits may be stretched before they look wrong. */

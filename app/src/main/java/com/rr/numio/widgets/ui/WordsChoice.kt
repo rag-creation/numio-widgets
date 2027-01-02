@@ -1,5 +1,7 @@
 package com.rr.numio.widgets.ui
 
+import com.rr.numio.widgets.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,29 +27,29 @@ internal fun WordsChoice(look: Look, onChange: (Look) -> Unit) {
     fun set(t: List<String>, n: List<String>) = onChange(look.copy(texts = t, authors = n))
     fun List<String>.with(i: Int, s: String) = toMutableList().also { it[i] = s }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Title("Your words")
+        Title(stringResource(R.string.your_words))
         texts.forEachIndexed { i, text ->
             OutlinedTextField(
                 text, { set(texts.with(i, it.take(Quotes.LONGEST)), names) },
-                label = { Text(if (texts.size == 1) "A quote, a name, anything" else "Day ${i + 1}") }, maxLines = 4,
+                label = { Text(if (texts.size == 1) stringResource(R.string.quote_hint) else stringResource(R.string.quote_day, i + 1)) }, maxLines = 4,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 trailingIcon = if (texts.size > 1) {
                     { TextButton(onClick = { set(texts.filterIndexed { k, _ -> k != i }, names.filterIndexed { k, _ -> k != i }) }) {
-                        Text("Remove", fontSize = 13.sp, color = MaterialTheme.colorScheme.tertiary)
+                        Text(stringResource(R.string.remove), fontSize = 13.sp, color = MaterialTheme.colorScheme.tertiary)
                     } }
                 } else null,
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 names[i], { set(texts, names.with(i, it.take(Quotes.LONGEST_NAME))) }, singleLine = true,
-                label = { Text("Who said it (you can leave this empty)") },
+                label = { Text(stringResource(R.string.quote_by)) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
             )
         }
         if (texts.size < Quotes.MOST) TextButton(onClick = { set(texts + "", names + "") }) {
-            Text("Add another", color = MaterialTheme.colorScheme.tertiary)
+            Text(stringResource(R.string.add_another), color = MaterialTheme.colorScheme.tertiary)
         }
-        if (texts.size > 1) Text("The widget shows one each day, in turn.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (texts.size > 1) Text(stringResource(R.string.quote_turns), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

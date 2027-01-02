@@ -1,5 +1,10 @@
 package com.rr.numio.widgets.ui
 
+import com.rr.numio.widgets.R
+import androidx.compose.ui.res.booleanResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.Composable
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import com.rr.numio.widgets.Kind
 import com.rr.numio.widgets.Look
@@ -11,17 +16,17 @@ data class Show(val look: Look, val ratio: Float = 1f, val behind: Color? = null
 }
 
 /** The filters above the wall. The first shows a few of the best, the others every design. */
-enum class Group(val label: String, vararg val kinds: Kind) {
-    BEST("Best", *Kind.entries.toTypedArray()),
-    CLOCKS("Clocks", Kind.POSTER, Kind.TYPE, Kind.CLOCK),
-    PHOTOS("Photos", Kind.PHOTO),
-    WORDS("Quotes", Kind.QUOTE),
-    DAYS("Sky and days", Kind.MOON, Kind.STAR, Kind.COUNTDOWN, Kind.YEAR, Kind.DATE),
-    HANDY("Handy", Kind.BATTERY, Kind.ALARM, Kind.CALC, Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.TIDE, Kind.ASK)
+enum class Group(@StringRes val label: Int, vararg val kinds: Kind) {
+    BEST(R.string.group_best, *Kind.entries.toTypedArray()),
+    CLOCKS(R.string.group_clocks, Kind.POSTER, Kind.TYPE, Kind.CLOCK),
+    PHOTOS(R.string.group_photos, Kind.PHOTO),
+    WORDS(R.string.group_words, Kind.QUOTE),
+    DAYS(R.string.group_days, Kind.MOON, Kind.STAR, Kind.COUNTDOWN, Kind.YEAR, Kind.DATE),
+    HANDY(R.string.group_handy, Kind.BATTERY, Kind.ALARM, Kind.CALC, Kind.MUTE, Kind.CAMERA, Kind.TORCH, Kind.TIDE, Kind.ASK)
 }
 
 /** A big one at the top, on its own colour and with a line about it. */
-data class Hero(val show: Show, val title: String, val about: String, val back: Color, val sways: Boolean = false)
+data class Hero(val show: Show, @StringRes val title: Int, @StringRes val about: Int, val back: Color, val sways: Boolean = false)
 
 /** A group of tiles on the first page. */
 sealed interface Block {
@@ -178,12 +183,12 @@ object Showcase {
     }
 
     val heroes = listOf(
-        Hero(Show(photoClock("depth", "tube").copy(scene = false, place = 0f, size = 1f)), "Behind you", "The time inside your own photo", Color(BRICK)),
-        Hero(Show(Look.default(Kind.STAR).copy(card = false, time = false)), "A star for tonight", "Its light changes every minute", Color(NIGHT), sways = true),
-        Hero(Show(of(Kind.CLOCK, "loop", INK, AMBER)), "In the loop", "He holds on, every second of the day", Color(AMBER)),
-        Hero(Show(Look.default(Kind.PHOTO, "torn")), "Taped to your screen", "Your photo, torn out by hand", Color(FOREST)),
-        Hero(Show(Look.default(Kind.QUOTE, "big").copy(card = false, first = CREAM, second = AMBER), 1f), "Say it big", "Your own words, set seven ways", Color(BRICK)),
-        Hero(Show(Look.default(Kind.COUNTDOWN, "fireworks").copy(card = false)), "Something to look forward to", "The next celebration, or your own day", Color(PLUM))
+        Hero(Show(photoClock("depth", "tube").copy(scene = false, place = 0f, size = 1f)), R.string.hero_behind, R.string.hero_behind_about, Color(BRICK)),
+        Hero(Show(Look.default(Kind.STAR).copy(card = false, time = false)), R.string.hero_star, R.string.hero_star_about, Color(NIGHT), sways = true),
+        Hero(Show(of(Kind.CLOCK, "loop", INK, AMBER)), R.string.hero_loop, R.string.hero_loop_about, Color(AMBER)),
+        Hero(Show(Look.default(Kind.PHOTO, "torn")), R.string.hero_torn, R.string.hero_torn_about, Color(FOREST)),
+        Hero(Show(Look.default(Kind.QUOTE, "big").copy(card = false, first = CREAM, second = AMBER), 1f), R.string.hero_big, R.string.hero_big_about, Color(BRICK)),
+        Hero(Show(Look.default(Kind.COUNTDOWN, "fireworks").copy(card = false)), R.string.hero_day, R.string.hero_day_about, Color(PLUM))
     )
 
     /** The first page: every kind of widget, few of each, in different sizes. */
@@ -206,22 +211,32 @@ object Showcase {
     fun of(group: Group): List<Show> = if (group == Group.BEST) blocks.flatMap { it.shows } else arrange(designs.filter { it.look.kind in group.kinds || (group == Group.CLOCKS && it.look.kind == Kind.PHOTO && it.look.style == "clock") })
 
     /** The heading of the settings screen */
-    fun title(look: Look): String = if (look.kind == Kind.PHOTO && look.style == "clock") "Photo clock" else look.kind.label
+    @Composable
+    fun title(look: Look): String = stringResource(if (look.kind == Kind.PHOTO && look.style == "clock") R.string.design_photo_clock else look.kind.label)
 
     /** Short names under the pictures. Clocks go by their design alone. */
+    @Composable
     fun name(look: Look): String {
-        val style = Look.styles(look.kind).firstOrNull { it.first == look.style }?.second ?: ""
+        val style = Look.styles(look.kind).firstOrNull { it.first == look.style }?.second
         return when {
-            look.isReflection && look.kind == Kind.TYPE -> "Water reflection"
-            look.kind == Kind.PHOTO && look.style == "clock" -> "Photo clock, " + when {
-                look.layout != "stacked" -> PhotoRenderer.CLOCKS.firstOrNull { it.first == look.layout }?.second?.lowercase() ?: ""
-                look.pattern != "plain" -> PhotoRenderer.PATTERNS.firstOrNull { it.first == look.pattern }?.second?.lowercase() ?: ""
-                else -> "digits"
-            }
-            look.kind.acts && look.kind != Kind.TIDE -> look.kind.label
-            look.kind == Kind.YEAR -> "Year garden"
-            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.PHOTO, Kind.TIDE, Kind.ASK) -> "${look.kind.label}, ${style.lowercase()}"
-            else -> style
+            look.isReflection && look.kind == Kind.TYPE -> stringResource(R.string.layout_type_water)
+            look.kind == Kind.PHOTO && look.style == "clock" -> both(R.string.design_photo_clock, when {
+                look.layout != "stacked" -> PhotoRenderer.CLOCKS.firstOrNull { it.first == look.layout }?.second
+                look.pattern != "plain" -> PhotoRenderer.PATTERNS.firstOrNull { it.first == look.pattern }?.second
+                else -> R.string.photo_clock_stacked
+            })
+            look.kind.acts && look.kind != Kind.TIDE -> stringResource(look.kind.label)
+            look.kind == Kind.YEAR -> stringResource(look.kind.label)
+            look.kind in listOf(Kind.BATTERY, Kind.MOON, Kind.DATE, Kind.COUNTDOWN, Kind.PHOTO, Kind.TIDE, Kind.ASK) -> both(look.kind.label, style)
+            else -> style?.let { stringResource(it) } ?: ""
         }
+    }
+
+    /** "Battery, petals" */
+    @Composable
+    private fun both(@StringRes kind: Int, @StringRes design: Int?): String {
+        val name = design?.let { stringResource(it) } ?: ""
+        // Some languages, like German, keep their capitals inside a sentence
+        return stringResource(R.string.kind_and_design, stringResource(kind), if (booleanResource(R.bool.small_design_names)) name.lowercase() else name)
     }
 }

@@ -1,5 +1,7 @@
 package com.rr.numio.widgets.ui
 
+import com.rr.numio.widgets.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -61,15 +63,15 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(Photos.MOST)) { picked ->
         if (picked.isEmpty()) return@rememberLauncherForActivityResult
         val room = Photos.MOST - newest.photos.size
-        note = "Copying…"
+        note = context.getString(R.string.copying)
         scope.launch {
             val app = context.applicationContext
             val added = withContext(Dispatchers.IO) { picked.take(room).mapNotNull { uri -> Photos.add(app) { app.contentResolver.openInputStream(uri) } } }
             if (added.isNotEmpty()) change(newest.copy(photos = newest.photos + added))
             val lost = picked.take(room).size - added.size
             note = when {
-                lost > 0 -> if (lost == 1) "One photo couldn't be read." else "$lost photos couldn't be read."
-                picked.size > room -> "A frame can hold ${Photos.MOST} photos."
+                lost > 0 -> context.resources.getQuantityString(R.plurals.photos_lost, lost, lost)
+                picked.size > room -> context.resources.getQuantityString(R.plurals.photos_most, Photos.MOST, Photos.MOST)
                 else -> null
             }
         }
@@ -83,13 +85,14 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
                         var small by remember(name) { mutableStateOf<Bitmap?>(null) }
                         LaunchedEffect(name) { small = withContext(Dispatchers.IO) { Photos.load(context, name, 200) } }
                         val size = Modifier.size(96.dp).clip(PhotoShape).background(MaterialTheme.colorScheme.outline)
-                            .then(if (inside && !Photos.isCutOut(name)) Modifier.clickable(onClickLabel = "Paint what is in front") { onPaint(name) } else Modifier)
-                        small?.let { Image(it.asImageBitmap(), "Your photo", size, contentScale = ContentScale.Crop) } ?: Box(size)
+                            .then(if (inside && !Photos.isCutOut(name)) Modifier.clickable(onClickLabel = stringResource(R.string.paint_front)) { onPaint(name) } else Modifier)
+                        small?.let { Image(it.asImageBitmap(), stringResource(R.string.your_photo), size, contentScale = ContentScale.Crop) } ?: Box(size)
+                        val removes = stringResource(R.string.remove_photo)
                         Box(
                             contentAlignment = Alignment.TopEnd,
-                            modifier = Modifier.align(Alignment.TopEnd).size(44.dp).clickable(onClickLabel = "Remove", role = Role.Button) {
+                            modifier = Modifier.align(Alignment.TopEnd).size(44.dp).clickable(onClickLabel = stringResource(R.string.remove), role = Role.Button) {
                                 onChange(look.copy(photos = look.photos - name, fronts = look.fronts - name))
-                            }.semantics { contentDescription = "Remove this photo" }
+                            }.semantics { contentDescription = removes }
                         ) {
                             Text("×", fontSize = 18.sp, lineHeight = 24.sp, textAlign = TextAlign.Center, color = Color(0xFFF1EEE6),
                                 modifier = Modifier.padding(5.dp).size(24.dp).clip(CircleShape).background(Color(0xCC0F0F0E)))
@@ -105,28 +108,27 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
                             }
                     ) {
                         Text("+", fontSize = 28.sp, lineHeight = 30.sp, color = MaterialTheme.colorScheme.tertiary)
-                        Text(if (look.photos.isEmpty()) "Choose photos" else "Add", fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
+                        Text(if (look.photos.isEmpty()) stringResource(R.string.choose_photos) else stringResource(R.string.add), fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
                     }
                 }
             }
-            Hint(note ?: "The app sees only the photos you choose, and they stay on your phone.")
-            if (look.photos.size > 1) Choice("Next photo", listOf("day" to "Every day", "hour" to "Every hour"), if (look.hourly) "hour" else "day") {
+            Hint(note ?: stringResource(R.string.photos_private))
+            if (look.photos.size > 1) Choice(stringResource(R.string.next_photo), listOf("day" to R.string.every_day, "hour" to R.string.every_hour), if (look.hourly) "hour" else "day") {
                 onChange(look.copy(hourly = it == "hour"))
             }
         }
         if (inside && look.photos.isNotEmpty()) Panel {
-            if (look.photos.all { Photos.isCutOut(it) }) Hint("This picture has no background, so the clock goes behind it by itself. There is nothing to paint.")
+            if (look.photos.all { Photos.isCutOut(it) }) Hint(stringResource(R.string.cut_out_already))
             else PaintButton(look, onPaint)
-            if (look.photos.any { it in look.fronts && !Photos.isCutOut(it) }) Toggle("Keep the background", look.scene) { onChange(look.copy(scene = it)) }
+            if (look.photos.any { it in look.fronts && !Photos.isCutOut(it) }) Toggle(stringResource(R.string.keep_background), look.scene) { onChange(look.copy(scene = it)) }
         }
         if (look.style == "clock" && look.layout == "behind" && look.photos.none { Photos.isCutOut(it) }) Panel {
-            Hint("To stand in front of the clock, use a photo without its background. In many gallery apps you can hold your finger " +
-                "on the person and save only them as a new picture. Then choose that picture here.")
+            Hint(stringResource(R.string.cut_out_how))
         }
         if (look.style == "stamp" || look.style == "torn") Panel {
             OutlinedTextField(
                 look.title, { onChange(look.copy(title = it.take(Countdown.LONGEST_TITLE))) }, singleLine = true,
-                label = { Text(if (look.style == "stamp") "Words on the stamp" else "Words under the photo") }, modifier = Modifier.fillMaxWidth()
+                label = { Text(if (look.style == "stamp") stringResource(R.string.words_on_stamp) else stringResource(R.string.words_under_photo)) }, modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -137,18 +139,18 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
 internal fun PaintButton(look: Look, onPaint: (String) -> Unit) {
     val next = Photos.unpainted(look).firstOrNull()
     Button(onClick = { onPaint(next ?: (Photos.now(look) + look.photos).first { !Photos.isCutOut(it) }) }, shape = ButtonShape, modifier = Modifier.fillMaxWidth()) {
-        Text(if (next != null) "Paint what's in front" else "Change what's in front", fontSize = 16.sp)
+        Text(if (next != null) stringResource(R.string.paint_front_now) else stringResource(R.string.change_front), fontSize = 16.sp)
     }
-    Hint(if (look.photos.size > 1) "Each photo needs its own. Tap one of your photos to paint it." else if (next != null) "Rub over yourself, and the clock goes behind you." else "Tap to fix the edge.")
+    Hint(if (look.photos.size > 1) stringResource(R.string.paint_each) else if (next != null) stringResource(R.string.paint_rub) else stringResource(R.string.paint_fix))
 }
 
 /** Where the clock stands inside the photo. */
 @Composable
 internal fun ClockPlace(look: Look, onChange: (Look) -> Unit) = Panel {
-    Hint("You can also drag the clock in the picture above, or pinch it.")
-    Sized("Clock size", look.size, 0.3f..1f) { onChange(look.copy(size = it)) }
-    Sized("Up and down", look.place, 0f..1f) { onChange(look.copy(place = it)) }
-    Toggle("Hours over minutes", look.twoRows) { onChange(look.copy(twoRows = it)) }
-    if (look.font in PhotoRenderer.GROWING && !look.twoRows) Toggle("Digits grow down beside you", look.long) { onChange(look.copy(long = it)) }
-    Toggle("Show the date", look.dated) { onChange(look.copy(dated = it)) }
+    Hint(stringResource(R.string.place_drag))
+    Sized(stringResource(R.string.clock_size), look.size, 0.3f..1f) { onChange(look.copy(size = it)) }
+    Sized(stringResource(R.string.up_and_down), look.place, 0f..1f) { onChange(look.copy(place = it)) }
+    Toggle(stringResource(R.string.hours_over_minutes), look.twoRows) { onChange(look.copy(twoRows = it)) }
+    if (look.font in PhotoRenderer.GROWING && !look.twoRows) Toggle(stringResource(R.string.digits_grow), look.long) { onChange(look.copy(long = it)) }
+    Toggle(stringResource(R.string.show_date), look.dated) { onChange(look.copy(dated = it)) }
 }

@@ -1,5 +1,6 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
 import android.os.SystemClock
@@ -131,7 +132,7 @@ private fun AskBox(
     Box(
         contentAlignment = Alignment.BottomCenter,
         modifier = Modifier.fillMaxSize().background(Color(0x99060A12))
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Close", onClick = onClose)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = stringResource(R.string.close), onClick = onClose)
             .safeDrawingPadding().imePadding()
     ) {
         Column(
@@ -142,9 +143,9 @@ private fun AskBox(
                 .padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 22.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Ask or write", color = accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.ask_or_write), color = accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 IconButton(onClick = { onEdit(text) }) {
-                    Icon(painterResource(R.drawable.ic_tune), "Change this widget", tint = ink.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
+                    Icon(painterResource(R.drawable.ic_tune), stringResource(R.string.change_widget), tint = ink.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
                 }
             }
             BasicTextField(
@@ -154,13 +155,13 @@ private fun AskBox(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp, max = 220.dp).focusRequester(focus),
                 decorationBox = { inner ->
-                    if (text.isEmpty()) Text("Type anything", color = ink.copy(alpha = 0.45f), fontSize = 20.sp, lineHeight = 28.sp)
+                    if (text.isEmpty()) Text(stringResource(R.string.type_anything), color = ink.copy(alpha = 0.45f), fontSize = 20.sp, lineHeight = 28.sp)
                     inner()
                 }
             )
-            Text(if (text.isBlank()) "Open" else "Send it to", color = ink.copy(alpha = 0.65f), fontSize = 13.sp,
+            Text(if (text.isBlank()) stringResource(R.string.open) else stringResource(R.string.send_to), color = ink.copy(alpha = 0.65f), fontSize = 13.sp,
                 modifier = Modifier.padding(top = 12.dp, bottom = 10.dp))
-            if (apps.isEmpty()) TextButton(onClick = { onEdit(text) }) { Text("Pick your apps", color = accent) }
+            if (apps.isEmpty()) TextButton(onClick = { onEdit(text) }) { Text(stringResource(R.string.pick_your_apps), color = accent) }
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 apps.forEach { app ->
                     val name = remember(app) { Apps.name(context, app) }
@@ -172,7 +173,7 @@ private fun AskBox(
                         }
                     }
                 }
-                Send("More", ink, Modifier.weight(1f), enabled = text.isNotBlank(), onClick = { onSend(null, text) }) {
+                Send(stringResource(R.string.more), ink, Modifier.weight(1f), enabled = text.isNotBlank(), onClick = { onSend(null, text) }) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(46.dp).clip(CircleShape).background(ink.copy(alpha = 0.14f))) {
                         Icon(painterResource(R.drawable.ic_more), null, tint = ink)
                     }

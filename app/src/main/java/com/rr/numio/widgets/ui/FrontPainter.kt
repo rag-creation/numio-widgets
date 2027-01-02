@@ -1,5 +1,6 @@
 package com.rr.numio.widgets.ui
 
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.RectF
@@ -173,24 +174,26 @@ internal fun FrontPainter(name: String, start: String?, onBack: () -> Unit, onDo
         if (rubbed == null) onBack() else work()
     }
 
+    val aboutPhoto = stringResource(R.string.front_canvas)
+    val brushSize = stringResource(R.string.brush_size)
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
             BackButton(onBack)
-            Text("What's in front?", fontFamily = Serif, fontSize = 26.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f).padding(start = 10.dp))
+            Text(stringResource(R.string.front_title), fontFamily = Serif, fontSize = 26.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f).padding(start = 10.dp))
             Button(enabled = rubbed != null && busy == 0, shape = ButtonShape, modifier = Modifier.padding(end = 8.dp), onClick = {
                 val r = rubbed; val a = alpha
                 if (r == null || a == null) onDone(null)
                 else scope.launch { onDone(withContext(Dispatchers.IO) { Photos.addFront(context, r.mask(a)) }) }
-            }) { Text("Done", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+            }) { Text(stringResource(R.string.done), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
         }
         Text(
-            if (alpha == null) "Rub over yourself or the thing that should stand in front of the clock. It doesn't have to be neat."
-            else "What stays bright is in front. Rub what is missing, or rub out what is too much. Use two fingers to zoom.",
+            if (alpha == null) stringResource(R.string.front_start)
+            else stringResource(R.string.front_more),
             fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 10.dp)
         )
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             val r = rubbed
-            if (r != null) Canvas(Modifier.fillMaxSize().semantics { contentDescription = "Your photo. Rub over what is in front." }.pointerInput(r) {
+            if (r != null) Canvas(Modifier.fillMaxSize().semantics { contentDescription = aboutPhoto }.pointerInput(r) {
                 fun base() = min(this.size.width / r.w.toFloat(), this.size.height / r.h.toFloat())
                 fun left() = (this.size.width - r.w * base() * zoom) / 2f + move.x
                 fun top() = (this.size.height - r.h * base() * zoom) / 2f + move.y
@@ -241,18 +244,18 @@ internal fun FrontPainter(name: String, start: String?, onBack: () -> Unit, onDo
                     it.nativeCanvas.drawBitmap(r.live, null, at, smooth)
                 }
             }
-            if (busy > 0) Text("Finding the edge…", fontSize = 13.sp, color = MaterialTheme.colorScheme.onPrimary,
+            if (busy > 0) Text(stringResource(R.string.finding_edge), fontSize = 13.sp, color = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp).background(MaterialTheme.colorScheme.primary, ButtonShape).padding(horizontal = 14.dp, vertical = 6.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, end = 8.dp)) {
-            Tabs(listOf("Rub in", "Rub out"), if (adding) 0 else 1, Modifier.weight(1f)) { adding = it == 0 }
+            Tabs(listOf(stringResource(R.string.rub_in), stringResource(R.string.rub_out)), if (adding) 0 else 1, Modifier.weight(1f)) { adding = it == 0 }
             TextButton(onClick = { rubbed?.undo(); work() }, enabled = (frame.let { rubbed?.canUndo } ?: false) && busy == 0) {
-                Text("Undo", fontSize = 15.sp)
+                Text(stringResource(R.string.undo), fontSize = 15.sp)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-            Text("Brush", fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground)
-            Slider(brush, { brush = it }, Modifier.weight(1f).semantics { contentDescription = "Brush size" },
+            Text(stringResource(R.string.brush), fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground)
+            Slider(brush, { brush = it }, Modifier.weight(1f).semantics { contentDescription = brushSize },
                 colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.outline))
         }
     }

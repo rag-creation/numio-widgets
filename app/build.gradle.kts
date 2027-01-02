@@ -29,6 +29,8 @@ android {
     buildTypes {
         // Test builds install as a separate "Widgets Test" app
         debug {
+            // A made-up language with longer words, to see if every text can be translated and still fits
+            isPseudoLocalesEnabled = true
             applicationIdSuffix = ".test"
             // Shown on the About page, to tell test builds apart. Set by GitHub, empty anywhere else.
             System.getenv("GITHUB_RUN_NUMBER")?.let { versionNameSuffix = " test $it" }
@@ -58,6 +60,8 @@ android {
             it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         }
     }
+    // A language may be done in parts. What isn't translated yet shows in English.
+    lint { disable += "MissingTranslation" }
     // Required for F-Droid: don't embed Google-signed dependency metadata
     dependenciesInfo {
         includeInApk = false

@@ -9,7 +9,7 @@ object Sound {
     const val ALL = "all"
     const val RINGTONE = "ringer"
     const val MEDIA = "music"
-    val CHOICES = listOf(ALL to "Everything", RINGTONE to "Ringtone", MEDIA to "Music and videos")
+    val CHOICES = listOf(ALL to R.string.sound_everything, RINGTONE to R.string.sound_ringtone, MEDIA to R.string.sound_media)
 
     private const val MUSIC = AudioManager.STREAM_MUSIC
 
@@ -44,7 +44,7 @@ object Sound {
             audio(c).ringerMode = if (mute) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL
         } catch (e: SecurityException) {
             // Only apps with access to Do Not Disturb may leave full silence, and this one doesn't ask for that
-            Toast.makeText(c, "Your phone is on full silent. Use its volume buttons first.", Toast.LENGTH_LONG).show()
+            Toast.makeText(c, c.getString(R.string.toast_silent), Toast.LENGTH_LONG).show()
         }
     }
 
