@@ -6,12 +6,11 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import com.rr.numio.widgets.Dates
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.Now
 import com.rr.numio.widgets.R
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -33,15 +32,15 @@ object DayRenderer {
         now: Calendar = Now.calendar()
     ): Bitmap {
         val board = Board(width, height, look.drawnShape)
-        fun date(pattern: String) = SimpleDateFormat(pattern, Locale.ENGLISH).format(now.time)
+        fun date(pattern: String) = Dates.of(pattern, now.time)
         when (look.style) {
             "garden" -> {
                 if (look.card) board.drawCard(fill(look.backPaint))
                 garden(context, board, look, small, now)
             }
-            "pill" -> pill(context, board, look.first, date("EEE").uppercase(Locale.ENGLISH), date("d"))
+            "pill" -> pill(context, board, look.first, Dates.capitals("EEE", now.time), date("d"))
             else -> tearOff(context, board, look.first,
-                month = date(if (small) "MMM" else "MMMM").uppercase(Locale.ENGLISH), day = date("d"),
+                month = Dates.capitals(if (small) "MMM" else "MMMM", now.time), day = date("d"),
                 weekday = date(if (small) "EEE" else "EEEE"))
         }
         return board.bitmap
@@ -163,9 +162,11 @@ object DayRenderer {
         if (across) {
             x = (box.left + cx - r) / 2f + 8f; y = cy
             fitWidth(p, "WED", (cx - r - box.left) * 0.66f)
+            fitWidth(p, weekday, (cx - r - box.left) * 0.74f)
         } else {
             x = cx; y = (box.top + cy - r) / 2f + 10f
             fitWidth(p, "WED", short * 0.6f)
+            fitWidth(p, weekday, short * 0.68f)
             while (digitHeight(p) > (cy - r - box.top) * 0.5f) p.textSize *= 0.96f
         }
         c.drawText(weekday, x, middle(p, y), p)

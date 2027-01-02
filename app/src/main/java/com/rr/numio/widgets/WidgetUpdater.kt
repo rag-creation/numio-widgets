@@ -161,7 +161,7 @@ object WidgetUpdater {
                 // On its last day a countdown shows hours and minutes
                 (kind == Kind.COUNTDOWN && !Countdown.of(look).isLastDay)
             if (kind == Kind.TORCH) Torch.watch(c)
-            val state = if (kind == Kind.TORCH) "${Torch.isOn}" else if (kind == Kind.MUTE) "${Sound.isMuted(c, look.action)}" else if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) + (if (opened(c, look) == null) "" else " opens") else null
+            val state = if (kind == Kind.TORCH) "${Torch.isOn}" else if (kind == Kind.MUTE) "${Sound.isMuted(c, look.action)}" else if (slow) SimpleDateFormat("yyyyMMddHH", Locale.ENGLISH).format(Now.date()) + Locale.getDefault() + (if (opened(c, look) == null) "" else " opens") else null
             if (tick && state != null && drawnFor[id] == state) null
             else try {
                 val (w, h) = pixels(c, id, kind)

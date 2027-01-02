@@ -18,6 +18,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import androidx.core.graphics.ColorUtils
+import com.rr.numio.widgets.Dates
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.Now
 import com.rr.numio.widgets.Photos
@@ -124,7 +125,7 @@ object PhotoRenderer {
         val y = r.bottom - pad + 2f
         c.drawText(day, view.right, y, price)
         val name = text(context, R.font.dmserif_display, 24f, ink, Paint.Align.LEFT).apply { letterSpacing = 0.04f }
-        val words = look.title.trim().ifEmpty { SimpleDateFormat("MMMM", Locale.getDefault()).format(Now.date()) }
+        val words = look.title.trim().ifEmpty { Dates.of("MMMM") }
         fitWidth(name, words, view.width() - price.measureText(day) - 14f)
         c.drawText(words, view.left, y - 3f, name)
 
@@ -135,7 +136,7 @@ object PhotoRenderer {
         c.translate(x, top); c.rotate(-14f)
         val mark = fill(0xC2FFFFFF.toInt()).apply { style = Paint.Style.STROKE; strokeWidth = 2.6f }
         val under = Paint(mark).apply { color = 0x66000000; strokeWidth = 4.4f }
-        val month = SimpleDateFormat("d MMM", Locale.ENGLISH).format(Now.date()).uppercase(Locale.ENGLISH)
+        val month = Dates.capitals("d MMM")
         val year = SimpleDateFormat("yyyy", Locale.ENGLISH).format(Now.date())
         for (p in listOf(under, mark)) {
             c.drawCircle(0f, 0f, 38f, p); c.drawCircle(0f, 0f, 31f, p)
@@ -145,7 +146,8 @@ object PhotoRenderer {
                 while (wx > -112f) { quadTo(wx - 5.8f, k * 11f - 6f, wx - 11.6f, k * 11f); quadTo(wx - 17.4f, k * 11f + 6f, wx - 23.2f, k * 11f); wx -= 23.2f }
             }, p)
             val t = text(context, R.font.anton, 17f, p.color, Paint.Align.CENTER).apply { if (p === under) { style = Paint.Style.FILL_AND_STROKE; strokeWidth = 2f } }
-            c.drawText(month, 0f, -1f, t); c.drawText(year, 0f, 17f, t)
+            val m = Paint(t).apply { fitWidth(this, month, 56f) }
+            c.drawText(month, 0f, -1f, m); c.drawText(year, 0f, 17f, t)
         }
         c.restore()
     }

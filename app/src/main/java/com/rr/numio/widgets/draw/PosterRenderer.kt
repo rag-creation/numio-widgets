@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
+import com.rr.numio.widgets.Dates
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.Now
 import com.rr.numio.widgets.R
@@ -39,30 +40,27 @@ object PosterRenderer {
             "bold" -> drawBold(context, canvas, w, h, accent, h24)
             "sketch" -> SketchRenderer.draw(
                 context, canvas, w, h, accent,
-                // English + Latin digits: the sketch glyphs only cover A-Z and 0-9
+                // The sketch letters only cover A-Z and 0-9
                 time = fmtEn(if (h24) "HH:mm" else "hh:mm"),
-                day = fmtEn("EEEE").uppercase(Locale.ENGLISH),
-                date = fmtEn("MMMM dd").uppercase(Locale.ENGLISH),
+                day = Dates.capitals("EEEE", locale = Dates.plain()),
+                date = Dates.plain().let { if (it.language == "en") fmtEn("MMMM dd").uppercase(Locale.ENGLISH) else Dates.capitals("d MMMM", locale = it) },
                 boxed = look.card
             )
             "bubble" -> BubbleRenderer.draw(
                 context, canvas, w, h, accent,
                 time = fmtEn(if (h24) "HH:mm" else "hh:mm"),
-                date = fmtEn("EEEE").uppercase(Locale.ENGLISH) + " · " +
-                    fmtEn("d MMMM").uppercase(Locale.ENGLISH),
+                date = Dates.capitals("EEEE") + " · " + Dates.capitals("d MMMM"),
                 boxed = look.card
             )
             "sadhya" -> SadhyaRenderer.draw(
                 context, canvas, w, h,
                 time = fmtEn(if (h24) "HH:mm" else "hh:mm"),
-                date = fmtEn("EEEE").uppercase(Locale.ENGLISH) + " · " +
-                    fmtEn("d MMMM").uppercase(Locale.ENGLISH)
+                date = Dates.capitals("EEEE") + " · " + Dates.capitals("d MMMM")
             )
             "bloom" -> BloomRenderer.draw(
                 context, canvas, w, h, accent,
                 time = fmtEn(if (h24) "HH:mm" else "hh:mm"),
-                date = fmtEn("EEEE").uppercase(Locale.ENGLISH) + " · " +
-                    fmtEn("d MMMM").uppercase(Locale.ENGLISH),
+                date = Dates.capitals("EEEE") + " · " + Dates.capitals("d MMMM"),
                 boxed = look.card
             )
             else -> drawMarker(context, canvas, w, h, accent, h24)
@@ -95,8 +93,8 @@ object PosterRenderer {
 
         val hour = fmt(if (h24) "HH" else "hh")
         val minute = fmt("mm")
-        val day = fmt("EEEE").uppercase()
-        val date = fmt("d MMMM").uppercase()
+        val day = Dates.capitals("EEEE")
+        val date = Dates.capitals("d MMMM")
 
         var digit = h * 0.40f
         val pad = h * 0.08f
@@ -151,7 +149,7 @@ object PosterRenderer {
         val boldFont = font(context, R.font.bangers)
         val hour = fmt(if (h24) "HH" else "hh")
         val minute = fmt("mm")
-        val pillText = (fmt("EEE") + "  ·  " + fmt("d MMM")).uppercase()
+        val pillText = Dates.capitals("EEE") + "  ·  " + Dates.capitals("d MMM")
 
         var size = h * 0.66f
         val pad = h * 0.08f
@@ -166,6 +164,7 @@ object PosterRenderer {
         val hourPaint = paint(boldFont, accent, size).apply { letterSpacing = 0.02f }
         val restPaint = paint(boldFont, WHITE, size).apply { letterSpacing = 0.02f }
         val pillPaint = paint(boldFont, inkOn(accent), size * 0.20f, shadow = false).apply { letterSpacing = 0.08f }
+        fitWidth(pillPaint, pillText, w - pad * 2 - size * 0.42f)
 
         val pillH = size * 0.34f
         val blockH = size * 0.80f + size * 0.10f + pillH

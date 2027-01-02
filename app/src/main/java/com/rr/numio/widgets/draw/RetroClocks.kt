@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import androidx.core.graphics.ColorUtils
+import com.rr.numio.widgets.Dates
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.R
 import kotlin.math.min
@@ -86,7 +87,11 @@ internal object RetroClocks {
     private val ClockRenderer.Face.hoursOff get() = if (h24) hh else hour.toString().padStart(2, ' ')
 
     /** In capitals, with spaces that are wide enough to see between them */
-    private fun ClockRenderer.Face.day(pattern: String) = date(pattern).uppercase().replace(' ', '\u2002')
+    private fun ClockRenderer.Face.day(pattern: String) = Dates.capitals(pattern, now.time).replace(' ', '\u2002')
+    private fun ClockRenderer.Face.wholeDay() = day("EEE") + "\u2002" + day("d MMM")
+
+    /** Smaller for a longer date than [english], which always has its full size. */
+    private fun room(p: Paint, text: String, english: String) = fitWidth(p, text, p.measureText(english) * 1.08f)
 
     private fun ClockRenderer.Face.label(size: Float, color: Int, align: Paint.Align, shadow: Boolean = false) =
         text(context, R.font.inter_tight, size, color, align, shadow).apply { fontVariationSettings = "'wght' 650" }
@@ -105,11 +110,13 @@ internal object RetroClocks {
             val p = label(34f, on, Paint.Align.LEFT, shadow)
             val x = w - 146f
             c.drawRect(x, h / 2f - 42f, x + 3f, h / 2f + 42f, fill(faint(on, 120)))
+            room(p, day("d MMM"), "30\u2002MAY"); room(p, day("EEE"), "30\u2002MAY")
             c.drawText(day("EEE"), x + 20f, h / 2f - 8f, p)
             c.drawText(day("d MMM"), x + 20f, h / 2f + 32f, p)
         } else if (dated) {
             val p = label(30f, on, Paint.Align.CENTER, shadow).apply { letterSpacing = 0.06f }
-            c.drawText(day("EEE d MMM"), w / 2f, s.bounds.bottom + 44f, p)
+            fitWidth(p, wholeDay(), w - 56f)
+            c.drawText(wholeDay(), w / 2f, s.bounds.bottom + 44f, p)
         }
     }
 
@@ -192,12 +199,14 @@ internal object RetroClocks {
             val t = time(RectF(r.left, r.top, r.left + half, r.bottom - 36f), stacked = false)
             val p = label(26f, LCD, Paint.Align.LEFT)
             fitWidth(p, "WED\u200230\u2002MAY", half)
-            c.drawText(day("EEE d MMM"), t.bounds.left, t.bounds.bottom + 36f, p)
+            room(p, wholeDay(), "WED\u200230\u2002MAY")
+            c.drawText(wholeDay(), t.bounds.left, t.bounds.bottom + 36f, p)
             catcher(c, RectF(r.left + half + 16f, r.top, r.right, r.bottom + 6f), minute)
         } else {
             val t = time(RectF(r.right - r.width() * 0.56f, r.top, r.right, r.top + 64f), stacked = false)
             val p = label(29f, LCD, Paint.Align.LEFT)
             fitWidth(p, "30\u2002MAY", r.width() * 0.4f)
+            room(p, day("d MMM"), "30\u2002MAY"); room(p, day("EEE"), "30\u2002MAY")
             c.drawText(day("EEE"), r.left + 2f, middle(p, t.bounds.centerY() - p.textSize * 0.56f), p)
             c.drawText(day("d MMM"), r.left + 2f, middle(p, t.bounds.centerY() + p.textSize * 0.56f), p)
             catcher(c, RectF(r.left, t.bounds.bottom + 14f, r.right, r.bottom + 6f), minute)

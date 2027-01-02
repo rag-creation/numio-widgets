@@ -25,6 +25,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.util.Calendar
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -891,6 +892,43 @@ class WidgetsTest {
             shot("ask", com.rr.numio.widgets.ui.AskActivity::class.java)
             shot("home", com.rr.numio.widgets.ui.MainActivity::class.java, wait = 300)
             shot("edit_type", com.rr.numio.widgets.ui.EditActivity::class.java, com.rr.numio.widgets.ui.Showcase.of(com.rr.numio.widgets.ui.Group.CLOCKS).first { it.look.style == "pixel" && it.look.kind == Kind.TYPE }.look, wait = 200)
+        }
+    }
+
+    /** Dates follow the phone's language, and stay as they were in English. */
+    @Test fun datesInThePhonesLanguage() {
+        val before = Locale.getDefault()
+        val day = java.util.GregorianCalendar(2027, 9, 6, 10, 48).time    // Wednesday, 6 October
+        fun say(tag: String, vararg patterns: String) = patterns.map { Dates.of(it, day, Locale.forLanguageTag(tag)) }
+        for (tag in listOf("en-US", "en-GB", "en-AE")) assertEquals(listOf("Wed", "Wednesday", "Oct", "October", "6 Oct", "6 October"), say(tag, "EEE", "EEEE", "MMM", "MMMM", "d MMM", "d MMMM"))
+        // The month alone, and with a day, have another ending in Polish
+        assertEquals(listOf("środa", "październik", "6 października"), say("pl", "EEEE", "MMMM", "d MMMM"))
+        assertEquals("ŚRODA", Dates.capitals("EEEE", day, Locale.forLanguageTag("pl")))
+        try {
+            val out = File("build/previews").apply { mkdirs() }
+            for (tag in listOf("en", "pl", "de", "ml", "hi", "ar", "ja")) {
+                Locale.setDefault(Locale.forLanguageTag(tag))
+                // The Sketch letters are drawn by hand and have no accents: English there
+                assertEquals(tag, "en", Dates.plain().language)
+                Now.at(day.time) {
+                    val looks = Look.styles(Kind.POSTER).map { Look(Kind.POSTER, it.first) } + listOf("tall", "block", "choko", "pixel", "mono").map { Look(Kind.TYPE, it) } +
+                        listOf("side", "badge").map { Look(Kind.TYPE, "tall", layout = it) } + listOf("tearoff", "pill").map { Look.default(Kind.DATE, it) } +
+                        listOf("orbit", "quiet", "pocket").map { Look.default(Kind.CLOCK, it) } + Look.default(Kind.CLOCK, "segments").copy(dated = true) + Look.default(Kind.PHOTO, "stamp")
+                    val cell = 300; val across = 6
+                    val sheet = Bitmap.createBitmap(cell * 2 * across, cell * ((looks.size * 2 + across * 2 - 1) / (across * 2) + 1) , Bitmap.Config.ARGB_8888)
+                    Canvas(sheet).apply {
+                        drawColor(0xFF465660.toInt())
+                        var x = 0; var y = 0
+                        for (l in looks) for (w in if (l.kind == Kind.POSTER) listOf(560) else if (l.style in listOf("segments", "pocket", "pill")) listOf(270, 560) else listOf(270)) {
+                            if (x + w + 20 > sheet.width) { x = 0; y += cell }
+                            drawBitmap(WidgetUpdater.render(context, l, w, 270, false), x + 15f, y + 15f, null); x += w + 30
+                        }
+                    }
+                    File(out, "dates_$tag.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            }
+        } finally {
+            Locale.setDefault(before)
         }
     }
 

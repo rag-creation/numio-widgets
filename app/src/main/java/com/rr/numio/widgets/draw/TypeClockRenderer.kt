@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
+import com.rr.numio.widgets.Dates
 import com.rr.numio.widgets.Look
 import com.rr.numio.widgets.Now
 import com.rr.numio.widgets.R
@@ -185,7 +186,7 @@ object TypeClockRenderer {
         c.drawText(hh, x, baseline(first, hh, y), first)
         c.drawText(":$mm", x + first.measureText(hh), baseline(second, mm, y), second)
         if (date) {
-            val text = fmt("EEE").uppercase(Locale.ENGLISH) + " · " + fmt("d MMM").uppercase(Locale.ENGLISH)
+            val text = Dates.capitals("EEE") + " · " + Dates.capitals("d MMM")
             val d = label(small, b, 38f, .1f); fit(d, text, room)
             c.drawText(text, board.w / 2f, 254f, d)
         }
@@ -198,7 +199,7 @@ object TypeClockRenderer {
         c.drawText(hh, 150f, baseline(top, hh, 82f), top)
         c.drawText(mm, 150f, baseline(bottom, mm, 182f), bottom)
         c.drawRoundRect(RectF(110f, 236f, 190f, 240f), 2f, 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a }.shadowed())
-        val date = fmt("EEE").uppercase(Locale.ENGLISH) + " · " + fmt("d MMM").uppercase(Locale.ENGLISH)
+        val date = Dates.capitals("EEE") + " · " + Dates.capitals("d MMM")
         val d = label(small, b, 24f, .12f); fit(d, date, 240f)
         c.drawText(date, 150f, 274f, d)
     }
@@ -212,7 +213,7 @@ object TypeClockRenderer {
         c.drawLine(236f, 40f, 236f, 260f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = b; alpha = 90; strokeWidth = 2f
         })
-        val date = fmt("EEEE").uppercase(Locale.ENGLISH) + " " + fmt("d MMM").uppercase(Locale.ENGLISH)
+        val date = Dates.capitals("EEEE") + " " + Dates.capitals("d MMM")
         val d = label(small, a, 26f, .15f); fit(d, date, 230f)
         c.save()
         c.rotate(90f, 264f, 150f)
@@ -227,8 +228,9 @@ object TypeClockRenderer {
         val day = label(small, ink, 60f, 0f); fit(day, "88", 100f)
         c.drawText(fmt("dd"), 88f, baseline(day, fmt("dd"), 69f), day)
         val wd = label(small, ink, 26f, .12f); fit(wd, "WED", 120f)
-        c.drawText(fmt("EEE").uppercase(Locale.ENGLISH), 200f, 64f, wd)
-        val month = fmt("MMMM").uppercase(Locale.ENGLISH)
+        val weekday = Dates.capitals("EEE"); fit(wd, weekday, 128f)
+        c.drawText(weekday, 200f, 64f, wd)
+        val month = Dates.capitals("MMMM")
         val mo = label(small, ink, 22f, .08f); fit(mo, month, 128f)
         c.drawText(month, 200f, 96f, mo)
 
