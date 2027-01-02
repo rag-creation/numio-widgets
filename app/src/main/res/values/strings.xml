@@ -2,6 +2,7 @@
 <resources>
     <!-- To translate the app, copy this file to a folder for your language, like values-de or values-pt-rBR,
          and change only the text between the tags. Keep %1$s, %1$d and \n: the app puts a name or a number there, or a new line.
+         Where there are several forms for a number ("one", "other"), use the ones of your language, like "few" and "many" in Polish.
          The names of designs, colours and pages stand on small buttons, so short words are best. -->
 
     <!-- The widgets, as the phone shows them in its own list -->
@@ -225,16 +226,22 @@
     <string name="say_moon">%1$s, %2$d percent lit</string>
     <string name="say_year">Day %1$d of %2$d</string>
     <string name="your_photo">Your photo</string>
-    <string name="say_sound">Sound</string>
-    <string name="say_muted">%1$s muted</string>
-    <string name="say_sound_on">%1$s on</string>
+    <string name="say_sound_on">Sound on</string>
+    <string name="say_sound_muted">Sound muted</string>
+    <string name="say_ringtone_on">Ringtone on</string>
+    <string name="say_ringtone_muted">Ringtone muted</string>
+    <string name="say_media_on">Music and videos on</string>
+    <string name="say_media_muted">Music and videos muted</string>
     <string name="say_light_on">Flashlight on</string>
     <string name="say_light_off">Flashlight off</string>
     <string name="say_film">Film a video</string>
     <string name="say_alarm">Next alarm %1$s %2$s</string>
     <string name="say_no_alarm">No alarm</string>
     <string name="say_tide">Play TIDE</string>
-    <string name="say_tide_best">Play TIDE, best %1$d metres</string>
+    <plurals name="say_tide_best">
+        <item quantity="one">Play TIDE, best %1$d metre</item>
+        <item quantity="other">Play TIDE, best %1$d metres</item>
+    </plurals>
     <string name="ask_or_write">Ask or write</string>
     <string name="say_open">Open %1$s</string>
     <string name="say_battery_unknown">Battery level not available</string>
@@ -439,7 +446,10 @@
         <item quantity="one">One photo couldn\'t be read.</item>
         <item quantity="other">%1$d photos couldn\'t be read.</item>
     </plurals>
-    <string name="photos_most">A frame can hold %1$d photos.</string>
+    <plurals name="photos_most">
+        <item quantity="one">A frame can hold %1$d photo.</item>
+        <item quantity="other">A frame can hold %1$d photos.</item>
+    </plurals>
     <string name="paint_front">Paint what is in front</string>
     <string name="remove">Remove</string>
     <string name="remove_photo">Remove this photo</string>
@@ -510,7 +520,10 @@
     <string name="resume">Resume</string>
     <string name="pause">Pause</string>
     <string name="metres">%1$d m</string>
-    <string name="tide_best_pearls">"best %1$d m  ·  %2$d pearls"</string>
+    <plurals name="tide_best_pearls">
+        <item quantity="one">"best %1$d m  ·  %2$d pearl"</item>
+        <item quantity="other">"best %1$d m  ·  %2$d pearls"</item>
+    </plurals>
     <string name="tide_best">best %1$d m</string>
     <string name="tide_hold_anywhere">Hold anywhere to raise the tide</string>
     <string name="tide_let_go">Let go to lower it</string>

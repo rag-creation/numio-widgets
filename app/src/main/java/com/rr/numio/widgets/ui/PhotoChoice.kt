@@ -71,7 +71,7 @@ internal fun PhotoChoice(look: Look, onPaint: (String) -> Unit, onChange: (Look)
             val lost = picked.take(room).size - added.size
             note = when {
                 lost > 0 -> context.resources.getQuantityString(R.plurals.photos_lost, lost, lost)
-                picked.size > room -> context.getString(R.string.photos_most, Photos.MOST)
+                picked.size > room -> context.resources.getQuantityString(R.plurals.photos_most, Photos.MOST, Photos.MOST)
                 else -> null
             }
         }

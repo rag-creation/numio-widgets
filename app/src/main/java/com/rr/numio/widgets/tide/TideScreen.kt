@@ -2,6 +2,7 @@ package com.rr.numio.widgets.tide
 
 import com.rr.numio.widgets.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -151,7 +152,7 @@ fun TideScreen(modifier: Modifier = Modifier, away: Int = 0) {
         if (phase == Phase.PLAYING || phase == Phase.PAUSED) {
             Column(Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text3(stringResource(R.string.metres, game.score), colors.ink, 26, FontWeight.Bold)
-                Text3(if (game.pearls > 0) stringResource(R.string.tide_best_pearls, best, game.pearls) else stringResource(R.string.tide_best, best), colors.soft, 12, FontWeight.Normal)
+                Text3(if (game.pearls > 0) pluralStringResource(R.plurals.tide_best_pearls, game.pearls, best, game.pearls) else stringResource(R.string.tide_best, best), colors.soft, 12, FontWeight.Normal)
             }
         }
         if (phase == Phase.PLAYING || phase == Phase.PAUSED) {
@@ -205,7 +206,7 @@ fun TideScreen(modifier: Modifier = Modifier, away: Int = 0) {
                 Text3(if (newBest) stringResource(R.string.tide_new_best) else stringResource(R.string.tide_over), Color(0xFFE9DFCD), 15, FontWeight.Medium)
                 Text3(stringResource(R.string.metres, game.score), Color(0xFFFFFBF3), 44, FontWeight.Bold)
                 Text3(
-                    if (game.pearls > 0) stringResource(R.string.tide_best_pearls, best, game.pearls) else stringResource(R.string.tide_best, best),
+                    if (game.pearls > 0) pluralStringResource(R.plurals.tide_best_pearls, game.pearls, best, game.pearls) else stringResource(R.string.tide_best, best),
                     Color(0xFFD6CCBA), 13, FontWeight.Normal,
                 )
                 Spacer(Modifier.height(10.dp))

@@ -270,13 +270,19 @@ object WidgetUpdater {
             Kind.COUNTDOWN -> Countdown.of(look).let { if (it.isToday) it.greeting else "${it.number} ${it.unit} ${it.rest}" }
             Kind.PHOTO -> if (look.usesHours) time(c, look) else look.title.ifBlank { c.getString(R.string.your_photo) }
             Kind.QUOTE -> Quotes.today(look).let { if (it.by.isEmpty()) it.text else "${it.text}, ${it.by}" }
-            Kind.MUTE -> c.getString(if (Sound.isMuted(c, look.action)) R.string.say_muted else R.string.say_sound_on,
-                c.getString(if (look.action == Sound.ALL) R.string.say_sound else Sound.CHOICES.first { it.first == look.action }.second))
+            Kind.MUTE -> Sound.isMuted(c, look.action).let { muted ->
+                // Whole sentences: in many languages "muted" changes with the word before it
+                c.getString(when (look.action) {
+                    Sound.RINGTONE -> if (muted) R.string.say_ringtone_muted else R.string.say_ringtone_on
+                    Sound.MEDIA -> if (muted) R.string.say_media_muted else R.string.say_media_on
+                    else -> if (muted) R.string.say_sound_muted else R.string.say_sound_on
+                })
+            }
             Kind.TORCH -> c.getString(if (Torch.isOn) R.string.say_light_on else R.string.say_light_off)
             Kind.CAMERA -> c.getString(if (look.action == "video") R.string.say_film else R.string.widget_camera)
             Kind.ALARM -> NextAlarm.time(c)?.let { c.getString(R.string.say_alarm, NextAlarm.day(it), SimpleDateFormat(if (look.is24(c)) "HH:mm" else "h:mm a", Locale.getDefault()).format(java.util.Date(it))) } ?: c.getString(R.string.say_no_alarm)
             Kind.CALC -> c.getString(R.string.widget_calc)
-            Kind.TIDE -> TideScore.best(c).let { if (it > 0) c.getString(R.string.say_tide_best, it) else c.getString(R.string.say_tide) }
+            Kind.TIDE -> TideScore.best(c).let { if (it > 0) c.resources.getQuantityString(R.plurals.say_tide_best, it, it) else c.getString(R.string.say_tide) }
             Kind.ASK -> c.getString(R.string.ask_or_write)
             else -> time(c, look)
         }
