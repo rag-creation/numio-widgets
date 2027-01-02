@@ -18,7 +18,9 @@ import android.net.Uri
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -272,7 +274,7 @@ private fun Heroes(minute: Long, width: Dp? = null) {
     val narrow = width != null && width < 300.dp
     val left = if (narrow) 22.dp else 34.dp
     val right = if (narrow) 12.dp else 26.dp
-    HorizontalPager(pager, contentPadding = PaddingValues(start = 16.dp, end = 44.dp), pageSize = if (width == null) PageSize.Fill else PageSize.Fixed(width), pageSpacing = GAP) { page ->
+    HorizontalPager(pager, contentPadding = PaddingValues(start = 16.dp, end = 44.dp), pageSize = if (width == null) PageSize.Fill else PageSize.Fixed(width), pageSpacing = GAP, verticalAlignment = Alignment.Top) { page ->
         val hero = list[page]
         val ink = Color(inkOn(hero.back.toArgb()))
         Column(
@@ -289,7 +291,7 @@ private fun Heroes(minute: Long, width: Dp? = null) {
                     .graphicsLayer { rotationZ = turn; transformOrigin = TransformOrigin(0.5f, 0f) },
                 Shape(hero.show.ratio), behind = null, size = 720)
             Text(stringResource(hero.title), fontFamily = Serif, fontSize = if (narrow) 20.sp else 27.sp, lineHeight = if (narrow) 25.sp else 30.sp, maxLines = if (width == null) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis, color = ink, modifier = Modifier.padding(start = left, end = right, top = if (narrow) 8.dp else 14.dp))
-            Text(stringResource(hero.about), fontSize = 14.sp, color = ink.copy(alpha = 0.72f), lineHeight = 18.sp, minLines = if (narrow) 2 else 1, maxLines = if (narrow) 2 else 1, overflow = TextOverflow.Ellipsis,
+            Text(stringResource(hero.about), fontSize = 14.sp, color = ink.copy(alpha = 0.72f), lineHeight = 18.sp, minLines = if (narrow) 2 else 1, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = left, end = right, top = 4.dp, bottom = if (narrow) 16.dp else 24.dp))
         }
     }
@@ -353,6 +355,17 @@ private fun About(onBack: () -> Unit, onTheme: (String) -> Unit) {
                 val theme = remember { ThemeChoice.get(context) }
                 Choice(stringResource(R.string.theme), listOf(ThemeChoice.PHONE to R.string.same_as_phone, ThemeChoice.LIGHT to R.string.theme_light, ThemeChoice.DARK to R.string.theme_dark), theme) {
                     if (it != theme) onTheme(it)
+                }
+                // Since Android 13 the phone itself can give each app its own language
+                if (Build.VERSION.SDK_INT >= 33) Column {
+                    Title(stringResource(R.string.language))
+                    PanelButton(stringResource(R.string.language_name)) {
+                        try {
+                            context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                        } catch (_: ActivityNotFoundException) {
+                            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                        }
+                    }
                 }
             }
             LinkTile(stringResource(R.string.about_issue), stringResource(R.string.about_issue_text), BRICK) { open(context, "$SOURCE/issues") }

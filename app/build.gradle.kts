@@ -47,6 +47,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    // Lets the phone offer the languages of this app in its settings
+    androidResources { generateLocaleConfig = true }
     buildFeatures {
         compose = true
         resValues = true
