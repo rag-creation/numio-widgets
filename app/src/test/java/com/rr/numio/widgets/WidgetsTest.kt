@@ -929,6 +929,9 @@ class WidgetsTest {
             }
         } finally {
             Locale.setDefault(before)
+        }
+    }
+
     /** The date beside a wide Segments clock stays away from the edge, also with two digits. */
     @Test fun segmentsDateFits() {
         val look = Look.default(Kind.CLOCK, "segments").copy(dated = true, card = false)
