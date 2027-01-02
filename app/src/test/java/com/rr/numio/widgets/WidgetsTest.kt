@@ -879,6 +879,18 @@ class WidgetsTest {
         }
     }
 
+    /** The date beside a wide Segments clock stays away from the edge, also with two digits. */
+    @Test fun segmentsDateFits() {
+        val look = Look.default(Kind.CLOCK, "segments").copy(dated = true, card = false)
+        val out = File("build/previews").apply { mkdirs() }
+        for (month in 0 until 12) for ((w, h) in listOf(740 to 350, 740 to 236, 560 to 270)) {
+            val pic = Now.at(java.util.GregorianCalendar(2026, month, 28, 20, 48).timeInMillis) { WidgetUpdater.render(context, look, w, h, false) }
+            for (x in w - w / 60 until w) for (y in 0 until h) assertTrue("month $month, $w x $h", pic.getPixel(x, y) ushr 24 < 8)
+            if (month == 4 && h != 236) Now.at(java.util.GregorianCalendar(2026, month, 28, 20, 48).timeInMillis) { WidgetUpdater.render(context, look.copy(card = true), w, h, false) }
+                .let { p -> File(out, "segments_date_$w.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        }
+    }
+
     /** The wall in the app must show every design, and nothing twice. */
     @Test fun wallShowsEveryDesign() {
         val shown = com.rr.numio.widgets.ui.Group.entries.drop(1).flatMap { com.rr.numio.widgets.ui.Showcase.of(it) }.distinct()
