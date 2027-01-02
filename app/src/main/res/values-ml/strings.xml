@@ -1,0 +1,506 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The widgets, as the phone shows them in its own list -->
+    <string name="widget_poster">പോസ്റ്റർ ക്ലോക്ക്</string>
+    <string name="widget_poster_about">കൈകൊണ്ട് വരച്ച ക്ലോക്കുകൾ, ദിവസവും തീയതിയും സഹിതം</string>
+    <string name="widget_type">ടൈപ്പ് ക്ലോക്ക്</string>
+    <string name="widget_type_about">രണ്ട് നിറത്തിലുള്ള വലിയ അക്കങ്ങളും തീയതിയും</string>
+    <string name="widget_clock">ഷേപ്പ് ക്ലോക്ക്</string>
+    <string name="widget_clock_about">ഡയൽ, വലിയ അക്കങ്ങൾ, വാക്കുകൾ, ലളിതമായ രൂപങ്ങൾ കൊണ്ടുള്ള മറ്റു ക്ലോക്കുകൾ</string>
+    <string name="widget_battery">ബാറ്ററി</string>
+    <string name="widget_battery_about">ബാറ്ററിയിൽ എത്ര ചാർജുണ്ടെന്ന് ടാങ്കായോ കുത്തുകളായോ ഇതളുകളായോ വളയമായോ വാക്കുകളായോ കാണാം</string>
+    <string name="widget_moon">ചന്ദ്രൻ</string>
+    <string name="widget_moon_about">ഇന്നത്തെ ചന്ദ്രൻ: ഫോട്ടോയായോ ചിത്രമായോ കുത്തുകളായോ</string>
+    <string name="widget_year">വർഷത്തിന്റെ പൂന്തോട്ടം</string>
+    <string name="widget_year_about">വർഷത്തിലെ ഓരോ ആഴ്ചയും ഒരു പൂ കൂടി വിരിയും</string>
+    <string name="widget_date">തീയതി</string>
+    <string name="widget_date_about">ഇന്നത്തെ തീയതി, കലണ്ടർ താളിലോ ഗുളിക രൂപത്തിലോ</string>
+    <string name="widget_star">കടലാസ് നക്ഷത്രം</string>
+    <string name="widget_star_about">കേരളത്തിലെ തിളങ്ങുന്ന കടലാസ് നക്ഷത്രം, സമയം സഹിതം</string>
+    <string name="widget_countdown">കൗണ്ട്ഡൗൺ</string>
+    <string name="widget_countdown_about">അടുത്ത ആഘോഷത്തിനോ നിങ്ങളുടെ സ്വന്തം ദിവസത്തിനോ ഇനി എത്ര ദിവസം</string>
+    <string name="widget_quote">വാചകം</string>
+    <string name="widget_quote_about">നിങ്ങളുടെ സ്വന്തം വാക്കുകൾ, പോസ്റ്ററോ മാസികയോ ലേബലോ കാർഡോ പോലെ</string>
+    <string name="widget_photo">ഫോട്ടോ ഫ്രെയിം</string>
+    <string name="widget_photo_about">നിങ്ങളുടെ ഫോട്ടോകൾ സ്റ്റാമ്പായും ഫിലിമായും പിക്സൽ ചിത്രമായും മറ്റും</string>
+    <string name="widget_mute">മ്യൂട്ട്</string>
+    <string name="widget_mute_about">റിങ്ടോണും പാട്ടും വീഡിയോയും ഓഫാക്കാനും ഓണാക്കാനും ഒന്നു തൊടൂ</string>
+    <string name="widget_camera">ക്യാമറ</string>
+    <string name="widget_camera_about">ഫോട്ടോയോ വീഡിയോയോ എടുക്കാൻ ക്യാമറ തുറക്കാം</string>
+    <string name="widget_torch">ടോർച്ച്</string>
+    <string name="widget_torch_about">ഫോണിന്റെ ടോർച്ച് ഓണാക്കാനും ഓഫാക്കാനും ഒന്നു തൊടൂ</string>
+    <string name="widget_alarm">അടുത്ത അലാറം</string>
+    <string name="widget_alarm_about">അടുത്ത അലാറം എപ്പോൾ അടിക്കും, ഇനി എത്ര നേരമുണ്ട്</string>
+    <string name="widget_calc">കാൽക്കുലേറ്റർ</string>
+    <string name="widget_calc_about">ഹോം സ്ക്രീനിൽ തന്നെ കണക്കു കൂട്ടാം</string>
+    <string name="widget_tide_about">കടൽ നീക്കി കളിക്കുന്ന ഒരു ചെറിയ ഗെയിം, നിങ്ങളുടെ മികച്ച സ്കോർ വിജറ്റിൽ കാണാം</string>
+    <string name="widget_ask">ചോദ്യ ബാർ</string>
+    <string name="widget_ask_about">എന്തെങ്കിലും എഴുതി ഏത് ആപ്പിലേക്കും അയയ്ക്കാം, ഇഷ്ടമുള്ള ആപ്പുകൾ തുറക്കാം</string>
+
+    <!-- Shapes of a widget -->
+    <string name="shape_fill">മുഴുവൻ സ്ഥലം</string>
+    <string name="shape_square">ചതുരം</string>
+    <string name="shape_circle">വട്ടം</string>
+    <string name="shape_flower">പൂവ്</string>
+    <string name="shape_leaf">ഇല</string>
+
+    <!-- Designs: poster -->
+    <string name="design_poster_sketch">സ്കെച്ച്</string>
+    <string name="design_poster_bubble">ബബിൾ</string>
+    <string name="design_poster_bloom">പൂക്കൾ</string>
+    <string name="design_poster_sadhya">സദ്യ</string>
+    <string name="design_poster_marker">മാർക്കർ</string>
+    <string name="design_poster_bold">ബോൾഡ്</string>
+
+    <!-- Designs: clock -->
+    <string name="design_clock_dial">ഡയൽ</string>
+    <string name="design_clock_loop">ക്ലോക്കിൽ തൂങ്ങി</string>
+    <string name="design_clock_split">രണ്ടു പകുതി</string>
+    <string name="design_clock_giant">ഭീമൻ</string>
+    <string name="design_clock_words">വാക്കുകൾ</string>
+    <string name="design_clock_orbit">ഭ്രമണപഥം</string>
+    <string name="design_clock_quiet">ശാന്തം</string>
+    <string name="design_clock_fill">നിറയുന്നത്</string>
+    <string name="design_clock_sun">സൂര്യഘടികാരം</string>
+    <string name="design_clock_windows">ജനലുകൾ</string>
+    <string name="design_clock_stairs">പടികൾ</string>
+    <string name="design_clock_echo">മാറ്റൊലി</string>
+    <string name="design_clock_over">മേൽക്കുമേൽ</string>
+    <string name="design_clock_line">ഒറ്റ വര</string>
+    <string name="design_clock_segments">സെഗ്മെന്റ്</string>
+    <string name="design_clock_led">LED ബോർഡ്</string>
+    <string name="design_clock_pocket">പോക്കറ്റ് ഗെയിം</string>
+    <string name="design_clock_bricks">ഇഷ്ടികകൾ</string>
+
+    <!-- Designs: battery -->
+    <string name="design_battery_cell">സെൽ</string>
+    <string name="design_battery_stand">നിവർന്ന്</string>
+    <string name="design_battery_side">ചെരിഞ്ഞ്</string>
+    <string name="design_battery_tank">ടാങ്ക്</string>
+    <string name="design_battery_dots">നൂറു കുത്തുകൾ</string>
+    <string name="design_battery_petals">ഇതളുകൾ</string>
+    <string name="design_battery_ring">വളയം</string>
+    <string name="design_battery_words">വാക്കുകൾ</string>
+    <string name="design_battery_symbol">ചിഹ്നം</string>
+
+    <!-- Designs: moon -->
+    <string name="design_moon_photo">ഫോട്ടോ</string>
+    <string name="design_moon_drawn">വരച്ചത്</string>
+    <string name="design_moon_dots">കുത്തുകൾ</string>
+
+    <!-- Designs: year -->
+    <string name="design_year_garden">പൂന്തോട്ടം</string>
+
+    <!-- Designs: date -->
+    <string name="design_date_tearoff">കലണ്ടർ താൾ</string>
+    <string name="design_date_pill">ഗുളിക</string>
+
+    <!-- Designs: star -->
+    <string name="design_star_paper">കേരള നക്ഷത്രം</string>
+    <string name="design_star_burst">പല മുനകൾ</string>
+    <string name="design_star_pixel">പിക്സൽ നക്ഷത്രം</string>
+
+    <!-- Designs: countdown -->
+    <string name="design_countdown_fireworks">വെടിക്കെട്ട്</string>
+    <string name="design_countdown_pookalam">പൂക്കളം</string>
+    <string name="design_countdown_flip">ഫ്ലിപ്പ് ബോർഡ്</string>
+    <string name="design_countdown_words">വാക്കുകൾ</string>
+    <string name="design_countdown_score">ഹൈ സ്കോർ</string>
+
+    <!-- Designs: photo -->
+    <string name="design_photo_stamp">സ്റ്റാമ്പ്</string>
+    <string name="design_photo_film">ഫിലിം</string>
+    <string name="design_photo_torn">കീറിയത്</string>
+    <string name="design_photo_pixel">പിക്സൽ</string>
+    <string name="design_photo_clock">ഫോട്ടോ ക്ലോക്ക്</string>
+    <string name="design_photo_shape">രൂപം</string>
+
+    <!-- Designs: quote -->
+    <string name="design_quote_swiss">സ്വിസ്</string>
+    <string name="design_quote_editorial">മാസിക</string>
+    <string name="design_quote_cutout">വെട്ടിയെടുത്തത്</string>
+    <string name="design_quote_labels">ലേബലുകൾ</string>
+    <string name="design_quote_card">കാർഡ്</string>
+    <string name="design_quote_cinema">സിനിമ</string>
+    <string name="design_quote_big">വലിയ അക്ഷരം</string>
+
+    <!-- Designs: mute -->
+    <string name="design_mute_speaker">സ്പീക്കർ</string>
+
+    <!-- Designs: camera -->
+    <string name="design_camera_camera">ക്യാമറ</string>
+
+    <!-- Designs: torch -->
+    <string name="design_torch_torch">ടോർച്ച്</string>
+
+    <!-- Designs: alarm -->
+    <string name="design_alarm_alarm">അലാറം ക്ലോക്ക്</string>
+
+    <!-- Designs: calc -->
+    <string name="design_calc_keys">ബട്ടണുകൾ</string>
+
+    <!-- Designs: tide -->
+    <string name="design_tide_ink">മഷി</string>
+    <string name="design_tide_sea">കടൽ നിറങ്ങൾ</string>
+
+    <!-- Designs: ask -->
+    <string name="design_ask_pill">ഗുളിക</string>
+    <string name="design_ask_leaf">ഇല</string>
+
+    <!-- Layouts of the Type clock -->
+    <string name="layout_type_stacked">മുകളിലും താഴെയും</string>
+    <string name="layout_type_side">തീയതി വശത്ത്</string>
+    <string name="layout_type_badge">ബാഡ്ജ്</string>
+    <string name="layout_type_water">വെള്ളത്തിലെ നിഴൽ</string>
+
+    <!-- Kinds of photo clock -->
+    <string name="photo_clock_stacked">അക്കങ്ങൾ</string>
+    <string name="photo_clock_depth">എന്റെ പിന്നിൽ</string>
+    <string name="photo_clock_behind">പശ്ചാത്തലമില്ലാത്ത ഫോട്ടോ</string>
+    <string name="photo_clock_duo">പകുതി ഫോട്ടോ</string>
+    <string name="photo_clock_cut">തുളച്ചത്</string>
+    <string name="photo_clock_tiles">ടൈലുകൾ</string>
+    <string name="photo_clock_dial">ഡയൽ</string>
+
+    <!-- Looks of the photo in a photo clock -->
+    <string name="photo_look_plain">ഫോട്ടോ</string>
+    <string name="photo_look_two">രണ്ട് നിറം</string>
+    <string name="photo_look_blinds">ബ്ലൈൻഡ്സ്</string>
+
+    <!-- Patterns of the Big type quote -->
+    <string name="pattern_stacked">പ്ലെയിൻ</string>
+    <string name="pattern_stripes">വരകൾ</string>
+    <string name="pattern_dots">കുത്തുകൾ</string>
+    <string name="pattern_waves">തിരകൾ</string>
+    <string name="pattern_checks">കള്ളികൾ</string>
+    <string name="pattern_mixed">പലതരം</string>
+
+    <!-- What the Mute widget turns off -->
+    <string name="sound_everything">എല്ലാം</string>
+    <string name="sound_ringtone">റിങ്ടോൺ</string>
+    <string name="sound_media">പാട്ടും വീഡിയോയും</string>
+
+    <!-- Short messages -->
+    <string name="toast_silent">ഫോൺ പൂർണ്ണ സൈലന്റിലാണ്. ആദ്യം ഫോണിന്റെ വോളിയം ബട്ടൺ ഉപയോഗിക്കൂ.</string>
+    <string name="toast_no_light">ഈ ഫോണിൽ ടോർച്ച് ഇല്ല.</string>
+    <string name="toast_camera_busy">ക്യാമറ ഉപയോഗത്തിലാണ്. ആദ്യം അത് അടയ്ക്കൂ.</string>
+    <string name="toast_light_stuck">ടോർച്ച് പ്രതികരിക്കുന്നില്ല.</string>
+    <string name="toast_copied">കോപ്പി ചെയ്തു. %1$s തുറന്ന് പേസ്റ്റ് ചെയ്യൂ</string>
+    <string name="toast_no_pin">ഹോം സ്ക്രീനിലെ ഒഴിഞ്ഞ സ്ഥലത്ത് അമർത്തിപ്പിടിച്ച് “വിജറ്റുകൾ” തിരഞ്ഞെടുക്കൂ</string>
+
+    <!-- Read aloud by TalkBack for the widgets on the home screen -->
+    <string name="say_calc">കാൽക്കുലേറ്റർ, %1$s</string>
+    <string name="say_calc_problem">കാൽക്കുലേറ്റർ, %1$s. %2$s</string>
+    <string name="say_calc_equals">കാൽക്കുലേറ്റർ, %1$s സമം %2$s</string>
+    <string name="say_moon">%1$s, %2$d ശതമാനം വെളിച്ചം</string>
+    <string name="say_year">%2$d ദിവസത്തിൽ %1$d</string>
+    <string name="your_photo">നിങ്ങളുടെ ഫോട്ടോ</string>
+    <string name="say_sound_on">ശബ്ദം ഓൺ</string>
+    <string name="say_sound_muted">ശബ്ദം ഓഫ്</string>
+    <string name="say_ringtone_on">റിങ്ടോൺ ഓൺ</string>
+    <string name="say_ringtone_muted">റിങ്ടോൺ ഓഫ്</string>
+    <string name="say_media_on">പാട്ടും വീഡിയോയും ഓൺ</string>
+    <string name="say_media_muted">പാട്ടും വീഡിയോയും ഓഫ്</string>
+    <string name="say_light_on">ടോർച്ച് ഓൺ</string>
+    <string name="say_light_off">ടോർച്ച് ഓഫ്</string>
+    <string name="say_film">വീഡിയോ എടുക്കാം</string>
+    <string name="say_alarm">അടുത്ത അലാറം %1$s %2$s</string>
+    <string name="say_no_alarm">അലാറം ഇല്ല</string>
+    <string name="say_tide">TIDE കളിക്കാം</string>
+    <plurals name="say_tide_best">
+        <item quantity="one">TIDE കളിക്കാം, മികച്ചത് %1$d മീറ്റർ</item>
+        <item quantity="other">TIDE കളിക്കാം, മികച്ചത് %1$d മീറ്റർ</item>
+    </plurals>
+    <string name="ask_or_write">ചോദിക്കൂ, എഴുതൂ</string>
+    <string name="say_open">%1$s തുറക്കാം</string>
+    <string name="say_battery_unknown">ബാറ്ററി നില അറിയില്ല</string>
+    <string name="say_battery_charging">ബാറ്ററി %1$d ശതമാനം, ചാർജ് ചെയ്യുന്നു</string>
+    <string name="say_battery">ബാറ്ററി %1$d ശതമാനം</string>
+
+    <!-- First page -->
+    <string name="group_best">മികച്ചവ</string>
+    <string name="group_clocks">ക്ലോക്കുകൾ</string>
+    <string name="group_photos">ഫോട്ടോകൾ</string>
+    <string name="group_words">വാചകങ്ങൾ</string>
+    <string name="group_days">ആകാശവും ദിവസവും</string>
+    <string name="group_handy">ഉപയോഗമുള്ളവ</string>
+    <string name="hero_behind">നിങ്ങളുടെ പിന്നിൽ</string>
+    <string name="hero_behind_about">നിങ്ങളുടെ ഫോട്ടോയ്ക്കുള്ളിൽ സമയം</string>
+    <string name="hero_star">ഈ രാത്രിക്ക് ഒരു നക്ഷത്രം</string>
+    <string name="hero_star_about">ഓരോ മിനിറ്റിലും വെളിച്ചം മാറും</string>
+    <string name="hero_loop">ക്ലോക്കിൽ തൂങ്ങി</string>
+    <string name="hero_loop_about">ഓരോ സെക്കൻഡിലും അവൻ പിടി വിടില്ല</string>
+    <string name="hero_torn">സ്ക്രീനിൽ ഒട്ടിച്ചത്</string>
+    <string name="hero_torn_about">കൈകൊണ്ട് കീറിയെടുത്ത നിങ്ങളുടെ ഫോട്ടോ</string>
+    <string name="hero_big">വലുതായി പറയൂ</string>
+    <string name="hero_big_about">നിങ്ങളുടെ വാക്കുകൾ, ഏഴ് രീതിയിൽ</string>
+    <string name="hero_day">കാത്തിരിക്കാൻ ഒരു ദിവസം</string>
+    <string name="hero_day_about">അടുത്ത ആഘോഷം, അല്ലെങ്കിൽ നിങ്ങളുടെ ദിവസം</string>
+    <string name="widgets">വിജറ്റുകൾ</string>
+    <string name="about">ആപ്പിനെക്കുറിച്ച്</string>
+    <string name="home_more">മുകളിലെ പേരുകളിലും ഓരോ വിജറ്റിനുള്ളിലും ഇനിയും ഡിസൈനുകളുണ്ട്.</string>
+    <string name="choose">തിരഞ്ഞെടുക്കാം</string>
+    <string name="ask_write_down">എഴുതി വെക്കൂ</string>
+    <string name="ask_anything">എന്തും ചോദിക്കൂ</string>
+    <string name="ask_send">ഇവിടെ എഴുതൂ, ഏത് ആപ്പിലേക്കും അയയ്ക്കൂ</string>
+    <string name="on_your_home_screen">നിങ്ങളുടെ ഹോം സ്ക്രീനിൽ</string>
+    <string name="tap_to_change">മാറ്റാൻ തൊടൂ</string>
+    <string name="change_this">മാറ്റാം: %1$s</string>
+
+    <!-- About page -->
+    <string name="theme">തീം</string>
+    <string name="same_as_phone">ഫോണിലേതു പോലെ</string>
+    <string name="theme_light">ലൈറ്റ്</string>
+    <string name="theme_dark">ഡാർക്ക്</string>
+    <string name="language">ഭാഷ</string>
+    <string name="language_name">മലയാളം</string>
+    <string name="about_issue">പ്രശ്നമോ നിർദ്ദേശമോ</string>
+    <string name="about_issue_text">എന്തെങ്കിലും ശരിയല്ലേ? പുതിയ ആശയമുണ്ടോ? GitHub-ൽ എന്നോട് പറയൂ.</string>
+    <string name="about_source">സോഴ്സ് കോഡ്</string>
+    <string name="about_source_text">ആപ്പ് എങ്ങനെ ഉണ്ടാക്കി എന്ന് കാണാം. സൗജന്യം, ഓപ്പൺ സോഴ്സ്, GPL-3.0.</string>
+    <string name="about_private">സ്വകാര്യം</string>
+    <string name="about_private_text">ഇന്റർനെറ്റില്ല, പരസ്യമില്ല, ട്രാക്കിങ്ങില്ല. ചോദ്യ ബാറിൽ എഴുതുന്നത് ഒരിക്കലും സേവ് ചെയ്യില്ല. നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഫോട്ടോകൾ മാത്രമേ ആപ്പ് കാണൂ. മുകളിലെ രണ്ട് ലിങ്കുകൾ ബ്രൗസറിൽ തുറക്കും.</string>
+    <string name="about_battery">ബാറ്ററി അധികം എടുക്കില്ല</string>
+    <string name="about_battery_text">വിജറ്റുകൾ മിനിറ്റിൽ ഒരിക്കൽ മാത്രം പുതുക്കും, ഫോണിനെ ഉണർത്തില്ല. ഫോൺ ഈ ആപ്പിനെ ഉറക്കിയാൽ ക്ലോക്കുകൾ നിൽക്കും. അതുകൊണ്ട് ഉറങ്ങുന്ന ആപ്പുകളുടെ പട്ടികയിൽ (sleeping apps) ഇത് ഇടരുത്.</string>
+    <string name="about_version">ചന്ദ്രനെ ഞാൻ തന്നെ പകർത്തിയതാണ്.\nപതിപ്പ് %1$s</string>
+    <string name="open_in_browser">ബ്രൗസറിൽ തുറക്കാം</string>
+    <string name="back">പിന്നോട്ട്</string>
+
+    <!-- Settings of a widget -->
+    <string name="add">ചേർക്കാം</string>
+    <string name="save">സേവ്</string>
+    <string name="wallpaper_colour">നിറമുള്ള വാൾപേപ്പർ</string>
+    <string name="wallpaper_dark">ഇരുണ്ട വാൾപേപ്പർ</string>
+    <string name="wallpaper_light">വെളുത്ത വാൾപേപ്പർ</string>
+    <string name="preview">പ്രിവ്യൂ</string>
+    <string name="page_photo">ഫോട്ടോ</string>
+    <string name="page_words">വാക്കുകൾ</string>
+    <string name="page_day">ദിവസം</string>
+    <string name="page_tap">തൊട്ടാൽ</string>
+    <string name="apps">ആപ്പുകൾ</string>
+    <string name="font">ഫോണ്ട്</string>
+    <string name="page_design">ഡിസൈൻ</string>
+    <string name="size">വലിപ്പം</string>
+    <string name="page_shape">രൂപം</string>
+    <string name="colour">നിറം</string>
+    <string name="more">കൂടുതൽ</string>
+    <string name="frame">ഫ്രെയിം</string>
+    <string name="layout">ക്രമീകരണം</string>
+    <string name="pattern">പാറ്റേൺ</string>
+    <string name="clock">ക്ലോക്ക്</string>
+    <string name="look_of_photo">ഫോട്ടോയുടെ രീതി</string>
+
+    <!-- What a colour is for -->
+    <string name="colour_hours">മണിക്കൂർ</string>
+    <string name="colour_minutes">മിനിറ്റ്</string>
+    <string name="colour_sun">സൂര്യനും ചന്ദ്രനും</string>
+    <string name="colour_time">സമയം</string>
+    <string name="colour_stairs">പടികൾ</string>
+    <string name="colour_past">കഴിഞ്ഞ മിനിറ്റുകൾ</string>
+    <string name="colour_now">ഇപ്പോഴത്തെ സമയം</string>
+    <string name="colour_dot">കുത്ത്</string>
+    <string name="colour_line">വര</string>
+    <string name="colour_console">കൺസോൾ</string>
+    <string name="colour_paddle">പാഡിൽ</string>
+    <string name="colour_paper">കടലാസ്</string>
+    <string name="colour_first">ഒന്നാം നിറം</string>
+    <string name="colour_second">രണ്ടാം നിറം</string>
+    <string name="colour_light">വെളിച്ചം</string>
+    <string name="background">പശ്ചാത്തലം</string>
+    <string name="background_solid">കട്ടിയുള്ളത്</string>
+    <string name="background_see">സുതാര്യം</string>
+    <string name="background_none">വേണ്ട</string>
+    <string name="background_colour">പശ്ചാത്തല നിറം</string>
+
+    <!-- What a tap on a widget does -->
+    <string name="tap_calc">ഹോം സ്ക്രീനിൽ കണക്ക്</string>
+    <string name="tap_alarm">അടുത്ത അലാറം തനിയെ കാണാം</string>
+    <string name="tap_tide">നീക്കേണ്ടത് കടലിനെ, വള്ളത്തെയല്ല</string>
+    <string name="tap_torch">ഒന്നു തൊട്ടാൽ വെളിച്ചം</string>
+    <string name="tap_mute">ഒന്നു തൊട്ടാൽ നിശ്ശബ്ദം</string>
+    <string name="tap_camera">ഒന്നു തൊട്ടാൽ ഫോട്ടോ</string>
+    <string name="tap_calc_keys">ബട്ടണുകൾ തൊട്ട് ഹോം സ്ക്രീനിൽ തന്നെ കണക്കു കൂട്ടാം. ( ) ബ്രാക്കറ്റ് തുറക്കും, വീണ്ടും തൊട്ടാൽ അടയ്ക്കും. ഓരോ കാൽക്കുലേറ്ററും അതിന്റെ കണക്ക് ഓർത്തുവെക്കും.</string>
+    <string name="tap_calc_change">ഈ വിജറ്റ് പിന്നീട് മാറ്റാൻ, ബട്ടണുകൾക്കു മുകളിലെ സംഖ്യയിൽ തൊടൂ.</string>
+    <string name="tap_alarm_about">തൊട്ടാൽ ക്ലോക്ക് ആപ്പ് തുറക്കും. അവിടെ വെക്കുന്ന അലാറം ഇവിടെ തനിയെ കാണും.</string>
+    <string name="tap_tide_about">തൊട്ടാൽ ഗെയിം തുറക്കും. അമർത്തിപ്പിടിച്ചാൽ വെള്ളം പൊങ്ങും, വിട്ടാൽ താഴും. നിങ്ങളുടെ മികച്ച സ്കോർ വിജറ്റിൽ കാണാം.</string>
+    <string name="tap_torch_about">ഒന്നു തൊട്ടാൽ ടോർച്ച് ഓണാകും, വീണ്ടും തൊട്ടാൽ ഓഫാകും. ടോർച്ച് ഓണായിരിക്കുമ്പോൾ വിജറ്റും തിളങ്ങും.</string>
+    <string name="tap_mute_what">ഓഫും ഓണും ആക്കേണ്ടത്</string>
+    <string name="tap_mute_media">പാട്ടും വീഡിയോയും ഗെയിമുകളും നിശ്ശബ്ദമാകും. ഫോൺ റിങ് ചെയ്യും. അലാറം എപ്പോഴും അടിക്കും.</string>
+    <string name="tap_mute_ringtone">റിങ്ങിനു പകരം ഫോൺ വൈബ്രേറ്റ് ചെയ്യും. പാട്ടും വീഡിയോയും കേൾക്കാം. അലാറം എപ്പോഴും അടിക്കും.</string>
+    <string name="tap_mute_all">പാട്ടും വീഡിയോയും ഗെയിമുകളും നിശ്ശബ്ദമാകും, റിങ്ങിനു പകരം ഫോൺ വൈബ്രേറ്റ് ചെയ്യും. അലാറം എപ്പോഴും അടിക്കും.</string>
+    <string name="tap_camera_what">ക്യാമറ തുറക്കുന്നത്</string>
+    <string name="camera_photos">ഫോട്ടോയ്ക്ക്</string>
+    <string name="camera_videos">വീഡിയോയ്ക്ക്</string>
+    <string name="tap_change_later">ഈ വിജറ്റ് പിന്നീട് മാറ്റാൻ, ഈ ആപ്പ് തുറന്ന് “നിങ്ങളുടെ ഹോം സ്ക്രീനിൽ” എന്നതിനു താഴെ അതിൽ തൊടൂ.</string>
+
+    <!-- More settings -->
+    <string name="loop_hand">അവൻ പിടിക്കുന്നത്</string>
+    <string name="loop_second">സെക്കൻഡ് സൂചി</string>
+    <string name="loop_minute">മിനിറ്റ് സൂചി</string>
+    <string name="loop_second_about">മിനിറ്റിൽ ഒരിക്കൽ അവൻ ചുറ്റിവരും, ഓരോ സെക്കൻഡിലും പുതിയ പോസ്.</string>
+    <string name="loop_minute_about">അവൻ തൂങ്ങും, നടക്കും, കയറും. ഓരോ മിനിറ്റിലും പുതിയ പോസ്.</string>
+    <string name="one_colour_icons">ഒറ്റ നിറമുള്ള ഐക്കണുകൾ</string>
+    <string name="levels">ലെവലുകൾ</string>
+    <string name="levels_about">ഓരോ 30 ദിവസവും പുതിയ ലെവൽ.</string>
+    <string name="bars">വരകളുടെ കനം</string>
+    <string name="bars_thin">നേർത്തത്</string>
+    <string name="bars_normal">സാധാരണ</string>
+    <string name="bars_bold">കട്ടി</string>
+    <string name="slanted">ചെരിഞ്ഞത്</string>
+    <string name="show_date">തീയതി കാണിക്കുക</string>
+    <string name="outline_digits">അക്കങ്ങളുടെ പുറംവര മാത്രം</string>
+    <string name="show_time">സമയം കാണിക്കുക</string>
+    <string name="reflection">വെള്ളത്തിലെ നിഴൽ</string>
+    <string name="reflection_about">വെള്ളത്തിൽ തലകീഴായി കാണുന്ന നക്ഷത്രം. സാധാരണ നക്ഷത്രത്തിന്റെ താഴെ വെക്കൂ.</string>
+    <string name="show_phase">ചന്ദ്രകലയുടെ പേര് കാണിക്കുക</string>
+    <string name="glow">തിളക്കം</string>
+    <string name="glow_about">ചന്ദ്രൻ തിളങ്ങാൻ, പശ്ചാത്തലം “വേണ്ട” എന്നാക്കൂ.</string>
+    <string name="cool_light">തണുത്ത വെളിച്ചം</string>
+    <string name="seen_from">കാണുന്നത് എവിടെ നിന്ന്</string>
+    <string name="north">ഉത്തരാർദ്ധഗോളം</string>
+    <string name="south">ദക്ഷിണാർദ്ധഗോളം</string>
+    <string name="time">സമയം</string>
+    <string name="hours_12">12 മണിക്കൂർ</string>
+    <string name="hours_24">24 മണിക്കൂർ</string>
+
+    <!-- Names of the colours -->
+    <string name="colour_name_amber">ആംബർ</string>
+    <string name="colour_name_lamplight">വിളക്കുവെളിച്ചം</string>
+    <string name="colour_name_red">ചുവപ്പ്</string>
+    <string name="colour_name_coral">പവിഴനിറം</string>
+    <string name="colour_name_pink">പിങ്ക്</string>
+    <string name="colour_name_lavender">ലാവെൻഡർ</string>
+    <string name="colour_name_cobalt">കടുംനീല</string>
+    <string name="colour_name_moonlight">നിലാവ്</string>
+    <string name="colour_name_teal">നീലപ്പച്ച</string>
+    <string name="colour_name_leaf_green">ഇലപ്പച്ച</string>
+    <string name="colour_name_cream">ക്രീം</string>
+    <string name="colour_name_white">വെള്ള</string>
+    <string name="colour_name_ink">മഷിക്കറുപ്പ്</string>
+    <string name="colour_name_night">രാത്രി</string>
+    <string name="colour_name_navy">നേവി നീല</string>
+    <string name="colour_name_black">കറുപ്പ്</string>
+    <string name="colour_name_forest">കാട്ടുപച്ച</string>
+    <string name="colour_name_brick">ഇഷ്ടികച്ചുവപ്പ്</string>
+    <string name="colour_name_plum">പ്ലം</string>
+
+    <!-- Choosing a colour -->
+    <string name="your_colour">നിങ്ങളുടെ നിറം</string>
+    <string name="other">മറ്റൊന്ന്</string>
+    <string name="colour_code">നിറത്തിന്റെ കോഡ്</string>
+    <string name="colour_code_like">ഉദാ: FFC21A</string>
+    <string name="use">ഉപയോഗിക്കാം</string>
+    <string name="cancel">റദ്ദാക്കാം</string>
+
+    <!-- Choosing apps -->
+    <string name="pick_up_to">%1$d എണ്ണം വരെ തിരഞ്ഞെടുക്കാം</string>
+    <string name="pick_apps">ആപ്പുകൾ തിരഞ്ഞെടുക്കാം</string>
+    <string name="change_apps">ആപ്പുകൾ മാറ്റാം</string>
+    <string name="when_you_tap">തൊടുമ്പോൾ</string>
+    <string name="tap_changes">വിജറ്റ് മാറ്റാം</string>
+    <string name="tap_opens">ആപ്പ് തുറക്കാം</string>
+    <string name="pick_any_clock">ഏത് ആപ്പും തിരഞ്ഞെടുക്കാം, ഉദാഹരണത്തിന് ക്ലോക്ക് ആപ്പ്.</string>
+    <string name="pick_any">ഫോണിലെ ഏത് ആപ്പും തിരഞ്ഞെടുക്കാം.</string>
+    <string name="app_gone">ഈ ആപ്പ് ഇപ്പോൾ ഫോണിൽ ഇല്ല</string>
+    <string name="opens_app">%1$s തുറക്കും</string>
+    <string name="pick_another">മറ്റൊരു ആപ്പ് തിരഞ്ഞെടുക്കാം</string>
+    <string name="pick_an_app">ഒരു ആപ്പ് തിരഞ്ഞെടുക്കൂ</string>
+    <string name="apps_picked">%2$d ആപ്പിൽ %1$d</string>
+    <string name="finding_apps">ആപ്പുകൾ തിരയുന്നു…</string>
+    <string name="done">കഴിഞ്ഞു</string>
+
+    <!-- Photos -->
+    <string name="copying">കോപ്പി ചെയ്യുന്നു…</string>
+    <plurals name="photos_lost">
+        <item quantity="one">ഒരു ഫോട്ടോ തുറക്കാൻ കഴിഞ്ഞില്ല.</item>
+        <item quantity="other">%1$d ഫോട്ടോകൾ തുറക്കാൻ കഴിഞ്ഞില്ല.</item>
+    </plurals>
+    <plurals name="photos_most">
+        <item quantity="one">ഒരു ഫ്രെയിമിൽ %1$d ഫോട്ടോ വെക്കാം.</item>
+        <item quantity="other">ഒരു ഫ്രെയിമിൽ %1$d ഫോട്ടോകൾ വെക്കാം.</item>
+    </plurals>
+    <string name="paint_front">മുന്നിലുള്ളത് അടയാളപ്പെടുത്തുക</string>
+    <string name="remove">ഒഴിവാക്കാം</string>
+    <string name="remove_photo">ഈ ഫോട്ടോ ഒഴിവാക്കാം</string>
+    <string name="choose_photos">ഫോട്ടോകൾ തിരഞ്ഞെടുക്കാം</string>
+    <string name="photos_private">നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഫോട്ടോകൾ മാത്രമേ ആപ്പ് കാണൂ. അവ നിങ്ങളുടെ ഫോണിൽ തന്നെ ഇരിക്കും.</string>
+    <string name="next_photo">അടുത്ത ഫോട്ടോ</string>
+    <string name="every_day">ഓരോ ദിവസവും</string>
+    <string name="every_hour">ഓരോ മണിക്കൂറിലും</string>
+    <string name="cut_out_already">ഈ ചിത്രത്തിന് പശ്ചാത്തലമില്ല, അതുകൊണ്ട് ക്ലോക്ക് തനിയെ പിന്നിലേക്ക് പോകും. ഒന്നും അടയാളപ്പെടുത്തേണ്ട.</string>
+    <string name="keep_background">പശ്ചാത്തലം നിലനിർത്തുക</string>
+    <string name="cut_out_how">ക്ലോക്കിനു മുന്നിൽ നിൽക്കാൻ, പശ്ചാത്തലമില്ലാത്ത ഫോട്ടോ വേണം. പല ഗാലറി ആപ്പുകളിലും ആളുടെ മേൽ അമർത്തിപ്പിടിച്ചാൽ ആളെ മാത്രം പുതിയ ചിത്രമായി സേവ് ചെയ്യാം. എന്നിട്ട് ആ ചിത്രം ഇവിടെ തിരഞ്ഞെടുക്കൂ.</string>
+    <string name="words_on_stamp">സ്റ്റാമ്പിലെ വാക്കുകൾ</string>
+    <string name="words_under_photo">ഫോട്ടോയ്ക്കു താഴെയുള്ള വാക്കുകൾ</string>
+    <string name="paint_front_now">മുന്നിലുള്ളത് അടയാളപ്പെടുത്താം</string>
+    <string name="change_front">മുന്നിലുള്ളത് മാറ്റാം</string>
+    <string name="paint_each">ഓരോ ഫോട്ടോയിലും വെവ്വേറെ അടയാളപ്പെടുത്തണം. അതിനായി ഒരു ഫോട്ടോയിൽ തൊടൂ.</string>
+    <string name="paint_rub">നിങ്ങളുടെ മേൽ വിരലോടിക്കൂ, ക്ലോക്ക് നിങ്ങളുടെ പിന്നിലാകും.</string>
+    <string name="paint_fix">അരിക് ശരിയാക്കാൻ തൊടൂ.</string>
+    <string name="place_drag">മുകളിലെ ചിത്രത്തിൽ ക്ലോക്ക് വലിച്ചുനീക്കാം, രണ്ടു വിരൽ കൊണ്ട് വലുതാക്കാം.</string>
+    <string name="clock_size">ക്ലോക്കിന്റെ വലിപ്പം</string>
+    <string name="up_and_down">മുകളിലേക്കും താഴേക്കും</string>
+    <string name="hours_over_minutes">മണിക്കൂറിനു താഴെ മിനിറ്റ്</string>
+    <string name="digits_grow">അക്കങ്ങൾ നിങ്ങളുടെ വശത്തേക്ക് നീളട്ടെ</string>
+
+    <!-- Painting what is in front of the clock -->
+    <string name="front_title">മുന്നിൽ എന്താണ്?</string>
+    <string name="front_start">നിങ്ങളുടെ മേലോ ക്ലോക്കിനു മുന്നിൽ നിൽക്കേണ്ട വസ്തുവിന്റെ മേലോ വിരലോടിക്കൂ. കൃത്യമാകണമെന്നില്ല.</string>
+    <string name="front_more">തെളിഞ്ഞു കാണുന്നതാണ് മുന്നിൽ. വിട്ടുപോയത് ചേർക്കൂ, അധികമായത് മായ്ക്കൂ. വലുതാക്കി കാണാൻ രണ്ടു വിരൽ ഉപയോഗിക്കൂ.</string>
+    <string name="front_canvas">നിങ്ങളുടെ ഫോട്ടോ. മുന്നിലുള്ളതിന്റെ മേൽ വിരലോടിക്കൂ.</string>
+    <string name="brush_size">ബ്രഷിന്റെ വലിപ്പം</string>
+    <string name="finding_edge">അരിക് കണ്ടെത്തുന്നു…</string>
+    <string name="rub_in">ചേർക്കാം</string>
+    <string name="rub_out">മായ്ക്കാം</string>
+    <string name="undo">തിരികെ</string>
+    <string name="brush">ബ്രഷ്</string>
+
+    <!-- Quotes -->
+    <string name="your_words">നിങ്ങളുടെ വാക്കുകൾ</string>
+    <string name="quote_hint">ഒരു വാചകം, ഒരു പേര്, എന്തും</string>
+    <string name="quote_day">ദിവസം %1$d</string>
+    <string name="quote_by">ആരു പറഞ്ഞു (വേണമെങ്കിൽ മാത്രം)</string>
+    <string name="add_another">ഒന്നു കൂടി ചേർക്കാം</string>
+    <string name="quote_turns">ഓരോ ദിവസവും ഓരോന്ന് മാറിമാറി കാണിക്കും.</string>
+
+    <!-- Countdown -->
+    <string name="day_next">അടുത്ത ആഘോഷം</string>
+    <string name="day_new_year">പുതുവർഷം</string>
+    <string name="day_christmas">ക്രിസ്മസ്</string>
+    <string name="day_own">എന്റെ സ്വന്തം ദിവസം</string>
+    <string name="day_since">കഴിഞ്ഞ ദിവസങ്ങൾ</string>
+    <string name="day_next_title">കാത്തിരിക്കാൻ എപ്പോഴും എന്തെങ്കിലും</string>
+    <string name="day_next_about">പുതുവർഷം, വാലന്റൈൻസ് ഡേ, ഈസ്റ്റർ, ഹാലോവീൻ, ക്രിസ്മസ്. ഒന്നു കഴിഞ്ഞാൽ അടുത്തതിലേക്ക് തനിയെ എണ്ണിത്തുടങ്ങും.</string>
+    <string name="day_since_name">പേര്, ഉദാ: എന്റെ പുതിയ ജോലി</string>
+    <string name="day_own_name">പേര്, ഉദാ: അമ്മയുടെ പിറന്നാൾ</string>
+    <string name="every_year">എല്ലാ വർഷവും</string>
+    <string name="every_year_about">ഒരേ തീയതിയിൽ വരുന്ന ദിവസങ്ങൾക്ക്. ഓണം, പെരുന്നാൾ, ദീപാവലി എന്നിവയുടെ തീയതി മാറും, അതുകൊണ്ട് അവ ഓരോ വർഷവും വീണ്ടും വെക്കണം.</string>
+
+    <!-- Ask bar -->
+    <string name="close">അടയ്ക്കാം</string>
+    <string name="change_widget">ഈ വിജറ്റ് മാറ്റാം</string>
+    <string name="type_anything">എന്തും എഴുതൂ</string>
+    <string name="open">തുറക്കാം</string>
+    <string name="send_to">ഇതിലേക്ക് അയയ്ക്കാം</string>
+    <string name="pick_your_apps">നിങ്ങളുടെ ആപ്പുകൾ തിരഞ്ഞെടുക്കൂ</string>
+
+    <!-- TIDE, the game -->
+    <string name="tide_about">TIDE ഗെയിം. അമർത്തിപ്പിടിച്ചാൽ വെള്ളം പൊങ്ങും, വിട്ടാൽ താഴും</string>
+    <string name="resume">തുടരാം</string>
+    <string name="pause">നിർത്താം</string>
+    <string name="metres">%1$d മീ</string>
+    <plurals name="tide_best_pearls">
+        <item quantity="one">"മികച്ചത് %1$d മീ  ·  %2$d മുത്ത്"</item>
+        <item quantity="other">"മികച്ചത് %1$d മീ  ·  %2$d മുത്തുകൾ"</item>
+    </plurals>
+    <string name="tide_best">മികച്ചത് %1$d മീ</string>
+    <string name="tide_hold_anywhere">വെള്ളം പൊങ്ങാൻ എവിടെയെങ്കിലും അമർത്തിപ്പിടിക്കൂ</string>
+    <string name="tide_let_go">താഴ്ത്താൻ വിടൂ</string>
+    <string name="tide_paused">നിർത്തിയിരിക്കുന്നു</string>
+    <string name="tide_new_best">പുതിയ റെക്കോർഡ്!</string>
+    <string name="tide_over">കളി കഴിഞ്ഞു</string>
+    <string name="tide_again">വീണ്ടും കളിക്കാം</string>
+    <string name="tide_rising">പൊങ്ങുന്നു…</string>
+    <string name="tide_hold">വെള്ളം പൊങ്ങാൻ അമർത്തിപ്പിടിക്കൂ</string>
+</resources>

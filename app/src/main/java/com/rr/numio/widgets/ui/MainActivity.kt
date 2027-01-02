@@ -18,7 +18,9 @@ import android.net.Uri
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -353,6 +355,17 @@ private fun About(onBack: () -> Unit, onTheme: (String) -> Unit) {
                 val theme = remember { ThemeChoice.get(context) }
                 Choice(stringResource(R.string.theme), listOf(ThemeChoice.PHONE to R.string.same_as_phone, ThemeChoice.LIGHT to R.string.theme_light, ThemeChoice.DARK to R.string.theme_dark), theme) {
                     if (it != theme) onTheme(it)
+                }
+                // Since Android 13 the phone itself can give each app its own language
+                if (Build.VERSION.SDK_INT >= 33) Column {
+                    Title(stringResource(R.string.language))
+                    PanelButton(stringResource(R.string.language_name)) {
+                        try {
+                            context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                        } catch (_: ActivityNotFoundException) {
+                            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                        }
+                    }
                 }
             }
             LinkTile(stringResource(R.string.about_issue), stringResource(R.string.about_issue_text), BRICK) { open(context, "$SOURCE/issues") }

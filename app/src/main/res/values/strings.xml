@@ -285,6 +285,9 @@
     <string name="same_as_phone">Same as phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="language">Language</string>
+    <!-- The name of your language, in your language -->
+    <string name="language_name">English</string>
     <string name="about_issue">Issue or suggestion</string>
     <string name="about_issue_text">Something is wrong, or you have an idea? Tell me on GitHub.</string>
     <string name="about_source">Source code</string>
