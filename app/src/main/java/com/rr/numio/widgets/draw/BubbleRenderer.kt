@@ -1,5 +1,8 @@
 package com.rr.numio.widgets.draw
 
+import android.text.TextUtils
+import android.view.View
+import java.util.Locale
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -70,7 +73,9 @@ object BubbleRenderer {
         }
 
         // ── Layout: time, date and NUMIO stacked as one centred block ─────
-        val parts = date.split(" · ")
+        val words = date.split(" · ")
+        // From right to left, like in Arabic, the weekday is on the right
+        val parts = if (TextUtils.getLayoutDirectionFromLocale(Locale.getDefault()) == View.LAYOUT_DIRECTION_RTL) words.reversed() else words
         val dotGap = { sz: Float -> sz * 0.9f }
         fun datePaint(sz: Float) = textPaint(f, sz, inkColor).apply { letterSpacing = 0.06f }
         fun dateW(sz: Float): Float {

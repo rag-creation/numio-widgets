@@ -101,14 +101,15 @@ internal object RetroClocks {
         val dated = look.dated && !small
         val beside = dated && w >= 520f
         val box = RectF(32f, 34f, w - 32f, h - 34f)
-        if (beside) box.right -= 132f else if (dated) box.bottom -= 50f
+        if (beside) box.right -= 150f else if (dated) box.bottom -= 50f
         val s = segments(hoursOff, mm, box, stacked = !board.wide, thick = THICK[look.bars] ?: 0.125f, slant = look.slant)
         // Fainter for a light colour, which would stand out more
         c.drawPath(s.off, fill(faint(on, (26 - 13 * ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(on, 255))).toInt())))
         c.drawPath(s.lit, lit(on))
         if (beside) {
             val p = label(34f, on, Paint.Align.LEFT, shadow)
-            val x = w - 146f
+            val x = w - 164f
+            fitWidth(p, "30\u2002MAY", 114f)      // the same size every day, also with two digits
             c.drawRect(x, h / 2f - 42f, x + 3f, h / 2f + 42f, fill(faint(on, 120)))
             room(p, day("d MMM"), "30\u2002MAY"); room(p, day("EEE"), "30\u2002MAY")
             c.drawText(day("EEE"), x + 20f, h / 2f - 8f, p)
