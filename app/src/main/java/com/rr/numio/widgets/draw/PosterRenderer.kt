@@ -103,8 +103,8 @@ object PosterRenderer {
             val dp = paint(digitFont, accent, d)
             val digitsW = maxOf(dp.measureText(hour), dp.measureText(minute))
             val rightW = maxOf(
-                paint(labelFont, WHITE, d * 0.34f).measureText(day),
-                paint(labelFont, accent, d * 0.28f).measureText(date),
+                paint(labelFont, WHITE, d * 0.34f).writes(day).measureText(day),
+                paint(labelFont, accent, d * 0.28f).writes(date).measureText(date),
                 d * 0.9f
             )
             return digitsW + d * 0.35f + rightW
@@ -114,8 +114,8 @@ object PosterRenderer {
 
         val hourPaint = paint(digitFont, accent, digit)
         val minutePaint = paint(digitFont, WHITE, digit)
-        val dayPaint = paint(labelFont, WHITE, digit * 0.34f).apply { letterSpacing = 0.04f }
-        val datePaint = paint(labelFont, accent, digit * 0.28f).apply { letterSpacing = 0.04f }
+        val dayPaint = paint(labelFont, WHITE, digit * 0.34f).apply { letterSpacing = 0.04f }.writes(day)
+        val datePaint = paint(labelFont, accent, digit * 0.28f).apply { letterSpacing = 0.04f }.writes(date)
         val brandPaint = paint(labelFont, MUTED, digit * 0.16f).apply { letterSpacing = 0.25f }
 
         val digitsW = maxOf(hourPaint.measureText(hour), hourPaint.measureText(minute))
@@ -163,7 +163,7 @@ object PosterRenderer {
 
         val hourPaint = paint(boldFont, accent, size).apply { letterSpacing = 0.02f }
         val restPaint = paint(boldFont, WHITE, size).apply { letterSpacing = 0.02f }
-        val pillPaint = paint(boldFont, inkOn(accent), size * 0.20f, shadow = false).apply { letterSpacing = 0.08f }
+        val pillPaint = paint(boldFont, inkOn(accent), size * 0.20f, shadow = false).apply { letterSpacing = 0.08f }.writes(pillText)
         fitWidth(pillPaint, pillText, w - pad * 2 - size * 0.42f)
 
         val pillH = size * 0.34f

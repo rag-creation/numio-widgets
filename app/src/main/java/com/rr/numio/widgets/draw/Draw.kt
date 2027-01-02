@@ -51,6 +51,15 @@ internal fun seenOn(color: Int, back: Int): Int {
     return if (ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(color, 255), solid) >= 1.6) color else inkOn(back)
 }
 
+/**
+ * The fonts here have European letters only. For another script the phone would mix its own letters with the spaces and
+ * numbers of this font, so then all of [text] gets the phone's font, without extra room between letters that belong together.
+ */
+internal fun Paint.writes(text: String) = apply {
+    val ours = setOf(Character.UnicodeScript.LATIN, Character.UnicodeScript.CYRILLIC, Character.UnicodeScript.GREEK)
+    if (text.any { it.isLetter() && Character.UnicodeScript.of(it.code) !in ours }) { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); letterSpacing = 0f }
+}
+
 /** Shrink [p] until [text] is at most [width] wide. */
 internal fun fitWidth(p: Paint, text: String, width: Float) {
     while (p.measureText(text) > width && p.textSize > 8f) p.textSize *= 0.96f

@@ -187,7 +187,7 @@ object TypeClockRenderer {
         c.drawText(":$mm", x + first.measureText(hh), baseline(second, mm, y), second)
         if (date) {
             val text = Dates.capitals("EEE") + " · " + Dates.capitals("d MMM")
-            val d = label(small, b, 38f, .1f); fit(d, text, room)
+            val d = label(small, b, 38f, .1f).writes(text); fit(d, text, room)
             c.drawText(text, board.w / 2f, 254f, d)
         }
     }
@@ -200,7 +200,7 @@ object TypeClockRenderer {
         c.drawText(mm, 150f, baseline(bottom, mm, 182f), bottom)
         c.drawRoundRect(RectF(110f, 236f, 190f, 240f), 2f, 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a }.shadowed())
         val date = Dates.capitals("EEE") + " · " + Dates.capitals("d MMM")
-        val d = label(small, b, 24f, .12f); fit(d, date, 240f)
+        val d = label(small, b, 24f, .12f).writes(date); fit(d, date, 240f)
         c.drawText(date, 150f, 274f, d)
     }
 
@@ -214,7 +214,7 @@ object TypeClockRenderer {
             color = b; alpha = 90; strokeWidth = 2f
         })
         val date = Dates.capitals("EEEE") + " " + Dates.capitals("d MMM")
-        val d = label(small, a, 26f, .15f); fit(d, date, 230f)
+        val d = label(small, a, 26f, .15f).writes(date); fit(d, date, 230f)
         c.save()
         c.rotate(90f, 264f, 150f)
         c.drawText(date, 264f, 150f - (d.descent() + d.ascent()) / 2f, d)
@@ -228,10 +228,10 @@ object TypeClockRenderer {
         val day = label(small, ink, 60f, 0f); fit(day, "88", 100f)
         c.drawText(fmt("dd"), 88f, baseline(day, fmt("dd"), 69f), day)
         val wd = label(small, ink, 26f, .12f); fit(wd, "WED", 120f)
-        val weekday = Dates.capitals("EEE"); fit(wd, weekday, 128f)
+        val weekday = Dates.capitals("EEE"); wd.writes(weekday); fit(wd, weekday, 128f)
         c.drawText(weekday, 200f, 64f, wd)
         val month = Dates.capitals("MMMM")
-        val mo = label(small, ink, 22f, .08f); fit(mo, month, 128f)
+        val mo = label(small, ink, 22f, .08f).writes(month); fit(mo, month, 128f)
         c.drawText(month, 200f, 96f, mo)
 
         val time = "$hh:$mm"
