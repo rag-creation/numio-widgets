@@ -165,8 +165,10 @@ private fun Editor(from: Look, shape: Shape, action: String, onBack: () -> Unit,
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
             BackButton(onBack)
-            Text(Showcase.title(look), fontFamily = Serif, fontSize = 30.sp, lineHeight = 34.sp, color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f).padding(start = 10.dp).semantics { heading() })
+            val title = Showcase.title(look)
+            // Scripts like Malayalam have wider letters
+            Text(title, fontFamily = Serif, fontSize = if (title.any { it.code > 0x24F }) 24.sp else 30.sp, lineHeight = 34.sp, color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f).padding(start = 10.dp, end = 8.dp).semantics { heading() })
             Button(onClick = { onDone(look) }, shape = ButtonShape, modifier = Modifier.padding(end = 8.dp)) {
                 Text(action, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
