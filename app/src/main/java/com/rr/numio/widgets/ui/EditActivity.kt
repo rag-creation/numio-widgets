@@ -63,6 +63,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
@@ -164,7 +165,7 @@ private fun Editor(from: Look, shape: Shape, action: String, onBack: () -> Unit,
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
             BackButton(onBack)
-            Text(Showcase.title(look), fontFamily = Serif, fontSize = 30.sp, color = MaterialTheme.colorScheme.onBackground,
+            Text(Showcase.title(look), fontFamily = Serif, fontSize = 30.sp, lineHeight = 34.sp, color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f).padding(start = 10.dp).semantics { heading() })
             Button(onClick = { onDone(look) }, shape = ButtonShape, modifier = Modifier.padding(end = 8.dp)) {
                 Text(action, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -442,7 +443,7 @@ internal fun Picture(look: Look, label: String, on: Boolean, minute: Long, modif
         WidgetPreview(look, minute, null, Modifier.fillMaxWidth(), Shape(ratio ?: if (look.kind == Kind.ASK) 4f else if (look.kind.wide) 2f else if (look.kind == Kind.CALC) 0.86f else 1f),
             behind = if (look.standsAlone() && !look.seeThrough) null else stage(look, look.kind.colours.first), pad = 5.dp, size = 300)
     }
-    Text(label, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+    Text(label, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
         color = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 2.dp, bottom = 2.dp))
 }
